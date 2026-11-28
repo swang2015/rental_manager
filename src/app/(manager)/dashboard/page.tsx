@@ -32,10 +32,10 @@ export default async function DashboardPage({
   const propertyId = searchParam(params, 'propertyId') ?? '';
 
   const [properties, occupancy, rent, maintenance] = await Promise.all([
-    listProperties(context.db),
+    listProperties(context.db, { type: 'RENTAL' }),
     occupancySummary(context.db, propertyId || undefined),
     rentSummary(context.db, context.timezone, { year, month }, propertyId || undefined),
-    maintenanceSummary(context.db, now, propertyId || undefined),
+    maintenanceSummary(context.db, now, propertyId || undefined, 'RENTAL'),
   ]);
 
   const monthValue = monthKey(year, month);

@@ -6,6 +6,11 @@ export function titleCase(value: string): string {
     .join(' ');
 }
 
+export const PROPERTY_TYPE_LABEL: Record<string, string> = {
+  RENTAL: 'Rental',
+  RESIDENCE: 'Self-occupied',
+};
+
 export const UNIT_STATUS_LABEL: Record<string, string> = {
   AVAILABLE: 'Available',
   OCCUPIED: 'Occupied',

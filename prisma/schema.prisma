@@ -30,6 +30,11 @@ enum VendorStatus {
   ARCHIVED
 }
 
+enum PropertyType {
+  RENTAL
+  RESIDENCE
+}
+
 enum UnitStatus {
   AVAILABLE
   OCCUPIED
@@ -183,8 +188,9 @@ model Vendor {
 }
 
 model Property {
-  id             String    @id @default(cuid())
+  id             String       @id @default(cuid())
   ownerUserId    String
+  type           PropertyType @default(RENTAL)
   name           String
   addressLine1   String
   city           String
@@ -195,10 +201,12 @@ model Property {
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
-  owner User   @relation("PropertyOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
-  units Unit[]
+  owner    User                 @relation("PropertyOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  units    Unit[]
+  requests MaintenanceRequest[]
 
   @@index([ownerUserId, archivedAt])
+  @@index([ownerUserId, type])
   @@index([ownerUserId, name])
 }
 
@@ -308,8 +316,9 @@ model Adjustment {
 model MaintenanceRequest {
   id              String              @id @default(cuid())
   ownerUserId     String
-  unitId          String
-  tenantId        String
+  propertyId      String
+  unitId          String?
+  tenantId        String?
   category        String
   description     String
   priority        MaintenancePriority @default(MEDIUM)
@@ -320,13 +329,15 @@ model MaintenanceRequest {
   createdAt       DateTime            @default(now())
   updatedAt       DateTime            @updatedAt
 
-  unit      Unit        @relation(fields: [unitId], references: [id], onDelete: Restrict)
-  tenant    Tenant      @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  property  Property    @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  unit      Unit?       @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  tenant    Tenant?     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
   createdBy User?       @relation("RequestCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
   workOrder WorkOrder?
   events    RequestEvent[]
 
   @@index([ownerUserId, status, priority])
+  @@index([ownerUserId, propertyId])
   @@index([ownerUserId, unitId])
 }
 

@@ -5,6 +5,9 @@ and vendors:
 
 - **Owner workspace** — portfolio (properties and units), tenants, leases, rent
   ledger, maintenance, vendors, and the operations dashboard.
+- **My home** — self-occupied properties (`Property.type = RESIDENCE`) report
+  repairs directly against the property, with no tenant or lease, and assign
+  vendors from the same directory.
 - **Tenant portal** — lease summary and history, rent and payment history,
   maintenance requests, and contact details.
 - **Vendor portal** — work orders assigned to the vendor, with status updates and
@@ -84,8 +87,9 @@ export PATH="/opt/homebrew/opt/postgresql@17/bin:$PATH"
 | `tenant@rental.test` | Tenant in Maple Court 1A                           |
 | `vendor@rental.test` | Vendor (Vic Plumbing Co.), assigned one work order |
 
-The seed creates overdue, partially paid, and paid charges and an in-progress
-maintenance request, so every screen has something to show.
+The seed creates overdue, partially paid, and paid charges, an in-progress rental
+maintenance request, and a self-occupied property (`My Home`) with a home repair,
+so both maintenance surfaces have something to show.
 
 ### Accounts and roles
 
@@ -132,7 +136,7 @@ deploying, the first sign-up creates the new administrator.
 ```text
 prisma/                 schema, migrations, seed
 src/app/(auth)/         sign-in, sign-up, accept invitation
-src/app/(manager)/      owner workspace (guarded layout)
+src/app/(manager)/      owner workspace, incl. /home for self-occupied properties
 src/app/portal/         tenant portal (guarded layout)
 src/app/vendor/         vendor portal (guarded layout)
 src/app/admin/          platform administration (superadmin only)

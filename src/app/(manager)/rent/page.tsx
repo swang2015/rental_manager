@@ -46,7 +46,7 @@ export default async function RentPage({
       propertyId: propertyId || undefined,
       search,
     }),
-    listProperties(context.db),
+    listProperties(context.db, { type: 'RENTAL' }),
   ]);
 
   const canRecord = true;

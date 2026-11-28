@@ -37,9 +37,10 @@ export default async function VendorHomePage() {
                   </p>
                 </td>
                 <td className="px-2 py-2 text-slate-600">
-                  {workOrder.request.unit.property.name} · {workOrder.request.unit.label}
+                  {workOrder.request.property.name}
+                  {workOrder.request.unit ? ` · ${workOrder.request.unit.label}` : ''}
                 </td>
-                <td className="px-2 py-2 text-slate-600">{workOrder.request.tenant.name}</td>
+                <td className="px-2 py-2 text-slate-600">{workOrder.request.tenant?.name ?? 'Owner'}</td>
                 <td className="px-2 py-2 text-slate-600">
                   {workOrder.scheduledFor ? formatDate(workOrder.scheduledFor) : '—'}
                 </td>

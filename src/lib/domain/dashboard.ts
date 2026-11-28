@@ -18,14 +18,20 @@ export async function occupancySummary(db: ScopedDb, propertyId?: string) {
   return { total, ...counts, occupancyRate };
 }
 
-export async function maintenanceSummary(db: ScopedDb, now = new Date(), propertyId?: string) {
+export async function maintenanceSummary(
+  db: ScopedDb,
+  now = new Date(),
+  propertyId?: string,
+  propertyType?: 'RENTAL' | 'RESIDENCE',
+) {
   const openStatuses = ['OPEN', 'IN_PROGRESS'] as const;
   const staleBefore = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
 
   const requests = await db.maintenanceRequest.findMany({
     where: {
       status: { in: [...openStatuses] },
-      ...(propertyId ? { unit: { propertyId } } : {}),
+      ...(propertyId ? { propertyId } : {}),
+      ...(propertyType ? { property: { type: propertyType } } : {}),
     },
     select: {
       id: true,

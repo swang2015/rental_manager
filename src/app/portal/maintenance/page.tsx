@@ -100,7 +100,8 @@ export default async function PortalMaintenancePage({
                       : request.description}
                   </TextLink>
                   <p className="text-xs text-slate-500">
-                    {request.unit.property.name} · {request.unit.label}
+                    {request.property.name}
+                    {request.unit ? ` · ${request.unit.label}` : ''}
                   </p>
                 </td>
                 <td className="px-2 py-2 text-slate-600">{request.category}</td>

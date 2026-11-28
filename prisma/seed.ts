@@ -224,6 +224,7 @@ async function main() {
     request = await prisma.maintenanceRequest.create({
       data: {
         ownerUserId: owner.id,
+        propertyId: unitA.propertyId,
         unitId: unitA.id,
         tenantId: tenant.id,
         category: 'Plumbing',
@@ -269,10 +270,45 @@ async function main() {
     });
   }
 
+  const residence =
+    (await prisma.property.findFirst({
+      where: { ownerUserId: owner.id, name: 'My Home', type: 'RESIDENCE' },
+    })) ??
+    (await prisma.property.create({
+      data: {
+        ownerUserId: owner.id,
+        type: 'RESIDENCE',
+        name: 'My Home',
+        addressLine1: '5 Garden Lane',
+        city: 'Shanghai',
+        region: 'Shanghai',
+        postalCode: '200050',
+        notes: 'Owner-occupied. No tenants or rent.',
+      },
+    }));
+
+  const existingHomeRequest = await prisma.maintenanceRequest.findFirst({
+    where: { ownerUserId: owner.id, propertyId: residence.id, category: 'Heating' },
+  });
+  if (!existingHomeRequest) {
+    await prisma.maintenanceRequest.create({
+      data: {
+        ownerUserId: owner.id,
+        propertyId: residence.id,
+        category: 'Heating',
+        description: 'The boiler knocks when the heating starts in the morning.',
+        priority: 'LOW',
+        status: 'OPEN',
+        triageNote: 'Prefer a weekday morning visit.',
+        createdByUserId: owner.id,
+      },
+    });
+  }
+
   console.log('Seed complete');
   console.log(`Users: password "${PASSWORD}"`);
   console.log('  admin@rental.test   (platform administrator)');
-  console.log('  owner@rental.test   (owner, Maple Court + Harbor View)');
+  console.log('  owner@rental.test   (owner, rentals + self-occupied My Home)');
   console.log('  tenant@rental.test  (tenant, 1A)');
   console.log('  vendor@rental.test  (vendor, Vic Plumbing Co.)');
   console.log(`Owner: ${owner.email}`);

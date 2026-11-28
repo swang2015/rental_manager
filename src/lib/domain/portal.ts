@@ -34,7 +34,8 @@ export async function listTenantRequests(db: ScopedDb, tenantId: string) {
   return db.maintenanceRequest.findMany({
     where: { tenantId },
     include: {
-      unit: { include: { property: true } },
+      property: true,
+      unit: true,
       workOrder: { include: { vendor: true } },
     },
     orderBy: { createdAt: 'desc' },
@@ -45,7 +46,8 @@ export async function getTenantRequest(db: ScopedDb, tenantId: string, requestId
   return db.maintenanceRequest.findFirst({
     where: { id: requestId, tenantId },
     include: {
-      unit: { include: { property: true } },
+      property: true,
+      unit: true,
       workOrder: { include: { vendor: true } },
       events: { orderBy: { createdAt: 'desc' } },
     },

@@ -8,6 +8,7 @@ export function listRequests(
   db: ScopedDb,
   options: {
     propertyId?: string;
+    propertyType?: 'RENTAL' | 'RESIDENCE';
     status?: string;
     priority?: string;
     category?: string;
@@ -18,7 +19,8 @@ export function listRequests(
   const search = options.search?.trim();
   return db.maintenanceRequest.findMany({
     where: {
-      ...(options.propertyId ? { unit: { propertyId: options.propertyId } } : {}),
+      ...(options.propertyId ? { propertyId: options.propertyId } : {}),
+      ...(options.propertyType ? { property: { type: options.propertyType } } : {}),
       ...(options.status
         ? { status: options.status as 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED' | 'CANCELLED' }
         : {}),
@@ -35,7 +37,8 @@ export function listRequests(
         : {}),
     },
     include: {
-      unit: { include: { property: true } },
+      property: true,
+      unit: true,
       tenant: true,
       workOrder: { include: { vendor: true } },
     },
@@ -47,7 +50,8 @@ export async function getRequest(db: ScopedDb, requestId: string) {
   return db.maintenanceRequest.findFirst({
     where: { id: requestId },
     include: {
-      unit: { include: { property: true } },
+      property: true,
+      unit: true,
       tenant: true,
       workOrder: { include: { vendor: true, events: { orderBy: { createdAt: 'desc' } } } },
       events: { orderBy: { createdAt: 'desc' } },
@@ -59,8 +63,9 @@ export async function createRequest(
   db: ScopedDb,
   ownerUserId: string,
   input: {
-    unitId: string;
-    tenantId: string;
+    propertyId?: string;
+    unitId?: string;
+    tenantId?: string;
     category: string;
     description: string;
     priority?: 'LOW' | 'MEDIUM' | 'URGENT';
@@ -70,11 +75,25 @@ export async function createRequest(
   assertCondition(input.category.trim().length > 0, 'Choose a category.');
   assertCondition(input.description.trim().length > 0, 'Describe the issue.');
 
+  let propertyId = input.propertyId;
+  if (!propertyId && input.unitId) {
+    const unit = await db.unit.findFirst({
+      where: { id: input.unitId },
+      select: { propertyId: true },
+    });
+    propertyId = unit?.propertyId;
+  }
+  const property = assertFound(
+    propertyId ? await db.property.findFirst({ where: { id: propertyId } }) : null,
+    'Property not found.',
+  );
+
   const request = await db.maintenanceRequest.create({
     data: {
       ownerUserId,
-      unitId: input.unitId,
-      tenantId: input.tenantId,
+      propertyId: property.id,
+      unitId: input.unitId ?? null,
+      tenantId: input.tenantId ?? null,
       category: input.category.trim(),
       description: input.description.trim(),
       priority: input.priority ?? 'MEDIUM',

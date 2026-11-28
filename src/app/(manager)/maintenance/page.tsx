@@ -51,6 +51,7 @@ export default async function MaintenancePage({
   const search = searchParam(params, 'q') ?? '';
   const [requests, properties, vendors, categories, units, tenants] = await Promise.all([
     listRequests(context.db, {
+      propertyType: 'RENTAL',
       propertyId: propertyId || undefined,
       status: status || undefined,
       priority: priority || undefined,
@@ -58,7 +59,7 @@ export default async function MaintenancePage({
       vendorId: vendorId || undefined,
       search,
     }),
-    listProperties(context.db),
+    listProperties(context.db, { type: 'RENTAL' }),
     listAssignableVendors(context.db),
     listCategories(context.db),
     listUnits(context.db),
@@ -151,10 +152,11 @@ export default async function MaintenancePage({
                       ? `${request.description.slice(0, 60)}…`
                       : request.description}
                   </TextLink>
-                  <p className="text-xs text-slate-500">{request.tenant.name}</p>
+                  <p className="text-xs text-slate-500">{request.tenant?.name ?? 'Owner'}</p>
                 </td>
                 <td className="px-2 py-2 text-slate-600">
-                  {request.unit.property.name} · {request.unit.label}
+                  {request.property.name}
+                  {request.unit ? ` · ${request.unit.label}` : ''}
                 </td>
                 <td className="px-2 py-2 text-slate-600">{request.category}</td>
                 <td className="px-2 py-2">

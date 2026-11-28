@@ -2,6 +2,7 @@ import type { ScopedDb } from '@/lib/db/scoped';
 import { DomainError, assertCondition, assertFound } from '@/lib/domain/errors';
 
 export type PropertyInput = {
+  type?: 'RENTAL' | 'RESIDENCE';
   name: string;
   addressLine1: string;
   city: string;
@@ -19,12 +20,13 @@ export type UnitInput = {
 
 export async function listProperties(
   db: ScopedDb,
-  options: { archived?: boolean; search?: string } = {},
+  options: { archived?: boolean; search?: string; type?: 'RENTAL' | 'RESIDENCE' } = {},
 ) {
   const search = options.search?.trim();
   const properties = await db.property.findMany({
     where: {
       archivedAt: options.archived ? { not: null } : null,
+      ...(options.type ? { type: options.type } : {}),
       ...(search
         ? {
             OR: [
@@ -78,6 +80,7 @@ export async function createProperty(db: ScopedDb, ownerUserId: string, input: P
   return db.property.create({
     data: {
       ownerUserId,
+      type: input.type ?? 'RENTAL',
       name: input.name.trim(),
       addressLine1: input.addressLine1.trim(),
       city: input.city.trim(),
@@ -98,6 +101,7 @@ export async function updateProperty(db: ScopedDb, propertyId: string, input: Pr
   const result = await db.property.updateMany({
     where: { id: propertyId },
     data: {
+      ...(input.type ? { type: input.type } : {}),
       name: input.name.trim(),
       addressLine1: input.addressLine1.trim(),
       city: input.city.trim(),

@@ -72,16 +72,23 @@ export default async function MaintenanceDetailPage({
   return (
     <>
       <PageHeader
-        title={`${request.category} · ${request.unit.property.name} ${request.unit.label}`}
-        subtitle={`Reported by ${request.tenant.name} on ${request.createdAt.toISOString().slice(0, 10)}`}
+        title={`${request.category} · ${request.property.name}${
+          request.unit ? ` ${request.unit.label}` : ''
+        }`}
+        subtitle={`${
+          request.tenant ? `Reported by ${request.tenant.name}` : 'Reported by the property owner'
+        } on ${request.createdAt.toISOString().slice(0, 10)}`}
         actions={
           <>
             <Badge tone={requestStatusTone(request.status)}>
               {REQUEST_STATUS_LABEL[request.status]}
             </Badge>
             <Badge tone={priorityTone(request.priority)}>{PRIORITY_LABEL[request.priority]}</Badge>
-            <Link href="/maintenance" className={secondaryButtonClass}>
-              Back to queue
+            <Link
+              href={request.property.type === 'RESIDENCE' ? '/home' : '/maintenance'}
+              className={secondaryButtonClass}
+            >
+              {request.property.type === 'RESIDENCE' ? 'Back to my home' : 'Back to queue'}
             </Link>
           </>
         }
@@ -91,20 +98,27 @@ export default async function MaintenanceDetailPage({
       <Card title="Request" className="mb-6">
         <p className="whitespace-pre-line text-sm">{request.description}</p>
         <dl className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
+          {request.tenant ? (
+            <div>
+              <dt className="text-slate-500">Tenant</dt>
+              <dd>
+                <TextLink href={`/tenants/${request.tenantId}`}>{request.tenant.name}</TextLink> ·{' '}
+                {request.tenant.email}
+              </dd>
+            </div>
+          ) : (
+            <div>
+              <dt className="text-slate-500">Reported by</dt>
+              <dd>Property owner</dd>
+            </div>
+          )}
           <div>
-            <dt className="text-slate-500">Tenant</dt>
+            <dt className="text-slate-500">{request.unit ? 'Unit' : 'Property'}</dt>
             <dd>
-              <TextLink href={`/tenants/${request.tenantId}`}>{request.tenant.name}</TextLink> ·{' '}
-              {request.tenant.email}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-slate-500">Unit</dt>
-            <dd>
-              <TextLink href={`/properties/${request.unit.propertyId}`}>
-                {request.unit.property.name}
-              </TextLink>{' '}
-              · {request.unit.label}
+              <TextLink href={`/properties/${request.propertyId}`}>
+                {request.property.name}
+              </TextLink>
+              {request.unit ? ` · ${request.unit.label}` : ''}
             </dd>
           </div>
           {request.triageNote ? (

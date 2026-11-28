@@ -37,7 +37,7 @@ export default async function PortalRequestPage({
     <>
       <PageHeader
         title={`${request.category} request`}
-        subtitle={`${request.unit.property.name} · ${request.unit.label} · submitted ${request.createdAt.toISOString().slice(0, 10)}`}
+        subtitle={`${request.property.name}${request.unit ? ` · ${request.unit.label}` : ''} · submitted ${request.createdAt.toISOString().slice(0, 10)}`}
         actions={
           <>
             <Badge tone={requestStatusTone(request.status)}>

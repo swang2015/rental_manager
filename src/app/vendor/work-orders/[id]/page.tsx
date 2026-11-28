@@ -47,13 +47,13 @@ export default async function VendorWorkOrderPage({
   if (!workOrder) notFound();
 
   const request = workOrder.request;
-  const property = request.unit.property;
+  const property = request.property;
   const nextStatuses = NEXT_STATUS[workOrder.status] ?? [];
 
   return (
     <>
       <PageHeader
-        title={`${request.category} · ${property.name} ${request.unit.label}`}
+        title={`${request.category} · ${property.name}${request.unit ? ` ${request.unit.label}` : ''}`}
         subtitle={`Scheduled ${workOrder.scheduledFor ? formatDate(workOrder.scheduledFor) : 'not yet'}`}
         actions={
           <>
@@ -82,7 +82,9 @@ export default async function VendorWorkOrderPage({
             <div>
               <dt className="text-slate-500">Tenant contact</dt>
               <dd>
-                {request.tenant.name} · {request.tenant.phone ?? request.tenant.email}
+                {request.tenant
+                  ? `${request.tenant.name} · ${request.tenant.phone ?? request.tenant.email}`
+                  : 'Owner-occupied property'}
               </dd>
             </div>
             <div>

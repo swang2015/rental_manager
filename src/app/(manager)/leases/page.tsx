@@ -36,7 +36,7 @@ export default async function LeasesPage({
 
   const [leases, properties, units, tenants] = await Promise.all([
     listLeases(context.db, { status, propertyId, search }),
-    listProperties(context.db),
+    listProperties(context.db, { type: 'RENTAL' }),
     listAvailableUnits(context.db),
     listTenants(context.db),
   ]);

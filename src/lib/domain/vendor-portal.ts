@@ -8,7 +8,8 @@ const INCLUDE = {
   vendor: true,
   request: {
     include: {
-      unit: { include: { property: { include: { owner: true } } } },
+      property: { include: { owner: true } },
+      unit: true,
       tenant: true,
       events: { orderBy: { createdAt: 'desc' } },
     },
