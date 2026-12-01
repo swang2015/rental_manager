@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { signIn, signOut } from './helpers';
 
 test('owner signs in and sees the dashboard', async ({ page }) => {
@@ -105,53 +105,69 @@ test('an owner invitation can be accepted and opens the tenant portal', async ({
   await expect(page.getByRole('heading', { name: 'Hello, New Tenant' })).toBeVisible();
 });
 
-test('an application is approved by the platform administrator', async ({ page }) => {
+async function createAccount(page: Page, name: string, email: string): Promise<void> {
   await page.goto('/sign-up');
-  await expect(page.getByRole('heading', { name: 'Request an account' })).toBeVisible();
-  await page.getByLabel('Your name').fill('Pending Owner');
-  await page.getByLabel('Email').fill('applicant@e2e.test');
+  await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
+  await page.getByLabel('Your name').fill(name);
+  await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill('password123');
-  await page.getByLabel('I am a').selectOption('OWNER');
-  await page.getByRole('button', { name: 'Request access' }).click();
-
+  await page.getByRole('button', { name: 'Create account' }).click();
   await page.waitForURL('**/onboarding');
-  await expect(page.getByText('waiting for a platform administrator')).toBeVisible();
+}
+
+test('a new account starts as a tenant and waits for an invitation', async ({ page }) => {
+  await createAccount(page, 'Default Tenant', 'default.tenant@e2e.test');
+
+  await expect(page.getByRole('heading', { name: 'Welcome, Default Tenant' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Waiting for an invitation' })).toBeVisible();
 
   await signOut(page);
-
-  await signIn(page, 'admin@rental.test');
-  await page.waitForURL('**/admin');
-  const row = page.getByRole('row', { name: /Pending Owner/ });
-  await row.locator('select').selectOption('OWNER');
-  await row.getByRole('button', { name: 'Approve' }).click();
-  await expect(page.getByText('Account approved.')).toBeVisible();
-
-  await signOut(page);
-
-  await signIn(page, 'applicant@e2e.test');
-  await page.waitForURL('**/dashboard');
-  await expect(page.getByText('Pending Owner').first()).toBeVisible();
+  await signIn(page, 'default.tenant@e2e.test');
+  await page.waitForURL('**/onboarding');
+  await expect(page.getByRole('heading', { name: 'Waiting for an invitation' })).toBeVisible();
 });
 
-test('an approved vendor application lands in the vendor portal', async ({ page }) => {
-  await page.goto('/sign-up');
-  await page.getByLabel('Your name').fill('New Vendor');
-  await page.getByLabel('Email').fill('newvendor@e2e.test');
-  await page.getByLabel('Password').fill('password123');
-  await page.getByLabel('I am a').selectOption('VENDOR');
-  await page.getByRole('button', { name: 'Request access' }).click();
-  await page.waitForURL('**/onboarding');
+test('the administrator can change an account to an owner', async ({ page }) => {
+  await createAccount(page, 'Role Owner', 'role.owner@e2e.test');
   await signOut(page);
 
   await signIn(page, 'admin@rental.test');
   await page.waitForURL('**/admin');
-  const row = page.getByRole('row', { name: /New Vendor/ });
-  await row.locator('select').selectOption('VENDOR');
-  await row.getByRole('button', { name: 'Approve' }).click();
-  await expect(page.getByText('Account approved.')).toBeVisible();
+  const row = page.getByRole('row', { name: /role.owner@e2e.test/ });
+  await row.getByRole('checkbox', { name: 'Tenant' }).uncheck();
+  await row.getByRole('checkbox', { name: 'Owner' }).check();
+  await row.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Account roles updated.')).toBeVisible();
   await signOut(page);
 
-  await signIn(page, 'newvendor@e2e.test');
+  await signIn(page, 'role.owner@e2e.test');
+  await page.waitForURL('**/dashboard');
+  await expect(page.getByText('Role Owner').first()).toBeVisible();
+});
+
+test('the administrator can change an account to a vendor', async ({ page }) => {
+  await createAccount(page, 'Role Vendor', 'role.vendor@e2e.test');
+  await signOut(page);
+
+  await signIn(page, 'admin@rental.test');
+  await page.waitForURL('**/admin');
+  const row = page.getByRole('row', { name: /role.vendor@e2e.test/ });
+  await row.getByRole('checkbox', { name: 'Tenant' }).uncheck();
+  await row.getByRole('checkbox', { name: 'Vendor' }).check();
+  await row.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Account roles updated.')).toBeVisible();
+  await signOut(page);
+
+  await signIn(page, 'role.vendor@e2e.test');
   await page.waitForURL('**/vendor');
   await expect(page.getByRole('heading', { name: 'Assigned work orders' })).toBeVisible();
+});
+
+test('the superadmin account is protected from role changes', async ({ page }) => {
+  await signIn(page, 'admin@rental.test');
+  await page.waitForURL('**/admin');
+
+  const row = page.getByRole('row', { name: /admin@rental.test/ });
+  await expect(row.getByText('Protected')).toBeVisible();
+  await expect(row.getByRole('checkbox')).toHaveCount(0);
 });

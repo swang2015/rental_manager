@@ -58,28 +58,28 @@ async function main() {
     email: 'admin@rental.test',
     name: 'Avery Admin',
     isSuperAdmin: true,
-    timezone: 'Asia/Shanghai',
+    timezone: 'America/New_York',
   });
 
   const owner = await user({
     email: 'owner@rental.test',
     name: 'Olivia Owner',
     role: 'OWNER',
-    timezone: 'Asia/Shanghai',
+    timezone: 'America/New_York',
     phone: '+86 138 0000 0001',
   });
   const tenantUser = await user({
     email: 'tenant@rental.test',
     name: 'Alice Chen',
     role: 'TENANT',
-    timezone: 'Asia/Shanghai',
+    timezone: 'America/New_York',
     phone: '+86 138 0000 0002',
   });
   const vendorUser = await user({
     email: 'vendor@rental.test',
     name: 'Vic Vendor',
     role: 'VENDOR',
-    timezone: 'Asia/Shanghai',
+    timezone: 'America/New_York',
     phone: '+86 138 0000 0003',
   });
 

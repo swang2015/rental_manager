@@ -12,58 +12,55 @@ import { fail, formValue, succeed } from '@/lib/actions/helpers';
 const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const ROLES: UserRoleType[] = ['OWNER', 'TENANT', 'VENDOR'];
 
-export async function approveUserAction(form: FormData): Promise<void> {
+export async function updateUserRolesAction(form: FormData): Promise<void> {
   await requireSuperAdmin();
   const userId = formValue(form, 'userId');
-  const role = formValue(form, 'role') as UserRoleType;
+  const roles = form
+    .getAll('roles')
+    .filter((value): value is UserRoleType => typeof value === 'string')
+    .filter((value): value is UserRoleType => ROLES.includes(value));
 
   try {
-    if (!ROLES.includes(role)) throw new Error('Choose a role.');
+    if (roles.length === 0) throw new Error('Choose at least one role.');
     const user = await prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new Error('Account not found.');
-    if (user.status !== 'PENDING') throw new Error('This account is not awaiting review.');
+    if (user.isSuperAdmin) throw new Error('The superadmin account cannot be changed.');
 
     await prisma.$transaction([
       prisma.user.update({
         where: { id: userId },
         data: { status: 'ACTIVE', requestedRole: null },
       }),
-      prisma.userRole.upsert({
-        where: { userId_role: { userId, role } },
-        create: { userId, role },
-        update: {},
+      prisma.userRole.deleteMany({
+        where: { userId, role: { notIn: roles } },
       }),
-      // Vendor accounts need a directory entry so owners can assign work.
-      ...(role === 'VENDOR'
-        ? [
-            prisma.vendor.upsert({
-              where: { userId },
-              create: { userId, name: user.name, phone: user.phone },
-              update: { status: 'ACTIVE' },
-            }),
-          ]
-        : []),
+      ...roles.map((role) =>
+        prisma.userRole.upsert({
+          where: { userId_role: { userId, role } },
+          create: { userId, role },
+          update: {},
+        }),
+      ),
     ]);
+
+    if (roles.includes('VENDOR')) {
+      await prisma.vendor.upsert({
+        where: { userId },
+        create: { userId, name: user.name, phone: user.phone },
+        update: { status: 'ACTIVE' },
+      });
+    } else {
+      await prisma.vendor.updateMany({
+        where: { userId, status: 'ACTIVE' },
+        data: { status: 'ARCHIVED' },
+      });
+    }
   } catch (error) {
     fail('/admin', error);
   }
 
   revalidatePath('/admin');
-  succeed('/admin', 'Account approved.');
-}
-
-export async function rejectUserAction(form: FormData): Promise<void> {
-  await requireSuperAdmin();
-  const userId = formValue(form, 'userId');
-  try {
-    const result = await prisma.user.deleteMany({ where: { id: userId, status: 'PENDING' } });
-    if (result.count === 0) throw new Error('Only pending accounts can be rejected.');
-  } catch (error) {
-    fail('/admin', error);
-  }
-
-  revalidatePath('/admin');
-  succeed('/admin', 'Account request rejected.');
+  succeed('/admin', 'Account roles updated.');
 }
 
 export async function inviteOwnerAction(form: FormData): Promise<void> {

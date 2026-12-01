@@ -57,9 +57,9 @@ pnpm dev
 ```
 
 Open <http://localhost:3000>. The first account you register at `/sign-up` becomes the
-platform administrator (superadmin). Later sign-ups are account requests that the
-administrator approves; owners can also be invited directly. Tenants and vendors
-join through links their owner sends.
+platform administrator (superadmin). Every later sign-up is active immediately as a
+tenant (no review step, default timezone US Eastern); the administrator can change
+roles at `/admin`. Owners can also be invited directly.
 
 If PostgreSQL was installed with Homebrew and is not on `PATH`:
 
@@ -95,17 +95,17 @@ so both maintenance surfaces have something to show.
 
 1. The **first** account created at `/sign-up` is the **platform administrator**
    (`isSuperAdmin`).
-2. After that, anyone can submit an account request at `/sign-up` (owner, tenant,
-   or vendor). Requests stay `PENDING` until the administrator approves them at
-   `/admin`.
+2. After that, every `/sign-up` creates an **active tenant account** immediately —
+   no role picker and no review. New accounts use US Eastern time by default.
 3. The administrator can also generate an **owner invitation link**. Owners are
-   approved immediately when they accept it.
-4. Owners invite tenants from **Tenants**. Tenants and vendors can also submit an
-   account request. Invitations are links you copy and send — the app does not send
-   email. Accepting adds the role to the account (and creates the owner's tenant
-   record for tenant invitations).
-5. Vendors are platform-wide: the administrator invites or approves them, and every
-   owner sees the same directory. Owners cannot edit vendor profiles.
+   activated when they accept it, and the administrator can change any
+   non-superadmin account's roles from `/admin` (the superadmin row is protected).
+4. Owners invite tenants from **Tenants**. Invitations are links you copy and send —
+   the app does not send email. Accepting adds the role to the account (and creates
+   the owner's tenant record for tenant invitations).
+5. Vendors are platform-wide: the administrator invites them or grants the vendor
+   role to a registered account, and every owner sees the same directory. Owners
+   cannot edit vendor profiles.
 6. A superadmin can open any owner's workspace with full permissions from
    `/admin`; the workspace header has a **Platform admin** link to switch back.
 7. One email can hold multiple roles. The header links to the other portals when
@@ -318,7 +318,7 @@ reads `DATABASE_URL` directly, and migrations run as the pre-deploy command.
 
 **Settings → Networking → Generate Domain**, then copy the URL into `APP_URL` and
 redeploy. Open `https://<domain>/sign-up` to create the administrator account, then
-use `/admin` to approve account requests or invite an owner. Sign in later at
+use `/admin` to change roles or invite an owner. Sign in later at
 `https://<domain>/sign-in`.
 
 Demo data is optional: run `pnpm db:seed` once against the Railway database (from a

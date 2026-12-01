@@ -1,15 +1,18 @@
 # Invitations and account approval
 
-RentEase has no email delivery. Accounts enter the platform in one of two ways:
+RentEase has no email delivery.
 
-1. **Account request** — anyone can submit `/sign-up`. The account is created as
-   `PENDING` with a requested role. A platform administrator approves it at
-   `/admin` (and may change the role) or rejects it, which deletes the request.
-2. **Invitation link** — an administrator invites owners; owners invite tenants and
-   vendors. The link is copied and sent manually.
+1. **Self sign-up** — every `/sign-up` creates an active **tenant** account
+   immediately. There is no role picker, no review step, and the timezone defaults
+   to US Eastern.
+2. **Role changes** — a platform administrator can view every registered account at
+   `/admin` and grant or remove OWNER/TENANT/VENDOR roles. The superadmin account is
+   protected. Granting the vendor role creates the platform vendor directory entry.
+3. **Invitation link** — an administrator invites owners; owners invite tenants. The
+   link is copied and sent manually.
 
 The first account ever created at `/sign-up` is different: it becomes the platform
-administrator immediately and skips the approval step.
+administrator immediately.
 
 ## Owner invitations (administrator)
 
@@ -29,14 +32,15 @@ The link is valid for **7 days**, for that email only, and for a single acceptan
 3. The tenant signs in at `/portal` and sees only their own lease, charges, and
    requests.
 
-## Vendor invitations (administrator)
+## Vendor access (administrator)
 
 Vendors are a platform-wide directory, not an owner's private list.
 
-1. A vendor can submit an account request at `/sign-up` (role: vendor), or the
-   administrator can invite one from `/admin`.
-2. Accepting adds the `VENDOR` role and creates the global `Vendor` record.
-   The administrator fills in company, trade, and phone.
+1. A vendor signs up like everyone else (tenant by default); the administrator can
+   then grant the vendor role at `/admin`. Alternatively the administrator invites a
+   vendor from `/admin`.
+2. Granting the role creates the global `Vendor` record. The administrator fills in
+   company, trade, and phone.
 3. Every owner sees the same directory at **Vendors** and can pick any vendor when
    creating a work order; the vendor whose trade matches the category is suggested
    first.

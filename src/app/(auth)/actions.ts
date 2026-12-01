@@ -1,6 +1,5 @@
 'use server';
 
-import type { UserRoleType } from '@prisma/client';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/db';
 import { hashPassword, verifyPassword } from '@/lib/auth/password';
@@ -10,15 +9,13 @@ import { checkLoginAllowed, clearLoginFailures, recordLoginFailure } from '@/lib
 import { fail, formValue } from '@/lib/actions/helpers';
 
 const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
-const APPLICANT_ROLES: UserRoleType[] = ['OWNER', 'TENANT', 'VENDOR'];
+const DEFAULT_TIMEZONE = 'America/New_York';
 
 export async function signUpAction(form: FormData): Promise<void> {
   const name = formValue(form, 'name');
   const email = formValue(form, 'email').toLowerCase();
   const password = formValue(form, 'password');
   const phone = formValue(form, 'phone') || null;
-  const requestedRole = formValue(form, 'requestedRole') as UserRoleType;
-  const timezone = formValue(form, 'timezone') || 'UTC';
 
   let destination = '/onboarding';
   let userId = '';
@@ -40,28 +37,34 @@ export async function signUpAction(form: FormData): Promise<void> {
         // Only the very first account becomes the platform administrator.
         if (users === 0) {
           const admin = await tx.user.create({
-            data: { name, email, passwordHash, timezone, isSuperAdmin: true, status: 'ACTIVE' },
+            data: {
+              name,
+              email,
+              passwordHash,
+              timezone: DEFAULT_TIMEZONE,
+              isSuperAdmin: true,
+              status: 'ACTIVE',
+            },
           });
           userId = admin.id;
           destination = '/admin';
           return;
         }
 
-        if (!APPLICANT_ROLES.includes(requestedRole))
-          throw new Error('Choose how you will use RentEase.');
-
-        const applicant = await tx.user.create({
+        // Every later account starts as an active tenant. A platform
+        // administrator can grant owner or vendor access afterwards.
+        const account = await tx.user.create({
           data: {
             name,
             email,
             passwordHash,
             phone,
-            timezone,
-            status: 'PENDING',
-            requestedRole,
+            timezone: DEFAULT_TIMEZONE,
+            status: 'ACTIVE',
+            roles: { create: { role: 'TENANT' } },
           },
         });
-        userId = applicant.id;
+        userId = account.id;
         destination = '/onboarding';
       },
       { isolationLevel: 'Serializable' },

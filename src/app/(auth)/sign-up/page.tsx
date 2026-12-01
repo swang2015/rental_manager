@@ -7,29 +7,6 @@ import { getSessionUser, homePathForUser } from '@/lib/auth/session';
 import { searchParam } from '@/lib/actions/helpers';
 import { prisma } from '@/lib/db';
 
-const TIMEZONES = [
-  'Asia/Shanghai',
-  'Asia/Singapore',
-  'Europe/London',
-  'America/New_York',
-  'America/Los_Angeles',
-  'UTC',
-] as const;
-
-function TimezoneField() {
-  return (
-    <Field label="Timezone" hint="Used to decide when rent is overdue.">
-      <select name="timezone" defaultValue="Asia/Shanghai" className={inputClass}>
-        {TIMEZONES.map((timezone) => (
-          <option key={timezone} value={timezone}>
-            {timezone}
-          </option>
-        ))}
-      </select>
-    </Field>
-  );
-}
-
 export default async function SignUpPage({
   searchParams,
 }: {
@@ -46,12 +23,12 @@ export default async function SignUpPage({
   return (
     <>
       <h1 className="mb-1 text-xl font-semibold">
-        {isFirstAccount ? 'Create the administrator account' : 'Request an account'}
+        {isFirstAccount ? 'Create the administrator account' : 'Create your account'}
       </h1>
       <p className="mb-4 text-sm text-slate-600">
         {isFirstAccount
           ? 'This is the first account for this installation, so it becomes the platform administrator.'
-          : 'Tell us how you use RentEase. A platform administrator reviews new accounts before they can sign in.'}
+          : 'New accounts start as tenants. A platform administrator can add owner or vendor access later.'}
       </p>
       <Alert error={error} />
       <form action={signUpAction} className="space-y-4">
@@ -70,27 +47,11 @@ export default async function SignUpPage({
             className={inputClass}
           />
         </Field>
-
-        {isFirstAccount ? (
-          <TimezoneField />
-        ) : (
-          <>
-            <Field label="I am a">
-              <select name="requestedRole" defaultValue="OWNER" className={inputClass}>
-                <option value="OWNER">Property owner</option>
-                <option value="TENANT">Tenant</option>
-                <option value="VENDOR">Vendor / contractor</option>
-              </select>
-            </Field>
-            <Field label="Phone (optional)">
-              <input name="phone" autoComplete="tel" className={inputClass} />
-            </Field>
-            <TimezoneField />
-          </>
-        )}
-
-        <SubmitButton className={`${buttonClass} w-full`} pendingLabel="Submitting…">
-          {isFirstAccount ? 'Create administrator account' : 'Request access'}
+        <Field label="Phone (optional)">
+          <input name="phone" autoComplete="tel" className={inputClass} />
+        </Field>
+        <SubmitButton className={`${buttonClass} w-full`} pendingLabel="Creating…">
+          {isFirstAccount ? 'Create administrator account' : 'Create account'}
         </SubmitButton>
       </form>
       <p className="mt-4 text-sm text-slate-600">

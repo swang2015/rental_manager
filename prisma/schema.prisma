@@ -81,7 +81,7 @@ model User {
   passwordHash  String
   name          String
   phone         String?
-  timezone      String       @default("UTC")
+  timezone      String       @default("America/New_York")
   isSuperAdmin  Boolean      @default(false)
   status        UserStatus   @default(ACTIVE)
   requestedRole UserRoleType?

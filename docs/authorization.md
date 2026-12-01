@@ -12,8 +12,10 @@ several roles at once.
 | Tenant                 | `UserRole(role = TENANT)` + a `Tenant` record | `/portal`    |
 | Vendor                 | `UserRole(role = VENDOR)` + a `Vendor` record | `/vendor`    |
 
-An account can be an owner and a tenant and a vendor at the same time. The header of
-each workspace links to the other portals the account can access. `homePathForUser`
+New sign-ups are active **tenant** accounts immediately (no review step). A platform
+administrator can grant or remove OWNER/TENANT/VENDOR roles from `/admin`; the
+superadmin row is protected. An account can hold several roles at the same time, and
+the header of each workspace links to the other portals it can access. `homePathForUser`
 picks the first available surface in this order: superadmin, owner, vendor, tenant,
 then `/onboarding` (pending approval or waiting for an owner invitation).
 
@@ -76,7 +78,8 @@ Sessions are database-backed and custom (no Auth.js):
   Disabled accounts and expired sessions get no user.
 - Sign-out deletes the session row, the cookie, and the superadmin's `rm_owner`
   selection.
-- Pending accounts can sign in but only reach `/onboarding` until approved.
+- Accounts with no workspace yet (for example a tenant who has not been invited by an
+  owner) land on `/onboarding`.
 - Passwords are hashed with Argon2id (`@noble/hashes`, pure JavaScript, so it runs
   on Cloudflare Workers) and stored as PHC-encoded strings.
 - Failed sign-ins are rate limited per email: 5 failures per 15 minutes.

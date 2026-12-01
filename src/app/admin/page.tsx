@@ -1,12 +1,11 @@
 import { prisma } from '@/lib/db';
 import { requireSuperAdmin } from '@/lib/auth/session';
 import {
-  approveUserAction,
   archiveVendorAction,
   enterOwnerAction,
   inviteOwnerAction,
   inviteVendorAction,
-  rejectUserAction,
+  updateUserRolesAction,
   updateVendorAction,
 } from './actions';
 import { listPendingVendorInvitations, listVendors } from '@/lib/domain/vendors';
@@ -35,10 +34,10 @@ export default async function AdminPage({
   const params = await searchParams;
   const invite = searchParam(params, 'invite');
 
-  const [applicants, owners, ownerInvitations, vendors, vendorInvitations] = await Promise.all([
+  const [accounts, owners, ownerInvitations, vendors, vendorInvitations] = await Promise.all([
     prisma.user.findMany({
-      where: { status: 'PENDING' },
-      orderBy: { createdAt: 'asc' },
+      include: { roles: true },
+      orderBy: { createdAt: 'desc' },
     }),
     prisma.user.findMany({
       where: { roles: { some: { role: 'OWNER' } }, status: 'ACTIVE' },
@@ -60,7 +59,7 @@ export default async function AdminPage({
     <>
       <PageHeader
         title="Platform administration"
-        subtitle="Approve accounts, invite property owners, and open any owner's workspace."
+        subtitle="View registered accounts, change roles, invite owners, and open any owner's workspace."
       />
       <Alert error={searchParam(params, 'error')} ok={searchParam(params, 'ok')} />
       {invite ? (
@@ -69,50 +68,63 @@ export default async function AdminPage({
         </p>
       ) : null}
 
-      <Card title={`Account requests (${applicants.length})`} className="mb-6">
-        <Table head={['Name', 'Email', 'Requested role', 'Applied', '']}>
-          {applicants.length === 0 ? (
-            <EmptyRow colSpan={5}>No pending account requests.</EmptyRow>
+      <Card title={`Registered accounts (${accounts.length})`} className="mb-6">
+        <Table head={['Name', 'Email', 'Roles', 'Registered', 'Set roles']}>
+          {accounts.length === 0 ? (
+            <EmptyRow colSpan={5}>No accounts yet.</EmptyRow>
           ) : (
-            applicants.map((applicant) => (
-              <tr key={applicant.id}>
-                <td className="px-2 py-2 font-medium">{applicant.name}</td>
-                <td className="px-2 py-2 text-slate-600">{applicant.email}</td>
+            accounts.map((account) => (
+              <tr key={account.id}>
+                <td className="px-2 py-2 font-medium">
+                  {account.name}
+                  {account.status !== 'ACTIVE' ? (
+                    <span className="ml-2 text-xs text-slate-500">
+                      ({account.status.toLowerCase()})
+                    </span>
+                  ) : null}
+                </td>
+                <td className="px-2 py-2 text-slate-600">{account.email}</td>
                 <td className="px-2 py-2">
-                  {applicant.requestedRole ? (
-                    <Badge tone="blue">{ROLE_LABEL[applicant.requestedRole]}</Badge>
+                  {account.isSuperAdmin ? (
+                    <Badge tone="blue">Superadmin</Badge>
+                  ) : account.roles.length > 0 ? (
+                    <span className="flex flex-wrap gap-1">
+                      {account.roles.map((role) => (
+                        <Badge key={role.id} tone="gray">
+                          {ROLE_LABEL[role.role]}
+                        </Badge>
+                      ))}
+                    </span>
                   ) : (
-                    '—'
+                    <span className="text-slate-500">No roles</span>
                   )}
                 </td>
                 <td className="px-2 py-2 text-slate-600">
-                  {applicant.createdAt.toISOString().slice(0, 10)}
+                  {account.createdAt.toISOString().slice(0, 10)}
                 </td>
                 <td className="px-2 py-2">
-                  <div className="flex flex-wrap items-end justify-end gap-2">
-                    <form action={approveUserAction} className="flex items-end gap-2">
-                      <input type="hidden" name="userId" value={applicant.id} />
-                      <select
-                        name="role"
-                        defaultValue={applicant.requestedRole ?? 'OWNER'}
-                        className={inputClass}
-                      >
-                        <option value="OWNER">Owner</option>
-                        <option value="TENANT">Tenant</option>
-                        <option value="VENDOR">Vendor</option>
-                      </select>
-                      <SubmitButton className={buttonClass}>Approve</SubmitButton>
+                  {account.isSuperAdmin ? (
+                    <span className="text-xs text-slate-500">Protected</span>
+                  ) : (
+                    <form
+                      action={updateUserRolesAction}
+                      className="flex flex-wrap items-center gap-3"
+                    >
+                      <input type="hidden" name="userId" value={account.id} />
+                      {(['OWNER', 'TENANT', 'VENDOR'] as const).map((role) => (
+                        <label key={role} className="flex items-center gap-1 text-xs">
+                          <input
+                            type="checkbox"
+                            name="roles"
+                            value={role}
+                            defaultChecked={account.roles.some((entry) => entry.role === role)}
+                          />
+                          {ROLE_LABEL[role]}
+                        </label>
+                      ))}
+                      <SubmitButton className={buttonClass}>Save</SubmitButton>
                     </form>
-                    <form action={rejectUserAction}>
-                      <input type="hidden" name="userId" value={applicant.id} />
-                      <SubmitButton
-                        className="text-sm text-rose-700 underline"
-                        confirm="Reject and delete this account request?"
-                      >
-                        Reject
-                      </SubmitButton>
-                    </form>
-                  </div>
+                  )}
                 </td>
               </tr>
             ))
