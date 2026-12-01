@@ -1,0 +1,95 @@
+import { expect, test } from '@playwright/test';
+import { signIn, signOut } from './helpers';
+
+test('a visitor books a viewing and can cancel it', async ({ page }) => {
+  await page.goto('/listings');
+  await expect(page.getByRole('heading', { name: 'Available rentals' })).toBeVisible();
+  await expect(page.getByText('Maple Court').first()).toBeVisible();
+
+  await page.getByRole('link', { name: 'View details' }).first().click();
+  await expect(page.getByRole('heading', { name: 'Maple Court' })).toBeVisible();
+
+  await page.locator('a[href^="/book/"]').first().click();
+  await expect(page.getByRole('heading', { name: 'Book a viewing' })).toBeVisible();
+
+  await page.getByLabel('Your name').fill('Visitor One');
+  await page.getByLabel('Email').fill('visitor.one@e2e.test');
+  await page.getByLabel('Phone (optional)').fill('+1 212 555 0199');
+  await page.getByRole('button', { name: 'Confirm 30-minute viewing' }).click();
+
+  await page.waitForURL(/\/appointments\/[^/]+$/);
+  await expect(page.getByRole('heading', { name: 'Your viewing' })).toBeVisible();
+  await expect(page.getByText('Confirmed')).toBeVisible();
+
+  page.on('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: 'Cancel viewing' }).click();
+  await expect(page.getByText('Your viewing has been cancelled. Check your email.')).toBeVisible();
+});
+
+test('a tenant applies and the owner approves, creating a draft lease', async ({ page }) => {
+  await signIn(page, 'tenant@rental.test');
+  await page.waitForURL('**/portal');
+
+  await page.goto('/listings');
+  await page.getByRole('link', { name: 'View details' }).first().click();
+  await page.getByRole('link', { name: 'Apply' }).first().click();
+  await page.waitForURL(/\/apply\/.+/);
+
+  await page.getByLabel('Unit').selectOption({ index: 0 });
+  await page.getByLabel('First name').fill('Alice');
+  await page.getByLabel('Last name').fill('Applicant');
+  await page.getByLabel('Phone').fill('+1 212 555 0123');
+  await page.getByLabel('Current address').fill('100 Previous Street');
+  await page.getByLabel('Employer').fill('Acme Corp');
+  await page.getByLabel('Monthly income').fill('6500.00');
+
+  const pdf = {
+    name: 'document.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4 RentEase test document'),
+  };
+  await page.getByLabel('Pay stub').setInputFiles(pdf);
+  await page.getByLabel('Government ID').setInputFiles(pdf);
+  await page.getByLabel('Credit report').setInputFiles(pdf);
+
+  await page.getByRole('button', { name: 'Submit application' }).click();
+  await page.waitForURL(/\/my-applications/);
+  await expect(page.getByText('Application submitted')).toBeVisible();
+  await expect(page.getByText('Maple Court').first()).toBeVisible();
+
+  await page.goto('/portal');
+  await signOut(page);
+
+  await signIn(page, 'owner@rental.test');
+  await page.waitForURL('**/dashboard');
+  await page.goto('/applications');
+  await page.getByRole('link', { name: 'Alice Applicant' }).click();
+  await expect(page.getByRole('heading', { name: 'Alice Applicant' })).toBeVisible();
+  await expect(page.getByText('Pay stub')).toBeVisible();
+  await expect(page.getByText('Credit report')).toBeVisible();
+
+  page.on('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: 'Approve application' }).click();
+  await expect(page.getByText('Application approved and a draft lease was created.')).toBeVisible();
+  await expect(page.getByText('approved', { exact: true }).first()).toBeVisible();
+});
+
+test('a realtor manages slots only for assigned properties', async ({ page }) => {
+  await signIn(page, 'realtor@rental.test');
+  await page.waitForURL('**/realtor');
+  await expect(page.locator('select[name="propertyId"]')).toContainText('Maple Court');
+  await expect(page.getByText('Rita Realtor').first()).toBeVisible();
+
+  const tomorrow = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+  await page.getByLabel('Date').fill(tomorrow);
+  await page.getByLabel('From', { exact: true }).fill('14:00');
+  await page.getByLabel('To', { exact: true }).fill('15:00');
+  await page.getByRole('button', { name: 'Create 30-minute slots' }).click();
+  await expect(page.getByText(/viewing slot\(s\) added|viewing slots added/)).toBeVisible();
+});
+
+test('an admin can open the platform console', async ({ page }) => {
+  await signIn(page, 'admin2@rental.test');
+  await page.waitForURL('**/admin');
+  await expect(page.getByRole('heading', { name: 'Platform administration' })).toBeVisible();
+});

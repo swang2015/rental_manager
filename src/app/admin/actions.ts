@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/db';
 import { createInvitation, invitationPath } from '@/lib/auth/invitations';
-import { requireSuperAdmin, setActiveOwnerCookie } from '@/lib/auth/session';
+import { requireAdmin, setActiveOwnerCookie } from '@/lib/auth/session';
 import { archiveVendor, updateVendor } from '@/lib/domain/vendors';
 import { fail, formValue, succeed } from '@/lib/actions/helpers';
 
@@ -13,7 +13,7 @@ const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const ROLES: UserRoleType[] = ['OWNER', 'TENANT', 'VENDOR'];
 
 export async function updateUserRolesAction(form: FormData): Promise<void> {
-  await requireSuperAdmin();
+  await requireAdmin();
   const userId = formValue(form, 'userId');
   const roles = form
     .getAll('roles')
@@ -67,7 +67,7 @@ export async function updateUserRolesAction(form: FormData): Promise<void> {
 }
 
 export async function inviteOwnerAction(form: FormData): Promise<void> {
-  const admin = await requireSuperAdmin();
+  const admin = await requireAdmin();
   const email = formValue(form, 'email').toLowerCase();
 
   let invite: string | undefined;
@@ -96,7 +96,7 @@ export async function inviteOwnerAction(form: FormData): Promise<void> {
 }
 
 export async function enterOwnerAction(form: FormData): Promise<void> {
-  await requireSuperAdmin();
+  await requireAdmin();
   const ownerUserId = formValue(form, 'ownerUserId');
   const owner = await prisma.user.findFirst({
     where: { id: ownerUserId, roles: { some: { role: 'OWNER' } } },
@@ -108,7 +108,7 @@ export async function enterOwnerAction(form: FormData): Promise<void> {
 }
 
 export async function inviteVendorAction(form: FormData): Promise<void> {
-  const admin = await requireSuperAdmin();
+  const admin = await requireAdmin();
   const email = formValue(form, 'email').toLowerCase();
 
   let invite: string | undefined;
@@ -129,7 +129,7 @@ export async function inviteVendorAction(form: FormData): Promise<void> {
 }
 
 export async function updateVendorAction(form: FormData): Promise<void> {
-  await requireSuperAdmin();
+  await requireAdmin();
   const vendorId = formValue(form, 'vendorId');
   try {
     await updateVendor(vendorId, {
@@ -147,7 +147,7 @@ export async function updateVendorAction(form: FormData): Promise<void> {
 }
 
 export async function archiveVendorAction(form: FormData): Promise<void> {
-  await requireSuperAdmin();
+  await requireAdmin();
   const vendorId = formValue(form, 'vendorId');
   try {
     await archiveVendor(vendorId);
@@ -157,4 +157,22 @@ export async function archiveVendorAction(form: FormData): Promise<void> {
 
   revalidatePath('/admin');
   succeed('/admin', 'Vendor archived.');
+}
+
+export async function deleteUserAction(form: FormData): Promise<void> {
+  const admin = await requireAdmin();
+  const userId = formValue(form, 'userId');
+
+  try {
+    const target = await prisma.user.findUnique({ where: { id: userId } });
+    if (!target) throw new Error('Account not found.');
+    if (target.isSuperAdmin) throw new Error('The superadmin account cannot be deleted.');
+    if (target.id === admin.id) throw new Error('You cannot delete your own account.');
+    await prisma.user.delete({ where: { id: userId } });
+  } catch (error) {
+    fail('/admin', error);
+  }
+
+  revalidatePath('/admin');
+  succeed('/admin', 'Account deleted.');
 }

@@ -3,6 +3,9 @@ import { DomainError, assertCondition, assertFound } from '@/lib/domain/errors';
 
 export type PropertyInput = {
   type?: 'RENTAL' | 'RESIDENCE';
+  description?: string | null;
+  published?: boolean;
+  realtorUserId?: string | null;
   name: string;
   addressLine1: string;
   city: string;
@@ -81,6 +84,9 @@ export async function createProperty(db: ScopedDb, ownerUserId: string, input: P
     data: {
       ownerUserId,
       type: input.type ?? 'RENTAL',
+      description: input.description?.trim() || null,
+      published: input.published ?? false,
+      realtorUserId: input.realtorUserId || null,
       name: input.name.trim(),
       addressLine1: input.addressLine1.trim(),
       city: input.city.trim(),
@@ -102,6 +108,9 @@ export async function updateProperty(db: ScopedDb, propertyId: string, input: Pr
     where: { id: propertyId },
     data: {
       ...(input.type ? { type: input.type } : {}),
+      ...(input.description !== undefined ? { description: input.description?.trim() || null } : {}),
+      ...(input.published !== undefined ? { published: input.published } : {}),
+      ...(input.realtorUserId !== undefined ? { realtorUserId: input.realtorUserId || null } : {}),
       name: input.name.trim(),
       addressLine1: input.addressLine1.trim(),
       city: input.city.trim(),

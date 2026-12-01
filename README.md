@@ -79,6 +79,8 @@ export PATH="/opt/homebrew/opt/postgresql@17/bin:$PATH"
 | `RESEND_API_KEY` | Resend API key used to send verification emails; required in production |
 | `EMAIL_FROM` | Verified sender, e.g. `RentEase <noreply@yourdomain.com>` |
 | `EMAIL_DELIVERY` | Optional. Set `console` to log emails instead of sending (development/tests) |
+| `S3_BUCKET` / `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | Private bucket for application documents (R2/S3) |
+| `S3_ENDPOINT` / `S3_REGION` / `S3_FORCE_PATH_STYLE` | Endpoint settings; R2 needs `S3_ENDPOINT` and `S3_FORCE_PATH_STYLE=true` |
 
 ### Demo data
 
@@ -90,6 +92,8 @@ export PATH="/opt/homebrew/opt/postgresql@17/bin:$PATH"
 | `owner@rental.test`  | Owner of Maple Court and Harbor View               |
 | `tenant@rental.test` | Tenant in Maple Court 1A                           |
 | `vendor@rental.test` | Vendor (Vic Plumbing Co.), assigned one work order |
+| `realtor@rental.test` | Realtor, assigned Maple Court viewings |
+| `admin2@rental.test` | Admin (same console access as the superadmin) |
 
 The seed creates overdue, partially paid, and paid charges, an in-progress rental
 maintenance request, and a self-occupied property (`My Home`) with a home repair,
@@ -161,6 +165,22 @@ tests/                  Vitest suites
 e2e/                    Playwright suites
 docs/                   authorization, invitations, billing
 ```
+
+## Listings, viewings, and applications
+
+- Owners publish a rental from **Properties** (public description, optional realtor,
+  and a published checkbox). Published homes appear at `/listings`.
+- Owners, assigned realtors, and admins create **30-minute viewing slots** (US Eastern).
+  Visitors book with their email; the confirmation email contains a manage link to
+  reschedule or cancel. New bookers receive a setup link to choose a password.
+- Tenants can apply for an available unit from a listing. The application collects
+  income/employer details and uploads a pay stub, government ID, and credit report.
+  Documents go to a private S3/R2 bucket (or `./.uploads` locally).
+- Owners review applications under **Applications**; approving one creates a tenant
+  record and a **draft lease** for the unit, and emails the applicant.
+- `ADMIN` has the same console access as the superadmin (accounts, roles, owners,
+  vendors). The superadmin account is unique and cannot be edited or deleted; admins
+  can grant the ADMIN role and delete other accounts.
 
 ## Key rules
 
@@ -316,6 +336,12 @@ reads `DATABASE_URL` directly, and migrations run as the pre-deploy command.
 | `CRON_SECRET`           | long random string, e.g. `openssl rand -hex 32`               |
 | `RESEND_API_KEY`        | Resend API key (verify your sending domain in Resend first)   |
 | `EMAIL_FROM`            | Verified sender, e.g. `RentEase <noreply@yourdomain.com>`      |
+| `S3_BUCKET`             | Private bucket for application documents (R2 or S3)           |
+| `S3_ACCESS_KEY_ID`      | Bucket access key                                             |
+| `S3_SECRET_ACCESS_KEY`  | Bucket secret key                                             |
+| `S3_ENDPOINT`           | R2 endpoint, e.g. `https://<account>.r2.cloudflarestorage.com` |
+| `S3_REGION`             | `auto` for R2                                                 |
+| `S3_FORCE_PATH_STYLE`   | `true` for R2/MinIO                                           |
 
 Verification email uses [Resend](https://resend.com) over HTTPS. Add your domain in
 Resend and set `EMAIL_FROM` to an address on it; until a domain is verified you can

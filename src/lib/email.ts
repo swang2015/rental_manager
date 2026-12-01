@@ -76,3 +76,114 @@ This link expires in 24 hours. If you did not create an account, you can ignore 
 <p>This link expires in 24 hours. If you did not create an account, you can ignore this email.</p>`,
   };
 }
+
+function formatSlot(startsAt: Date): string {
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/New_York',
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZoneName: 'short',
+  }).format(startsAt);
+}
+
+export function buildAppointmentEmail(input: {
+  name: string;
+  propertyName: string;
+  address: string;
+  startsAt: Date;
+  manageUrl: string;
+  setupUrl?: string;
+  rescheduled?: boolean;
+}): Omit<EmailMessage, 'to'> {
+  const when = formatSlot(input.startsAt);
+  const action = input.rescheduled ? 'rescheduled' : 'confirmed';
+  const link = escapeHtml(input.manageUrl);
+  const setup = input.setupUrl
+    ? `<p>Create a password to sign in and manage your viewings: <a href="${escapeHtml(
+        input.setupUrl,
+      )}">set up your account</a>.</p>`
+    : '';
+
+  return {
+    subject: `Viewing ${action}: ${input.propertyName}`,
+    text: `Hi ${input.name},
+
+Your viewing is ${action}.
+
+Property: ${input.propertyName}
+Address: ${input.address}
+When: ${when}
+
+Manage or change this appointment: ${input.manageUrl}
+${input.setupUrl ? `\nCreate your password: ${input.setupUrl}\n` : ''}
+You can cancel or pick another 30-minute slot from the link above.`,
+    html: `<p>Hi ${escapeHtml(input.name)},</p>
+<p>Your viewing is <strong>${action}</strong>.</p>
+<p><strong>${escapeHtml(input.propertyName)}</strong><br>${escapeHtml(input.address)}<br>${escapeHtml(when)}</p>
+<p><a href="${link}">Manage or change this appointment</a></p>
+${setup}
+<p>You can cancel or pick another 30-minute slot from the link above.</p>`,
+  };
+}
+
+export function buildAppointmentCancelledEmail(input: {
+  name: string;
+  propertyName: string;
+  startsAt: Date;
+}): Omit<EmailMessage, 'to'> {
+  const when = formatSlot(input.startsAt);
+  return {
+    subject: `Viewing cancelled: ${input.propertyName}`,
+    text: `Hi ${input.name},
+
+Your viewing at ${input.propertyName} on ${when} has been cancelled.
+
+You can book another time from the property page.`,
+    html: `<p>Hi ${escapeHtml(input.name)},</p>
+<p>Your viewing at <strong>${escapeHtml(input.propertyName)}</strong> on ${escapeHtml(
+      when,
+    )} has been cancelled.</p>
+<p>You can book another time from the property page.</p>`,
+  };
+}
+
+export function buildAccountSetupEmail(name: string, link: string): Omit<EmailMessage, 'to'> {
+  const safeLink = escapeHtml(link);
+  return {
+    subject: 'Finish setting up your RentEase account',
+    text: `Hi ${name},
+
+Create a password to finish setting up your RentEase account:
+
+${link}
+
+This link expires in 24 hours.`,
+    html: `<p>Hi ${escapeHtml(name)},</p>
+<p>Create a password to finish setting up your RentEase account.</p>
+<p><a href="${safeLink}">Set up my account</a></p>
+<p>This link expires in 24 hours.</p>`,
+  };
+}
+
+export function buildApplicationDecisionEmail(input: {
+  name: string;
+  propertyName: string;
+  approved: boolean;
+  note?: string | null;
+}): Omit<EmailMessage, 'to'> {
+  const body = input.approved
+    ? `Your rental application for ${input.propertyName} was approved. The owner will follow up with next steps.`
+    : `Your rental application for ${input.propertyName} was not approved.`;
+  const note = input.note ? `\n\nNote from the owner: ${input.note}` : '';
+
+  return {
+    subject: `Application ${input.approved ? 'approved' : 'update'}: ${input.propertyName}`,
+    text: `Hi ${input.name},\n\n${body}${note}`,
+    html: `<p>Hi ${escapeHtml(input.name)},</p><p>${escapeHtml(body)}</p>${
+      input.note ? `<p>Note from the owner: ${escapeHtml(input.note)}</p>` : ''
+    }`,
+  };
+}

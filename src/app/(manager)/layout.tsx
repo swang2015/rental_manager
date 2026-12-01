@@ -10,6 +10,8 @@ const NAV = [
   { href: '/leases', label: 'Leases' },
   { href: '/rent', label: 'Rent' },
   { href: '/maintenance', label: 'Maintenance' },
+  { href: '/viewings', label: 'Viewings' },
+  { href: '/applications', label: 'Applications' },
   { href: '/home', label: 'My home' },
   { href: '/vendors', label: 'Vendors' },
 ];
@@ -25,7 +27,7 @@ export default async function ManagerLayout({ children }: { children: React.Reac
           <div>
             <p className="text-sm font-semibold">{context.owner.name}</p>
             <p className="text-xs text-slate-500">
-              {user.name} · {context.isSuperAdmin ? 'Superadmin' : 'Owner'}
+              {user.name} · {context.isSuperAdmin ? 'Superadmin' : hasRole(user, 'ADMIN') ? 'Admin' : 'Owner'}
             </p>
           </div>
           <form action={signOutAction}>
@@ -58,7 +60,7 @@ export default async function ManagerLayout({ children }: { children: React.Reac
               Vendor portal
             </Link>
           ) : null}
-          {context.isSuperAdmin ? (
+          {context.isSuperAdmin || hasRole(user, 'ADMIN') ? (
             <Link
               href="/admin"
               className="rounded-md px-3 py-1.5 text-sm text-sky-800 no-underline hover:bg-sky-50"

@@ -60,8 +60,14 @@ list records from another owner.
   signed-in user and scopes the client to that owner.
 - `requireVendor()` — vendor portal. Returns all `Vendor` records of the signed-in
   user; work-order queries are filtered by those vendor ids.
-- `requireSuperAdmin()` — platform console. Owners, tenants, and vendors are
-  redirected to their own home.
+- `requireAdmin()` — platform console. Both the unique superadmin and any ADMIN can
+  use it; the superadmin row cannot be edited or deleted by anyone.
+- `requireRealtor()` — realtor workspace; only properties with `realtorUserId` set to
+  the signed-in realtor are listed.
+- `requireApplicant()` — logged-in tenants may browse listings and submit
+  applications without needing an active lease.
+- `requireSuperAdmin()` — only for operations that must remain unique to the
+  superadmin.
 
 Every page layout and every server action calls the appropriate guard. A mutation
 never relies on the UI hiding a control.

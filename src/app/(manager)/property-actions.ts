@@ -51,6 +51,9 @@ export async function updatePropertyAction(form: FormData): Promise<void> {
   try {
     await updateProperty(db, propertyId, {
       type: propertyType(form),
+      description: formOptionalValue(form, 'description'),
+      published: formValue(form, 'published') === 'true',
+      realtorUserId: formOptionalValue(form, 'realtorUserId'),
       name: formValue(form, 'name'),
       addressLine1: formValue(form, 'addressLine1'),
       city: formValue(form, 'city'),

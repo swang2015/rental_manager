@@ -28,6 +28,7 @@
     "db:test:seed": "dotenv run -f .env.test -- tsx prisma/seed.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1182.0",
     "@noble/hashes": "^2.4.0",
     "@opennextjs/cloudflare": "^1.20.18",
     "@prisma/adapter-pg": "^6.19.3",

@@ -55,6 +55,8 @@ export const ROLE_LABEL: Record<string, string> = {
   OWNER: 'Owner',
   TENANT: 'Tenant',
   VENDOR: 'Vendor',
+  ADMIN: 'Admin',
+  REALTOR: 'Realtor',
 };
 
 type Tone = 'gray' | 'green' | 'amber' | 'red' | 'blue';

@@ -1,9 +1,10 @@
 import { prisma } from '@/lib/db';
-import { requireSuperAdmin } from '@/lib/auth/session';
+import { requireAdmin } from '@/lib/auth/session';
 import {
   archiveVendorAction,
   enterOwnerAction,
   inviteOwnerAction,
+  deleteUserAction,
   inviteVendorAction,
   updateUserRolesAction,
   updateVendorAction,
@@ -30,7 +31,7 @@ export default async function AdminPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  await requireSuperAdmin();
+  await requireAdmin();
   const params = await searchParams;
   const invite = searchParam(params, 'invite');
 
@@ -106,24 +107,35 @@ export default async function AdminPage({
                   {account.isSuperAdmin ? (
                     <span className="text-xs text-slate-500">Protected</span>
                   ) : (
-                    <form
-                      action={updateUserRolesAction}
-                      className="flex flex-wrap items-center gap-3"
-                    >
-                      <input type="hidden" name="userId" value={account.id} />
-                      {(['OWNER', 'TENANT', 'VENDOR'] as const).map((role) => (
-                        <label key={role} className="flex items-center gap-1 text-xs">
-                          <input
-                            type="checkbox"
-                            name="roles"
-                            value={role}
-                            defaultChecked={account.roles.some((entry) => entry.role === role)}
-                          />
-                          {ROLE_LABEL[role]}
-                        </label>
-                      ))}
-                      <SubmitButton className={buttonClass}>Save</SubmitButton>
-                    </form>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <form
+                        action={updateUserRolesAction}
+                        className="flex flex-wrap items-center gap-3"
+                      >
+                        <input type="hidden" name="userId" value={account.id} />
+                        {(['OWNER', 'TENANT', 'VENDOR', 'REALTOR', 'ADMIN'] as const).map((role) => (
+                          <label key={role} className="flex items-center gap-1 text-xs">
+                            <input
+                              type="checkbox"
+                              name="roles"
+                              value={role}
+                              defaultChecked={account.roles.some((entry) => entry.role === role)}
+                            />
+                            {ROLE_LABEL[role]}
+                          </label>
+                        ))}
+                        <SubmitButton className={buttonClass}>Save</SubmitButton>
+                      </form>
+                      <form action={deleteUserAction}>
+                        <input type="hidden" name="userId" value={account.id} />
+                        <SubmitButton
+                          className="text-xs text-rose-700 underline"
+                          confirm="Delete this account and everything it owns? This cannot be undone."
+                        >
+                          Delete
+                        </SubmitButton>
+                      </form>
+                    </div>
                   )}
                 </td>
               </tr>

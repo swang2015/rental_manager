@@ -1,10 +1,10 @@
 import Link from 'next/link';
-import { requireSuperAdmin } from '@/lib/auth/session';
+import { requireAdmin } from '@/lib/auth/session';
 import { signOutAction } from '../session-actions';
 import { SubmitButton } from '@/components/submit-button';
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const user = await requireSuperAdmin();
+  const user = await requireAdmin();
 
   return (
     <div className="min-h-screen">

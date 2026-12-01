@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireManager } from '@/lib/auth/session';
 import { getProperty } from '@/lib/domain/properties';
+import { listRealtors } from '@/lib/domain/viewings';
 import { formatMoney } from '@/lib/domain/dates';
 import {
   archivePropertyAction,
@@ -41,6 +42,7 @@ export default async function PropertyDetailPage({
   const query = await searchParams;
   const property = await getProperty(context.db, id);
   if (!property) notFound();
+  const realtors = await listRealtors();
 
   const canManage = true;
 
@@ -54,6 +56,11 @@ export default async function PropertyDetailPage({
             <Badge tone={property.type === 'RESIDENCE' ? 'green' : 'blue'}>
               {PROPERTY_TYPE_LABEL[property.type] ?? property.type}
             </Badge>
+            {property.published ? (
+              <Link href={`/listings/${property.id}`} className={secondaryButtonClass}>
+                View public listing
+              </Link>
+            ) : null}
             <Link href="/properties" className={secondaryButtonClass}>
               Back to properties
             </Link>
@@ -108,6 +115,41 @@ export default async function PropertyDetailPage({
                 className={inputClass}
               />
             </Field>
+            <Field
+              label="Public description"
+              hint="Shown on the public listing when published."
+              className="sm:col-span-2"
+            >
+              <textarea
+                name="description"
+                rows={3}
+                defaultValue={property.description ?? ''}
+                className={inputClass}
+              />
+            </Field>
+            <Field label="Realtor" hint="A realtor can manage viewing slots for this property.">
+              <select
+                name="realtorUserId"
+                defaultValue={property.realtorUserId ?? ''}
+                className={inputClass}
+              >
+                <option value="">No realtor</option>
+                {realtors.map((realtor) => (
+                  <option key={realtor.id} value={realtor.id}>
+                    {realtor.name} · {realtor.email}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <label className="flex items-center gap-2 pb-2 text-sm">
+              <input
+                type="checkbox"
+                name="published"
+                value="true"
+                defaultChecked={property.published}
+              />
+              Published on the public listings page
+            </label>
             <div className="flex flex-wrap gap-3 sm:col-span-2">
               <SubmitButton className={buttonClass} pendingLabel="Saving…">
                 Save property

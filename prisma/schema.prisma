@@ -12,6 +12,8 @@ enum UserRoleType {
   OWNER
   TENANT
   VENDOR
+  ADMIN
+  REALTOR
 }
 
 enum UserStatus {
@@ -28,6 +30,31 @@ enum TenantStatus {
 enum VendorStatus {
   ACTIVE
   ARCHIVED
+}
+
+enum ViewingSlotStatus {
+  OPEN
+  BOOKED
+  CANCELLED
+}
+
+enum AppointmentStatus {
+  BOOKED
+  CANCELLED
+  COMPLETED
+}
+
+enum ApplicationStatus {
+  SUBMITTED
+  APPROVED
+  DECLINED
+  WITHDRAWN
+}
+
+enum DocumentKind {
+  PAYSTUB
+  ID
+  CREDIT_REPORT
 }
 
 enum PropertyType {
@@ -89,9 +116,14 @@ model User {
   createdAt       DateTime            @default(now())
   updatedAt     DateTime     @updatedAt
 
-  roles              UserRole[]
-  sessions           Session[]
-  emailVerifications EmailVerification[]
+  roles               UserRole[]
+  sessions            Session[]
+  emailVerifications  EmailVerification[]
+  accountSetupTokens  AccountSetupToken[]
+  realtorProperties   Property[]           @relation("PropertyRealtor")
+  slotsCreated        ViewingSlot[]        @relation("SlotCreator")
+  appointments        ViewingAppointment[]
+  applications        Application[]
   properties       Property[]           @relation("PropertyOwner")
   tenantDirectory  Tenant[]             @relation("TenantOwner")
   tenancies        Tenant[]             @relation("TenantUser")
@@ -203,26 +235,35 @@ model Vendor {
 }
 
 model Property {
-  id             String       @id @default(cuid())
-  ownerUserId    String
-  type           PropertyType @default(RENTAL)
-  name           String
-  addressLine1   String
-  city           String
-  region         String
-  postalCode     String
-  notes          String?
-  archivedAt     DateTime?
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  id            String       @id @default(cuid())
+  ownerUserId   String
+  type          PropertyType @default(RENTAL)
+  name          String
+  addressLine1  String
+  city          String
+  region        String
+  postalCode    String
+  notes         String?
+  description   String?
+  published     Boolean      @default(false)
+  realtorUserId String?
+  archivedAt    DateTime?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
 
-  owner    User                 @relation("PropertyOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
-  units    Unit[]
-  requests MaintenanceRequest[]
+  owner        User                 @relation("PropertyOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  realtor      User?                @relation("PropertyRealtor", fields: [realtorUserId], references: [id], onDelete: SetNull)
+  units        Unit[]
+  requests     MaintenanceRequest[]
+  viewings     ViewingSlot[]
+  appointments ViewingAppointment[]
+  applications Application[]
 
   @@index([ownerUserId, archivedAt])
   @@index([ownerUserId, type])
   @@index([ownerUserId, name])
+  @@index([ownerUserId, published])
+  @@index([realtorUserId])
 }
 
 model Unit {
@@ -406,4 +447,108 @@ model RequestEvent {
   actor   User?              @relation("RequestEventActor", fields: [actorUserId], references: [id], onDelete: SetNull)
 
   @@index([requestId, createdAt])
+}
+
+model AccountSetupToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model ViewingSlot {
+  id              String            @id @default(cuid())
+  ownerUserId     String
+  propertyId      String
+  createdByUserId String
+  startsAt        DateTime
+  endsAt          DateTime
+  status          ViewingSlotStatus @default(OPEN)
+  createdAt       DateTime          @default(now())
+
+  property    Property            @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  createdBy   User                @relation("SlotCreator", fields: [createdByUserId], references: [id], onDelete: Cascade)
+  appointments ViewingAppointment[]
+
+  @@unique([propertyId, startsAt])
+  @@index([ownerUserId, startsAt])
+  @@index([propertyId, startsAt])
+}
+
+model ViewingAppointment {
+  id              String            @id @default(cuid())
+  ownerUserId     String
+  propertyId      String
+  slotId          String
+  userId          String?
+  name            String
+  email           String
+  phone           String?
+  notes           String?
+  status          AppointmentStatus @default(BOOKED)
+  manageTokenHash String            @unique
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  property Property    @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  slot     ViewingSlot @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  user     User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([slotId])
+  @@index([ownerUserId, createdAt])
+  @@index([propertyId, status])
+}
+
+model Application {
+  id                 String            @id @default(cuid())
+  ownerUserId        String
+  propertyId         String
+  unitId             String?
+  applicantUserId    String
+  status             ApplicationStatus @default(SUBMITTED)
+  firstName          String
+  lastName           String
+  email              String
+  phone              String
+  currentAddress     String
+  employer           String
+  monthlyIncomeCents Int
+  moveInDate         DateTime          @db.Date
+  occupants          Int
+  message            String?
+  decisionNote       String?
+  decidedAt          DateTime?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  property  Property              @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  applicant User                  @relation(fields: [applicantUserId], references: [id], onDelete: Cascade)
+  documents ApplicationDocument[]
+
+  @@index([ownerUserId, status])
+  @@index([applicantUserId])
+  @@index([propertyId, status])
+}
+
+model ApplicationDocument {
+  id            String       @id @default(cuid())
+  ownerUserId   String
+  applicationId String
+  kind          DocumentKind
+  filename      String
+  contentType   String
+  sizeBytes     Int
+  storageKey    String
+  createdAt     DateTime     @default(now())
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@index([applicationId])
 }

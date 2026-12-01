@@ -82,8 +82,9 @@ export function hasRole(user: SessionUser, role: UserRoleType): boolean {
 }
 
 export function homePathForUser(user: SessionUser): string {
-  if (user.isSuperAdmin) return '/admin';
+  if (user.isSuperAdmin || hasRole(user, 'ADMIN')) return '/admin';
   if (hasRole(user, 'OWNER')) return '/dashboard';
+  if (hasRole(user, 'REALTOR')) return '/realtor';
   if (hasRole(user, 'VENDOR')) return '/vendor';
   if (hasRole(user, 'TENANT')) return '/portal';
   return '/onboarding';
@@ -134,7 +135,7 @@ export async function requireManager() {
   const user = await getSessionUser();
   if (!user) redirect('/sign-in');
 
-  if (user.isSuperAdmin) {
+  if (user.isSuperAdmin || hasRole(user, 'ADMIN')) {
     const owner = await selectedOwnerForSuperAdmin();
     if (!owner) redirect('/admin');
     return ownerContext(user, owner);
@@ -154,8 +155,9 @@ export async function requireTenant() {
   if (!user) redirect('/sign-in');
 
   if (!hasRole(user, 'TENANT') || user.tenancies.length === 0) {
-    if (user.isSuperAdmin) redirect('/admin');
+    if (user.isSuperAdmin || hasRole(user, 'ADMIN')) redirect('/admin');
     if (hasRole(user, 'OWNER')) redirect('/dashboard');
+    if (hasRole(user, 'REALTOR')) redirect('/realtor');
     if (hasRole(user, 'VENDOR') && user.vendors.length > 0) redirect('/vendor');
     redirect('/onboarding');
   }
@@ -176,8 +178,9 @@ export async function requireVendor() {
   if (!user) redirect('/sign-in');
 
   if (!hasRole(user, 'VENDOR') || user.vendors.length === 0) {
-    if (user.isSuperAdmin) redirect('/admin');
+    if (user.isSuperAdmin || hasRole(user, 'ADMIN')) redirect('/admin');
     if (hasRole(user, 'OWNER')) redirect('/dashboard');
+    if (hasRole(user, 'REALTOR')) redirect('/realtor');
     if (hasRole(user, 'TENANT') && user.tenancies.length > 0) redirect('/portal');
     redirect('/onboarding');
   }
@@ -194,10 +197,36 @@ export async function requireSuperAdmin(): Promise<SessionUser> {
   const user = await getSessionUser();
   if (!user) redirect('/sign-in');
   if (!user.isSuperAdmin) {
-    if (hasRole(user, 'OWNER')) redirect('/dashboard');
-    if (hasRole(user, 'VENDOR') && user.vendors.length > 0) redirect('/vendor');
-    if (hasRole(user, 'TENANT') && user.tenancies.length > 0) redirect('/portal');
-    redirect('/onboarding');
+    redirect(homePathForUser(user));
+  }
+  return user;
+}
+
+/** Platform console access: the unique superadmin or any ADMIN. */
+export async function requireAdmin(): Promise<SessionUser> {
+  const user = await getSessionUser();
+  if (!user) redirect('/sign-in');
+  if (!user.isSuperAdmin && !hasRole(user, 'ADMIN')) {
+    redirect(homePathForUser(user));
+  }
+  return user;
+}
+
+/** Anyone with the tenant role may browse listings and submit applications. */
+export async function requireApplicant(): Promise<SessionUser> {
+  const user = await getSessionUser();
+  if (!user) redirect('/sign-in');
+  if (!hasRole(user, 'TENANT') && !user.isSuperAdmin && !hasRole(user, 'ADMIN')) {
+    redirect(homePathForUser(user));
+  }
+  return user;
+}
+
+export async function requireRealtor(): Promise<SessionUser> {
+  const user = await getSessionUser();
+  if (!user) redirect('/sign-in');
+  if (!user.isSuperAdmin && !hasRole(user, 'ADMIN') && !hasRole(user, 'REALTOR')) {
+    redirect(homePathForUser(user));
   }
   return user;
 }

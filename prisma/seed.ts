@@ -25,7 +25,7 @@ async function main() {
   async function user(input: {
     email: string;
     name: string;
-    role?: 'OWNER' | 'TENANT' | 'VENDOR';
+    role?: 'OWNER' | 'TENANT' | 'VENDOR' | 'ADMIN' | 'REALTOR';
     isSuperAdmin?: boolean;
     timezone?: string;
     phone?: string | null;
@@ -87,6 +87,19 @@ async function main() {
     timezone: 'America/New_York',
     phone: '+86 138 0000 0003',
   });
+  const realtorUser = await user({
+    email: 'realtor@rental.test',
+    name: 'Rita Realtor',
+    role: 'REALTOR',
+    timezone: 'America/New_York',
+    phone: '+1 212 555 0100',
+  });
+  await user({
+    email: 'admin2@rental.test',
+    name: 'Ada Admin',
+    role: 'ADMIN',
+    timezone: 'America/New_York',
+  });
 
   const tenant = await prisma.tenant.upsert({
     where: { ownerUserId_userId: { ownerUserId: owner.id, userId: tenantUser.id } },
@@ -135,6 +148,22 @@ async function main() {
     '200040',
   );
 
+  await prisma.property.update({
+    where: { id: maple.id },
+    data: {
+      published: true,
+      description:
+        'Bright two-bedroom home near the river, with an updated kitchen, in-unit laundry, and a small balcony. Walk to transit and groceries.',
+      realtorUserId: realtorUser.id,
+    },
+  });
+  await prisma.property.update({
+    where: { id: harbor.id },
+    data: {
+      description: 'Three-bedroom home with river views and a private terrace.',
+    },
+  });
+
   async function unit(
     propertyId: string,
     label: string,
@@ -165,8 +194,27 @@ async function main() {
   const leaseStart = monthStart(-3);
   const leaseEnd = monthStart(9);
 
+  const now = new Date();
+  const slotStart = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 15, 0),
+  );
+  for (const index of [0, 1, 2, 3]) {
+    const startsAt = new Date(slotStart.getTime() + index * 30 * 60_000);
+    await prisma.viewingSlot.upsert({
+      where: { propertyId_startsAt: { propertyId: maple.id, startsAt } },
+      update: {},
+      create: {
+        ownerUserId: owner.id,
+        propertyId: maple.id,
+        createdByUserId: realtorUser.id,
+        startsAt,
+        endsAt: new Date(startsAt.getTime() + 30 * 60_000),
+      },
+    });
+  }
+
   const existingLease = await prisma.lease.findFirst({
-    where: { ownerUserId: owner.id, unitId: unitA.id, startDate: leaseStart },
+    where: { ownerUserId: owner.id, unitId: unitA.id, status: 'ACTIVE' },
   });
   const lease =
     existingLease ??
@@ -316,6 +364,8 @@ async function main() {
   console.log('  owner@rental.test   (owner, rentals + self-occupied My Home)');
   console.log('  tenant@rental.test  (tenant, 1A)');
   console.log('  vendor@rental.test  (vendor, Vic Plumbing Co.)');
+  console.log('  realtor@rental.test (realtor, assigned Maple Court)');
+  console.log('  admin2@rental.test  (admin)');
   console.log(`Owner: ${owner.email}`);
   console.log(`Lease: ${lease.id}`);
   console.log(

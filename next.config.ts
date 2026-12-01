@@ -4,10 +4,16 @@ import { initOpenNextCloudflareForDev } from '@opennextjs/cloudflare';
 const nextConfig: NextConfig = {
   experimental: {
     serverActions: {
-      bodySizeLimit: '1mb',
+      bodySizeLimit: '10mb',
     },
   },
-  serverExternalPackages: ['@prisma/client', '.prisma/client', '@prisma/adapter-pg', 'pg'],
+  serverExternalPackages: [
+    '@prisma/client',
+    '.prisma/client',
+    '@prisma/adapter-pg',
+    'pg',
+    '@aws-sdk/client-s3',
+  ],
 };
 
 export default nextConfig;
