@@ -82,6 +82,34 @@ export PATH="/opt/homebrew/opt/postgresql@17/bin:$PATH"
 | `S3_BUCKET` / `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | Private bucket for application documents (R2/S3) |
 | `S3_ENDPOINT` / `S3_REGION` / `S3_FORCE_PATH_STYLE` | Endpoint settings; R2 needs `S3_ENDPOINT` and `S3_FORCE_PATH_STYLE=true` |
 
+### Required production variables
+
+Email delivery (Resend) and application-document storage (S3/R2) are required in
+production. Set them on the Railway service, or in `.env` for a self-hosted Node
+deployment:
+
+```bash
+RESEND_API_KEY=...
+EMAIL_FROM="RentEase <noreply@yourdomain.com>"
+APP_URL=https://<your-domain>
+
+S3_BUCKET=...
+S3_ACCESS_KEY_ID=...
+S3_SECRET_ACCESS_KEY=...
+S3_ENDPOINT=https://<account>.r2.cloudflarestorage.com   # R2
+S3_REGION=auto
+S3_FORCE_PATH_STYLE=true
+```
+
+- `EMAIL_FROM` must use a domain verified in Resend. Until then Resend only
+  delivers to your own account email.
+- `APP_URL` is used for verification, password-setup, appointment and application
+  links in emails; it must be the public URL.
+- Keep the S3/R2 bucket **private**. Documents are served only through the
+  authenticated download route; make sure public access is disabled.
+- Local development without these values: emails are logged to the console and
+  shown on `/check-email`, and uploaded documents go to `./.uploads`.
+
 ### Demo data
 
 `pnpm db:seed` is idempotent. All demo accounts use the password `password123`.
