@@ -28,6 +28,12 @@ export default async function VendorLayout({ children }: { children: React.React
           >
             Work orders
           </Link>
+          <Link
+            href="/vendor/messages"
+            className="rounded-md px-3 py-1.5 text-sm text-slate-700 no-underline hover:bg-slate-100"
+          >
+            Messages
+          </Link>
           {hasRole(user, 'OWNER') ? (
             <Link
               href="/dashboard"

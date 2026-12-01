@@ -2,6 +2,7 @@ const RESEND_ENDPOINT = 'https://api.resend.com/emails';
 
 export type EmailMessage = {
   to: string;
+  cc?: string[];
   subject: string;
   text: string;
   html: string;
@@ -22,7 +23,9 @@ export async function sendEmail(message: EmailMessage): Promise<void> {
       );
     }
     console.info(
-      `\n[email:console]\nTo: ${message.to}\nSubject: ${message.subject}\n\n${message.text}\n`,
+      `\n[email:console]\nTo: ${message.to}${
+        message.cc?.length ? `\nCc: ${message.cc.join(', ')}` : ''
+      }\nSubject: ${message.subject}\n\n${message.text}\n`,
     );
     return;
   }
@@ -36,6 +39,7 @@ export async function sendEmail(message: EmailMessage): Promise<void> {
     body: JSON.stringify({
       from: process.env.EMAIL_FROM ?? 'RentEase <onboarding@resend.dev>',
       to: [message.to],
+      ...(message.cc && message.cc.length > 0 ? { cc: message.cc } : {}),
       subject: message.subject,
       text: message.text,
       html: message.html,
@@ -185,5 +189,19 @@ export function buildApplicationDecisionEmail(input: {
     html: `<p>Hi ${escapeHtml(input.name)},</p><p>${escapeHtml(body)}</p>${
       input.note ? `<p>Note from the owner: ${escapeHtml(input.note)}</p>` : ''
     }`,
+  };
+}
+
+export function buildThreadEmail(input: {
+  subject: string;
+  senderName: string;
+  body: string;
+}): Omit<EmailMessage, 'to' | 'cc'> {
+  const subject = `[RentEase] ${input.subject}`;
+  const body = escapeHtml(input.body).replaceAll('\n', '<br>');
+  return {
+    subject,
+    text: `${input.senderName} wrote:\n\n${input.body}\n\nReply all to keep everyone in the conversation.`,
+    html: `<p><strong>${escapeHtml(input.senderName)}</strong> wrote:</p><p>${body}</p><hr><p style="color:#64748b;font-size:12px">Reply all to keep everyone in the conversation.</p>`,
   };
 }

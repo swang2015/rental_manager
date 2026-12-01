@@ -58,6 +58,8 @@ export default tseslint.config(
       'src/lib/domain/viewings.ts',
       // Applications are read by owner, applicant, and platform admins.
       'src/lib/domain/applications.ts',
+      // Conversations are visible to the owner, participants, and admins.
+      'src/lib/domain/messages.ts',
       'src/app/api/cron/**',
       // The health probe only runs `SELECT 1`, it reads no organization data.
       'src/app/api/health/**',

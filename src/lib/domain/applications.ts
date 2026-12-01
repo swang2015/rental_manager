@@ -192,7 +192,7 @@ export async function decideApplication(input: {
           email: application.email,
           phone: application.phone,
         },
-        update: { status: 'ACTIVE', name: `${application.firstName} ${application.lastName}`.trim() },
+        update: { status: 'ACTIVE' },
       });
 
       await tx.lease.create({

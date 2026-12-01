@@ -81,6 +81,7 @@ export PATH="/opt/homebrew/opt/postgresql@17/bin:$PATH"
 | `EMAIL_DELIVERY` | Optional. Set `console` to log emails instead of sending (development/tests) |
 | `S3_BUCKET` / `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | Private bucket for application documents (R2/S3) |
 | `S3_ENDPOINT` / `S3_REGION` / `S3_FORCE_PATH_STYLE` | Endpoint settings; R2 needs `S3_ENDPOINT` and `S3_FORCE_PATH_STYLE=true` |
+| `SUPPORT_EMAIL` / `SUPPORT_NAME` | Shared support mailbox copied on every message thread |
 
 ### Required production variables
 
@@ -92,6 +93,10 @@ deployment:
 RESEND_API_KEY=...
 EMAIL_FROM="RentEase <noreply@yourdomain.com>"
 APP_URL=https://<your-domain>
+
+# Shared inbox copied on every owner/tenant/vendor conversation.
+SUPPORT_EMAIL=support@yourdomain.com
+SUPPORT_NAME="RentEase Support"
 
 S3_BUCKET=...
 S3_ACCESS_KEY_ID=...
@@ -206,6 +211,10 @@ docs/                   authorization, invitations, billing
   Documents go to a private S3/R2 bucket (or `./.uploads` locally).
 - Owners review applications under **Applications**; approving one creates a tenant
   record and a **draft lease** for the unit, and emails the applicant.
+- **Messages** gives owners, tenants, and vendors a shared email thread. Every message
+  is emailed to all participants (To/CC) with a stable subject, so Reply All keeps
+  everyone — including the `SUPPORT_EMAIL` mailbox — in the same Gmail/Outlook thread.
+  Admins can reply with built-in support templates.
 - `ADMIN` has the same console access as the superadmin (accounts, roles, owners,
   vendors). The superadmin account is unique and cannot be edited or deleted; admins
   can grant the ADMIN role and delete other accounts.

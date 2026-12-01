@@ -1,0 +1,46 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { requireManager } from '@/lib/auth/session';
+import { createConversation, sendMessage } from '@/lib/domain/messages';
+import { fail, formValue, succeed } from '@/lib/actions/helpers';
+
+type Role = 'OWNER' | 'TENANT' | 'VENDOR' | 'ADMIN' | 'REALTOR';
+
+export async function createConversationAction(form: FormData): Promise<void> {
+  const context = await requireManager();
+  const [email, name, role] = formValue(form, 'participant').split('|');
+
+  let conversationId = '';
+  try {
+    if (!email || !name) throw new Error('Choose a recipient.');
+    const conversation = await createConversation({
+      user: context.user,
+      ownerUserId: context.ownerUserId,
+      owner: { name: context.owner.name, email: context.owner.email },
+      participant: { email, name, role: (role || 'TENANT') as Role },
+      subject: formValue(form, 'subject'),
+      body: formValue(form, 'body'),
+    });
+    conversationId = conversation.id;
+  } catch (error) {
+    fail('/messages', error);
+  }
+
+  revalidatePath('/messages');
+  succeed(`/messages/${conversationId}`, 'Message sent to everyone in the conversation.');
+}
+
+export async function replyMessageAction(form: FormData): Promise<void> {
+  const context = await requireManager();
+  const conversationId = formValue(form, 'conversationId');
+
+  try {
+    await sendMessage({ user: context.user, conversationId, body: formValue(form, 'body') });
+  } catch (error) {
+    fail(`/messages/${conversationId}`, error);
+  }
+
+  revalidatePath(`/messages/${conversationId}`);
+  succeed(`/messages/${conversationId}`, 'Reply sent to all participants.');
+}

@@ -124,6 +124,8 @@ model User {
   slotsCreated        ViewingSlot[]        @relation("SlotCreator")
   appointments        ViewingAppointment[]
   applications        Application[]
+  conversations       Conversation[]  @relation("ConversationOwner")
+  messagesSent        Message[]
   properties       Property[]           @relation("PropertyOwner")
   tenantDirectory  Tenant[]             @relation("TenantOwner")
   tenancies        Tenant[]             @relation("TenantUser")
@@ -551,4 +553,47 @@ model ApplicationDocument {
   application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
 
   @@index([applicationId])
+}
+
+model Conversation {
+  id              String   @id @default(cuid())
+  ownerUserId     String
+  subject         String
+  createdByUserId String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  owner        User                      @relation("ConversationOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  participants ConversationParticipant[]
+  messages     Message[]
+
+  @@index([ownerUserId, updatedAt])
+}
+
+model ConversationParticipant {
+  id             String        @id @default(cuid())
+  conversationId String
+  email          String
+  name           String
+  role           UserRoleType?
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, email])
+  @@index([email])
+}
+
+model Message {
+  id              String   @id @default(cuid())
+  conversationId  String
+  senderEmail     String
+  senderName      String
+  senderUserId    String?
+  body            String
+  createdAt       DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User?        @relation(fields: [senderUserId], references: [id], onDelete: SetNull)
+
+  @@index([conversationId, createdAt])
 }

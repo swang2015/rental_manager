@@ -20,6 +20,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <Link href="/admin" className="text-sm text-slate-700 no-underline hover:underline">
               Accounts & owners
             </Link>
+            <Link
+              href="/admin/messages"
+              className="text-sm text-slate-700 no-underline hover:underline"
+            >
+              Messages
+            </Link>
             <form action={signOutAction}>
               <SubmitButton className="text-sm text-slate-600 underline">Sign out</SubmitButton>
             </form>

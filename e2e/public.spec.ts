@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { signIn, signOut } from './helpers';
+import { selectByText, signIn, signOut } from './helpers';
 
 test('a visitor books a viewing and can cancel it', async ({ page }) => {
   await page.goto('/listings');
@@ -92,4 +92,37 @@ test('an admin can open the platform console', async ({ page }) => {
   await signIn(page, 'admin2@rental.test');
   await page.waitForURL('**/admin');
   await expect(page.getByRole('heading', { name: 'Platform administration' })).toBeVisible();
+});
+
+test('owner and tenant share an email-style message thread', async ({ page }) => {
+  const subject = 'E2E: lease renewal question';
+  await signIn(page, 'owner@rental.test');
+  await page.waitForURL('**/dashboard');
+  await page.goto('/messages');
+  await selectByText(page, 'Recipient', 'Alice Chen');
+  await page.getByLabel('Subject').fill(subject);
+  await page.getByLabel('Message').fill('Hello Alice, your lease renewal is ready.');
+  await page.getByRole('button', { name: 'Send to everyone' }).click();
+  await page.waitForURL(/\/messages\/[^/]+$/);
+  const path = new URL(page.url()).pathname;
+  await expect(page.getByText('Message sent to everyone in the conversation.')).toBeVisible();
+
+  await signOut(page);
+
+  await signIn(page, 'tenant@rental.test');
+  await page.waitForURL('**/portal');
+  await page.goto('/portal/messages');
+  await page.getByRole('link', { name: subject }).click();
+  await page.waitForURL(/\/portal\/messages\/[^/]+$/);
+  await expect(page.getByText('Hello Alice, your lease renewal is ready.')).toBeVisible();
+  await page.getByLabel('Message').fill('Thanks, I will review it tonight.');
+  await page.getByRole('button', { name: 'Reply to all participants' }).click();
+  await expect(page.getByText('Reply sent to all participants.')).toBeVisible();
+
+  await signOut(page);
+
+  await signIn(page, 'owner@rental.test');
+  await page.waitForURL('**/dashboard');
+  await page.goto(path);
+  await expect(page.getByText('Thanks, I will review it tonight.')).toBeVisible();
 });

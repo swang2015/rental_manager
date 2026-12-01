@@ -12,6 +12,7 @@ const NAV = [
   { href: '/maintenance', label: 'Maintenance' },
   { href: '/viewings', label: 'Viewings' },
   { href: '/applications', label: 'Applications' },
+  { href: '/messages', label: 'Messages' },
   { href: '/home', label: 'My home' },
   { href: '/vendors', label: 'Vendors' },
 ];

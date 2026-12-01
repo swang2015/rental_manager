@@ -8,6 +8,7 @@ const NAV = [
   { href: '/portal/lease', label: 'Lease' },
   { href: '/portal/rent', label: 'Rent' },
   { href: '/portal/maintenance', label: 'Maintenance' },
+  { href: '/portal/messages', label: 'Messages' },
   { href: '/portal/contact', label: 'Contact' },
 ];
 
