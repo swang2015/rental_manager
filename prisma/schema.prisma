@@ -83,13 +83,15 @@ model User {
   phone         String?
   timezone      String       @default("America/New_York")
   isSuperAdmin  Boolean      @default(false)
-  status        UserStatus   @default(ACTIVE)
-  requestedRole UserRoleType?
-  createdAt     DateTime     @default(now())
+  status          UserStatus          @default(ACTIVE)
+  requestedRole   UserRoleType?
+  emailVerifiedAt DateTime?
+  createdAt       DateTime            @default(now())
   updatedAt     DateTime     @updatedAt
 
-  roles            UserRole[]
-  sessions         Session[]
+  roles              UserRole[]
+  sessions           Session[]
+  emailVerifications EmailVerification[]
   properties       Property[]           @relation("PropertyOwner")
   tenantDirectory  Tenant[]             @relation("TenantOwner")
   tenancies        Tenant[]             @relation("TenantUser")
@@ -115,6 +117,19 @@ model UserRole {
 
   @@unique([userId, role])
   @@index([role])
+}
+
+model EmailVerification {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model Session {

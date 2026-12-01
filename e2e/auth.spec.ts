@@ -112,6 +112,8 @@ async function createAccount(page: Page, name: string, email: string): Promise<v
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill('password123');
   await page.getByRole('button', { name: 'Create account' }).click();
+  await page.waitForURL(/\/check-email/);
+  await page.getByRole('link', { name: 'Open the verification link' }).click();
   await page.waitForURL('**/onboarding');
 }
 
@@ -125,6 +127,22 @@ test('a new account starts as a tenant and waits for an invitation', async ({ pa
   await signIn(page, 'default.tenant@e2e.test');
   await page.waitForURL('**/onboarding');
   await expect(page.getByRole('heading', { name: 'Waiting for an invitation' })).toBeVisible();
+});
+
+test('an unverified account cannot sign in', async ({ page }) => {
+  await page.goto('/sign-up');
+  await page.getByLabel('Your name').fill('Unverified User');
+  await page.getByLabel('Email').fill('unverified@e2e.test');
+  await page.getByLabel('Password').fill('password123');
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await page.waitForURL(/\/check-email/);
+  await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
+
+  await page.goto('/sign-in');
+  await page.getByLabel('Email').fill('unverified@e2e.test');
+  await page.getByLabel('Password').fill('password123');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByText('Verify your email address before signing in')).toBeVisible();
 });
 
 test('the administrator can change an account to an owner', async ({ page }) => {

@@ -57,9 +57,10 @@ pnpm dev
 ```
 
 Open <http://localhost:3000>. The first account you register at `/sign-up` becomes the
-platform administrator (superadmin). Every later sign-up is active immediately as a
-tenant (no review step, default timezone US Eastern); the administrator can change
-roles at `/admin`. Owners can also be invited directly.
+platform administrator (superadmin) and is active immediately. Every later sign-up
+creates a tenant account that stays inactive until the user clicks the verification
+link sent to their email (default timezone US Eastern). Locally, without a mail
+provider, the link is printed to the server console and shown on `/check-email`.
 
 If PostgreSQL was installed with Homebrew and is not on `PATH`:
 
@@ -75,6 +76,9 @@ export PATH="/opt/homebrew/opt/postgresql@17/bin:$PATH"
 | `APP_URL`               | Public base URL, used for links                           |
 | `CRON_SECRET`           | Bearer token for `/api/cron/generate-charges`             |
 | `SESSION_COOKIE_SECURE` | Set `true` behind HTTPS so the session cookie is `Secure` |
+| `RESEND_API_KEY` | Resend API key used to send verification emails; required in production |
+| `EMAIL_FROM` | Verified sender, e.g. `RentEase <noreply@yourdomain.com>` |
+| `EMAIL_DELIVERY` | Optional. Set `console` to log emails instead of sending (development/tests) |
 
 ### Demo data
 
@@ -95,11 +99,15 @@ so both maintenance surfaces have something to show.
 
 1. The **first** account created at `/sign-up` is the **platform administrator**
    (`isSuperAdmin`).
-2. After that, every `/sign-up` creates an **active tenant account** immediately —
-   no role picker and no review. New accounts use US Eastern time by default.
+2. After that, every `/sign-up` creates a **tenant account** with no role picker.
+   The account is `PENDING` until the user clicks the link in the verification
+   email; clicking it activates the account and signs them in. New accounts use US
+   Eastern time by default. The link lasts 24 hours and can be resent from
+   `/check-email`.
 3. The administrator can also generate an **owner invitation link**. Owners are
    activated when they accept it, and the administrator can change any
    non-superadmin account's roles from `/admin` (the superadmin row is protected).
+   Unverified accounts still cannot sign in until they use the email link.
 4. Owners invite tenants from **Tenants**. Invitations are links you copy and send —
    the app does not send email. Accepting adds the role to the account (and creates
    the owner's tenant record for tenant invitations).
@@ -306,6 +314,13 @@ reads `DATABASE_URL` directly, and migrations run as the pre-deploy command.
 | `APP_URL`               | `https://<your-domain>` — set it after step 3, then redeploy  |
 | `SESSION_COOKIE_SECURE` | `true`                                                        |
 | `CRON_SECRET`           | long random string, e.g. `openssl rand -hex 32`               |
+| `RESEND_API_KEY`        | Resend API key (verify your sending domain in Resend first)   |
+| `EMAIL_FROM`            | Verified sender, e.g. `RentEase <noreply@yourdomain.com>`      |
+
+Verification email uses [Resend](https://resend.com) over HTTPS. Add your domain in
+Resend and set `EMAIL_FROM` to an address on it; until a domain is verified you can
+only send to your own Resend account email. Do not set `EMAIL_DELIVERY=console` in
+production — sign-up will fail if no API key is configured.
 
 `railway.json` configures the rest:
 

@@ -140,9 +140,13 @@ export async function acceptInvitation(input: {
       });
     }
 
-    if (user.status === 'PENDING') {
-      await tx.user.update({ where: { id: user.id }, data: { status: 'ACTIVE' } });
-    }
+    await tx.user.update({
+      where: { id: user.id },
+      data: {
+        status: 'ACTIVE',
+        ...(user.emailVerifiedAt ? {} : { emailVerifiedAt: new Date() }),
+      },
+    });
 
     await tx.invitation.update({ where: { id: valid.id }, data: { acceptedAt: new Date() } });
   });

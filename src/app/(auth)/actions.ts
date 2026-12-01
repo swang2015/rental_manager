@@ -5,6 +5,7 @@ import { prisma } from '@/lib/db';
 import { hashPassword, verifyPassword } from '@/lib/auth/password';
 import { createSession, getSessionUser, homePathForUser } from '@/lib/auth/session';
 import { acceptInvitation } from '@/lib/auth/invitations';
+import { sendVerificationEmail, shouldShowDevVerificationLink } from '@/lib/auth/verification';
 import { checkLoginAllowed, clearLoginFailures, recordLoginFailure } from '@/lib/auth/rate-limit';
 import { fail, formValue } from '@/lib/actions/helpers';
 
@@ -19,6 +20,8 @@ export async function signUpAction(form: FormData): Promise<void> {
 
   let destination = '/onboarding';
   let userId = '';
+  let firstAccount = false;
+
   try {
     if (name.length === 0) throw new Error('Your name is required.');
     if (!EMAIL_PATTERN.test(email)) throw new Error('Enter a valid email address.');
@@ -34,7 +37,7 @@ export async function signUpAction(form: FormData): Promise<void> {
 
         const users = await tx.user.count();
 
-        // Only the very first account becomes the platform administrator.
+        // The very first account bootstraps the platform and is trusted.
         if (users === 0) {
           const admin = await tx.user.create({
             data: {
@@ -44,15 +47,16 @@ export async function signUpAction(form: FormData): Promise<void> {
               timezone: DEFAULT_TIMEZONE,
               isSuperAdmin: true,
               status: 'ACTIVE',
+              emailVerifiedAt: new Date(),
             },
           });
           userId = admin.id;
+          firstAccount = true;
           destination = '/admin';
           return;
         }
 
-        // Every later account starts as an active tenant. A platform
-        // administrator can grant owner or vendor access afterwards.
+        // Every later account starts as an unverified tenant.
         const account = await tx.user.create({
           data: {
             name,
@@ -60,17 +64,29 @@ export async function signUpAction(form: FormData): Promise<void> {
             passwordHash,
             phone,
             timezone: DEFAULT_TIMEZONE,
-            status: 'ACTIVE',
+            status: 'PENDING',
             roles: { create: { role: 'TENANT' } },
           },
         });
         userId = account.id;
-        destination = '/onboarding';
       },
       { isolationLevel: 'Serializable' },
     );
 
-    await createSession(userId);
+    if (firstAccount) {
+      await createSession(userId);
+      destination = '/admin';
+    } else {
+      const account = await prisma.user.findUniqueOrThrow({
+        where: { id: userId },
+        select: { id: true, email: true, name: true },
+      });
+      const { path } = await sendVerificationEmail(account);
+
+      const params = new URLSearchParams({ email });
+      if (shouldShowDevVerificationLink()) params.set('link', path);
+      destination = `/check-email?${params.toString()}`;
+    }
   } catch (error) {
     fail('/sign-up', error);
   }
@@ -98,6 +114,16 @@ export async function signInAction(form: FormData): Promise<void> {
   if (!user || !valid) {
     recordLoginFailure(email);
     fail('/sign-in', new Error('The email or password is incorrect.'), { returnTo });
+  }
+
+  if (!user.emailVerifiedAt) {
+    fail(
+      '/sign-in',
+      new Error(
+        'Verify your email address before signing in. Use the link we sent, or request a new one.',
+      ),
+      { returnTo },
+    );
   }
 
   clearLoginFailures(email);

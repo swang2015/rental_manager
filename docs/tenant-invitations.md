@@ -2,9 +2,10 @@
 
 RentEase has no email delivery.
 
-1. **Self sign-up** — every `/sign-up` creates an active **tenant** account
-   immediately. There is no role picker, no review step, and the timezone defaults
-   to US Eastern.
+1. **Self sign-up** — every `/sign-up` creates a **tenant** account. There is no
+   role picker and the timezone defaults to US Eastern. The account stays `PENDING`
+   until the user clicks the verification link sent by email (24 hours, resendable
+   from `/check-email`). Clicking it activates the account and signs the user in.
 2. **Role changes** — a platform administrator can view every registered account at
    `/admin` and grant or remove OWNER/TENANT/VENDOR roles. The superadmin account is
    protected. Granting the vendor role creates the platform vendor directory entry.

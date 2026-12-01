@@ -32,13 +32,18 @@ async function main() {
   }) {
     const record = await prisma.user.upsert({
       where: { email: input.email },
-      update: { isSuperAdmin: input.isSuperAdmin ?? false, status: 'ACTIVE' },
+      update: {
+        isSuperAdmin: input.isSuperAdmin ?? false,
+        status: 'ACTIVE',
+        emailVerifiedAt: new Date(),
+      },
       create: {
         email: input.email,
         name: input.name,
         passwordHash,
         isSuperAdmin: input.isSuperAdmin ?? false,
         status: 'ACTIVE',
+        emailVerifiedAt: new Date(),
         timezone: input.timezone ?? 'UTC',
         phone: input.phone ?? null,
       },

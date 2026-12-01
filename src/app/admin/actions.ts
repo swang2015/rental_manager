@@ -29,7 +29,10 @@ export async function updateUserRolesAction(form: FormData): Promise<void> {
     await prisma.$transaction([
       prisma.user.update({
         where: { id: userId },
-        data: { status: 'ACTIVE', requestedRole: null },
+        data: {
+          requestedRole: null,
+          status: user.emailVerifiedAt ? 'ACTIVE' : 'PENDING',
+        },
       }),
       prisma.userRole.deleteMany({
         where: { userId, role: { notIn: roles } },
