@@ -61,6 +61,7 @@ export default tseslint.config(
       // Conversations are visible to the owner, participants, and admins.
       'src/lib/domain/messages.ts',
       'src/app/api/cron/**',
+      'src/app/api/email/**',
       // The health probe only runs `SELECT 1`, it reads no organization data.
       'src/app/api/health/**',
       'prisma/**',

@@ -82,6 +82,8 @@ export PATH="/opt/homebrew/opt/postgresql@17/bin:$PATH"
 | `S3_BUCKET` / `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | Private bucket for application documents (R2/S3) |
 | `S3_ENDPOINT` / `S3_REGION` / `S3_FORCE_PATH_STYLE` | Endpoint settings; R2 needs `S3_ENDPOINT` and `S3_FORCE_PATH_STYLE=true` |
 | `SUPPORT_EMAIL` / `SUPPORT_NAME` | Shared support mailbox copied on every message thread |
+| `INBOUND_DOMAIN` | Subdomain with Resend receiving MX records, e.g. `reply.yourdomain.com` |
+| `RESEND_WEBHOOK_SECRET` | Signing secret of the `email.received` webhook |
 
 ### Required production variables
 
@@ -97,6 +99,10 @@ APP_URL=https://<your-domain>
 # Shared inbox copied on every owner/tenant/vendor conversation.
 SUPPORT_EMAIL=support@yourdomain.com
 SUPPORT_NAME="RentEase Support"
+
+# Resend receiving (so email replies are archived in the app).
+INBOUND_DOMAIN=reply.yourdomain.com
+RESEND_WEBHOOK_SECRET=whsec_...
 
 S3_BUCKET=...
 S3_ACCESS_KEY_ID=...
@@ -212,9 +218,13 @@ docs/                   authorization, invitations, billing
 - Owners review applications under **Applications**; approving one creates a tenant
   record and a **draft lease** for the unit, and emails the applicant.
 - **Messages** gives owners, tenants, and vendors a shared email thread. Every message
-  is emailed to all participants (To/CC) with a stable subject, so Reply All keeps
-  everyone — including the `SUPPORT_EMAIL` mailbox — in the same Gmail/Outlook thread.
-  Admins can reply with built-in support templates.
+  is emailed to all participants (To/CC) with a stable subject; replies use the
+  `reply+<token>@INBOUND_DOMAIN` address, so Reply All keeps everyone — including the
+  `SUPPORT_EMAIL` mailbox — in the same thread, and inbound replies are archived in
+  the app. Admins can reply with built-in support templates.
+- To enable receiving, add the MX records Resend shows for `INBOUND_DOMAIN`, create an
+  `email.received` webhook pointing at `https://<domain>/api/email/inbound`, and set
+  `RESEND_WEBHOOK_SECRET`. Without it, replies stay in participants' mailboxes only.
 - `ADMIN` has the same console access as the superadmin (accounts, roles, owners,
   vendors). The superadmin account is unique and cannot be edited or deleted; admins
   can grant the ADMIN role and delete other accounts.

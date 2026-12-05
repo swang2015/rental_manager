@@ -3,6 +3,8 @@ const RESEND_ENDPOINT = 'https://api.resend.com/emails';
 export type EmailMessage = {
   to: string;
   cc?: string[];
+  replyTo?: string;
+  headers?: Record<string, string>;
   subject: string;
   text: string;
   html: string;
@@ -25,7 +27,9 @@ export async function sendEmail(message: EmailMessage): Promise<void> {
     console.info(
       `\n[email:console]\nTo: ${message.to}${
         message.cc?.length ? `\nCc: ${message.cc.join(', ')}` : ''
-      }\nSubject: ${message.subject}\n\n${message.text}\n`,
+      }${message.replyTo ? `\nReply-To: ${message.replyTo}` : ''}\nSubject: ${
+        message.subject
+      }\n\n${message.text}\n`,
     );
     return;
   }
@@ -40,6 +44,8 @@ export async function sendEmail(message: EmailMessage): Promise<void> {
       from: process.env.EMAIL_FROM ?? 'RentEase <onboarding@resend.dev>',
       to: [message.to],
       ...(message.cc && message.cc.length > 0 ? { cc: message.cc } : {}),
+      ...(message.replyTo ? { reply_to: message.replyTo } : {}),
+      ...(message.headers ? { headers: message.headers } : {}),
       subject: message.subject,
       text: message.text,
       html: message.html,

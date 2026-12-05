@@ -48,7 +48,12 @@ export default async function ConversationPage({
           {conversation.messages.map((message) => (
             <div key={message.id} className="rounded-md border border-slate-200 px-4 py-3">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="text-sm font-medium">{message.senderName}</p>
+                <p className="text-sm font-medium">
+                  {message.senderName}
+                  {message.direction === 'INBOUND' ? (
+                    <span className="ml-2 text-xs text-slate-500">via email</span>
+                  ) : null}
+                </p>
                 <p className="text-xs text-slate-500">
                   {message.createdAt.toISOString().slice(0, 16).replace('T', ' ')}
                 </p>

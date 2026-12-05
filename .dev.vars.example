@@ -19,3 +19,7 @@ S3_BUCKET=""
 S3_ACCESS_KEY_ID=""
 S3_SECRET_ACCESS_KEY=""
 S3_FORCE_PATH_STYLE="true"
+
+# Resend receiving webhook (development tunnel).
+INBOUND_DOMAIN=""
+RESEND_WEBHOOK_SECRET=""

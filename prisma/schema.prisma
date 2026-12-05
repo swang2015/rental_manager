@@ -51,6 +51,11 @@ enum ApplicationStatus {
   WITHDRAWN
 }
 
+enum MessageDirection {
+  OUTBOUND
+  INBOUND
+}
+
 enum DocumentKind {
   PAYSTUB
   ID
@@ -559,6 +564,7 @@ model Conversation {
   id              String   @id @default(cuid())
   ownerUserId     String
   subject         String
+  replyToken      String   @unique
   createdByUserId String
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
@@ -584,13 +590,17 @@ model ConversationParticipant {
 }
 
 model Message {
-  id              String   @id @default(cuid())
+  id              String           @id @default(cuid())
   conversationId  String
   senderEmail     String
   senderName      String
   senderUserId    String?
+  direction       MessageDirection @default(OUTBOUND)
+  externalId      String?          @unique
+  inReplyTo       String?
+  references      String?
   body            String
-  createdAt       DateTime @default(now())
+  createdAt       DateTime         @default(now())
 
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   sender       User?        @relation(fields: [senderUserId], references: [id], onDelete: SetNull)

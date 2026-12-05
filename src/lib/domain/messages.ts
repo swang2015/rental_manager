@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import type { SessionUser } from '@/lib/auth/session';
 import { prisma } from '@/lib/db';
 import { buildThreadEmail, sendEmail } from '@/lib/email';
@@ -61,6 +62,9 @@ async function deliver(input: {
   senderEmail: string;
   body: string;
   participants: { email: string; name: string }[];
+  replyToken: string;
+  lastExternalId?: string | null;
+  lastReferences?: string | null;
 }) {
   const recipients = new Map<string, { email: string; name: string }>();
   for (const participant of input.participants) {
@@ -75,9 +79,20 @@ async function deliver(input: {
   if (others.length === 0) return;
 
   const [primary, ...cc] = others;
+  const inboxDomain = process.env.INBOUND_DOMAIN?.trim();
+  const replyTo = inboxDomain ? `reply+${input.replyToken}@${inboxDomain}` : undefined;
+  const headers = input.lastExternalId
+    ? {
+        'In-Reply-To': input.lastExternalId,
+        References: [input.lastReferences, input.lastExternalId].filter(Boolean).join(' '),
+      }
+    : undefined;
+
   await sendEmail({
     to: primary.email,
     cc: cc.map((participant) => participant.email),
+    replyTo,
+    headers,
     ...buildThreadEmail({
       subject: input.subject,
       senderName: input.senderName,
@@ -119,6 +134,7 @@ export async function createConversation(input: {
     data: {
       ownerUserId: input.ownerUserId,
       subject: input.subject.trim(),
+      replyToken: randomBytes(16).toString('base64url'),
       createdByUserId: input.user.id,
       participants: {
         create: Array.from(participants.values()).map((participant) => ({
@@ -145,6 +161,7 @@ export async function createConversation(input: {
     senderEmail: input.user.email,
     body: input.body.trim(),
     participants: conversation.participants,
+    replyToken: conversation.replyToken,
   });
 
   return conversation;
@@ -177,12 +194,17 @@ export async function sendMessage(input: {
     }),
   ]);
 
+  const lastInbound = [...conversation.messages].reverse().find((message) => message.externalId);
+
   await deliver({
     subject: conversation.subject,
     senderName: input.user.name,
     senderEmail: input.user.email,
     body: input.body.trim(),
     participants: conversation.participants,
+    replyToken: conversation.replyToken,
+    lastExternalId: lastInbound?.externalId ?? null,
+    lastReferences: lastInbound?.references ?? null,
   });
 }
 
