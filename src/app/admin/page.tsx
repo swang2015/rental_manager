@@ -3,7 +3,8 @@ import { requireAdmin } from '@/lib/auth/session';
 import {
   archiveVendorAction,
   enterOwnerAction,
-  inviteOwnerAction,
+  inviteUserAction,
+  deleteInvitationAction,
   deleteUserAction,
   inviteVendorAction,
   rejectPropertyAction,
@@ -37,7 +38,7 @@ export default async function AdminPage({
   const params = await searchParams;
   const invite = searchParam(params, 'invite');
 
-  const [accounts, owners, ownerInvitations, vendors, vendorInvitations, pendingProperties] =
+  const [accounts, owners, pendingInvitations, vendors, vendorInvitations, pendingProperties] =
     await Promise.all([
       prisma.user.findMany({
         include: { roles: true },
@@ -51,7 +52,7 @@ export default async function AdminPage({
         orderBy: { createdAt: 'asc' },
       }),
       prisma.invitation.findMany({
-        where: { role: 'OWNER', acceptedAt: null, expiresAt: { gt: new Date() } },
+        where: { acceptedAt: null, expiresAt: { gt: new Date() } },
         orderBy: { createdAt: 'desc' },
         include: { invitedBy: true },
       }),
@@ -203,29 +204,48 @@ export default async function AdminPage({
         </Table>
       </Card>
 
-      <Card title="Invite a property owner" className="mb-6">
-        <form action={inviteOwnerAction} className="flex flex-wrap items-end gap-3">
-          <Field label="Owner email" className="min-w-64 flex-1">
+      <Card title="Invite user" className="mb-6">
+        <form action={inviteUserAction} className="flex flex-wrap items-end gap-3">
+          <Field label="User email" className="min-w-64 flex-1">
             <input
               name="email"
               type="email"
               required
-              placeholder="owner@example.com"
+              placeholder="user@example.com"
               className={inputClass}
             />
           </Field>
-          <SubmitButton className={buttonClass} pendingLabel="Creating…">
-            Create invitation link
+          <Field label="Role" className="w-44">
+            <select name="role" defaultValue="OWNER" className={inputClass}>
+              <option value="OWNER">Owner</option>
+              <option value="TENANT">Tenant</option>
+              <option value="VENDOR">Vendor</option>
+              <option value="REALTOR">Realtor</option>
+              <option value="ADMIN">Admin</option>
+            </select>
+          </Field>
+          <SubmitButton className={buttonClass} pendingLabel="Sending…">
+            Send invitation
           </SubmitButton>
         </form>
-        {ownerInvitations.length > 0 ? (
+        <p className="mt-3 text-xs text-slate-500">
+          The invitation is emailed to the user and expires after 3 days.
+        </p>
+        {pendingInvitations.length > 0 ? (
           <div className="mt-4 border-t border-slate-100 pt-4">
-            <p className="mb-2 text-sm font-medium text-slate-700">Pending owner invitations</p>
+            <p className="mb-2 text-sm font-medium text-slate-700">Pending invitations</p>
             <ul className="space-y-1 text-sm text-slate-600">
-              {ownerInvitations.map((invitation) => (
-                <li key={invitation.id}>
-                  {invitation.email} · expires {invitation.expiresAt.toISOString().slice(0, 10)} ·
-                  invited by {invitation.invitedBy.name}
+              {pendingInvitations.map((invitation) => (
+                <li key={invitation.id} className="flex flex-wrap items-center gap-2">
+                  <span>
+                    {invitation.email} · {ROLE_LABEL[invitation.role]} · expires{' '}
+                    {invitation.expiresAt.toISOString().slice(0, 10)} · invited by{' '}
+                    {invitation.invitedBy.name}
+                  </span>
+                  <form action={deleteInvitationAction}>
+                    <input type="hidden" name="invitationId" value={invitation.id} />
+                    <SubmitButton className="text-xs text-rose-700 underline">Delete</SubmitButton>
+                  </form>
                 </li>
               ))}
             </ul>

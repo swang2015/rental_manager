@@ -42,9 +42,9 @@ export default async function AcceptInvitationPage({
   }
 
   const headline =
-    invitation.role === 'OWNER'
+    invitation.role === 'OWNER' || !invitation.owner
       ? 'Join the workspace'
-      : `Join ${invitation.owner?.name ?? 'an owner'}'s portfolio`;
+      : `Join ${invitation.owner.name}'s portfolio`;
 
   return (
     <>

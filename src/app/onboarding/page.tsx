@@ -25,7 +25,7 @@ export default async function OnboardingPage() {
       <Card title={waitingForOwner ? 'Waiting for an invitation' : 'Account ready'}>
         <p className="text-sm text-slate-600">
           {waitingForOwner
-            ? 'Ask the property owner to send you an invitation link from their workspace. The link is valid for 7 days and only works for this email address.'
+            ? 'Ask the property owner to send you an invitation link from their workspace. The link is valid for 3 days and only works for this email address.'
             : 'A platform administrator will assign your role. Sign in again later to check the status.'}
         </p>
       </Card>

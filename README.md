@@ -145,12 +145,12 @@ queue has an example.
    email; clicking it activates the account and signs them in. New accounts use US
    Eastern time by default. The link lasts 24 hours and can be resent from
    `/check-email`.
-3. The administrator can also generate an **owner invitation link**. Owners are
-   activated when they accept it, and the administrator can change any
-   non-superadmin account's roles from `/admin` (the superadmin row is protected).
-   Unverified accounts still cannot sign in until they use the email link.
-4. Owners invite tenants from **Tenants**. Invitations are links you copy and send —
-   the app does not send email. Accepting adds the role to the account (and creates
+3. The administrator invites a user from **/admin → Invite user** by email and role.
+   The invitation email is sent automatically and expires after 3 days. Pending
+   invitations are listed and can be deleted; re-sending the same invitation expires
+   the previous link. The administrator can change any non-superadmin account's roles.
+4. Owners invite tenants from **Tenants**. These links are copied and sent manually;
+   they also expire after 3 days. Accepting adds the role to the account (and creates
    the owner's tenant record for tenant invitations).
 5. Vendors are platform-wide: the administrator invites them or grants the vendor
    role to a registered account, and every owner sees the same directory. Owners

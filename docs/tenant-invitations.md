@@ -17,12 +17,14 @@ administrator immediately.
 
 ## Owner invitations (administrator)
 
-1. Open `/admin` and enter the owner's email under **Invite a property owner**.
-2. Copy the one-time link `/accept-invitation/<token>` and send it to the owner.
-3. When the owner accepts, the `OWNER` role is added to their account and they land
-   on `/dashboard`.
+1. Open `/admin`, enter the user's email under **Invite user**, and choose a role.
+2. RentEase emails the one-time invitation link automatically.
+3. When the user accepts, the role is added to their account and they land on the
+   matching workspace.
 
-The link is valid for **7 days**, for that email only, and for a single acceptance.
+The link is valid for **3 days**, for that email only, and for a single acceptance.
+Pending invitations can be deleted from the admin list; re-sending the same role to
+the same email expires the previous link.
 
 ## Tenant invitations (owner)
 
@@ -72,7 +74,7 @@ someone else's at the same time; the workspace headers link between portals.
 | Message                                           | Cause                                                          |
 | ------------------------------------------------- | -------------------------------------------------------------- |
 | This invitation is no longer valid.               | Token was already used or never existed.                       |
-| This invitation has expired. Ask for a new one.   | More than 7 days old.                                          |
+| This invitation has expired. Ask for a new one.   | More than 3 days old.                                          |
 | The password does not match the existing account. | The email is registered; sign in with that account's password. |
 | This account is disabled.                         | The administrator disabled the account.                        |
 

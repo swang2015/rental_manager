@@ -211,3 +211,32 @@ export function buildThreadEmail(input: {
     html: `<p><strong>${escapeHtml(input.senderName)}</strong> wrote:</p><p>${body}</p><hr><p style="color:#64748b;font-size:12px">Reply all to keep everyone in the conversation.</p>`,
   };
 }
+
+const INVITATION_ROLE_LABEL: Record<string, string> = {
+  OWNER: 'property owner',
+  TENANT: 'tenant',
+  VENDOR: 'vendor',
+  ADMIN: 'administrator',
+  REALTOR: 'realtor',
+};
+
+export function buildInvitationEmail(input: {
+  role: string;
+  link: string;
+  invitedBy?: string | null;
+}): Omit<EmailMessage, 'to'> {
+  const role = INVITATION_ROLE_LABEL[input.role] ?? 'member';
+  const safeLink = escapeHtml(input.link);
+  return {
+    subject: 'You have been invited',
+    text: `${input.invitedBy ? `${input.invitedBy} invited you` : 'You have been invited'} to join as a ${role}.
+
+Accept the invitation:
+${input.link}
+
+This link expires in 3 days and only works for this email address.`,
+    html: `<p>${input.invitedBy ? `${escapeHtml(input.invitedBy)} invited you` : 'You have been invited'} to join as a <strong>${role}</strong>.</p>
+<p><a href="${safeLink}">Accept the invitation</a></p>
+<p>This link expires in 3 days and only works for this email address.</p>`,
+  };
+}

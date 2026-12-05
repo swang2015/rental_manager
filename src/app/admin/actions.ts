@@ -5,6 +5,8 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/db';
 import { createInvitation, invitationPath } from '@/lib/auth/invitations';
+import { appUrl } from '@/lib/auth/verification';
+import { buildInvitationEmail, sendEmail } from '@/lib/email';
 import { requireAdmin, setActiveOwnerCookie } from '@/lib/auth/session';
 import { archiveVendor, updateVendor } from '@/lib/domain/vendors';
 import { fail, formValue, succeed } from '@/lib/actions/helpers';
@@ -66,33 +68,39 @@ export async function updateUserRolesAction(form: FormData): Promise<void> {
   succeed('/admin', 'Account roles updated.');
 }
 
-export async function inviteOwnerAction(form: FormData): Promise<void> {
+export async function inviteUserAction(form: FormData): Promise<void> {
   const admin = await requireAdmin();
   const email = formValue(form, 'email').toLowerCase();
+  const role = formValue(form, 'role') as UserRoleType;
 
-  let invite: string | undefined;
   try {
     if (!EMAIL_PATTERN.test(email)) throw new Error('Enter a valid email address.');
+    if (!ROLES.includes(role)) throw new Error('Choose a role.');
+
     const existing = await prisma.user.findUnique({
       where: { email },
       include: { roles: true },
     });
-    if (existing?.roles.some((role) => role.role === 'OWNER')) {
-      throw new Error('That email already owns properties here.');
+    if (existing?.roles.some((entry) => entry.role === role)) {
+      throw new Error('That email already has this role.');
     }
 
     const { token } = await createInvitation({
       email,
-      role: 'OWNER',
+      role,
       invitedByUserId: admin.id,
     });
-    invite = invitationPath(token);
+    const link = `${await appUrl()}${invitationPath(token)}`;
+    await sendEmail({
+      to: email,
+      ...buildInvitationEmail({ role, link, invitedBy: admin.name }),
+    });
   } catch (error) {
     fail('/admin', error);
   }
 
   revalidatePath('/admin');
-  succeed('/admin', 'Owner invitation ready. Share the link below.', { invite });
+  succeed('/admin', `Invitation email sent to ${email}.`);
 }
 
 export async function enterOwnerAction(form: FormData): Promise<void> {
@@ -222,4 +230,21 @@ export async function rejectPropertyAction(form: FormData): Promise<void> {
 
   revalidatePath('/admin');
   succeed('/admin', 'Property rejected. The owner can edit and resubmit.');
+}
+
+export async function deleteInvitationAction(form: FormData): Promise<void> {
+  await requireAdmin();
+  const invitationId = formValue(form, 'invitationId');
+
+  try {
+    const result = await prisma.invitation.deleteMany({
+      where: { id: invitationId, acceptedAt: null },
+    });
+    if (result.count === 0) throw new Error('Invitation not found or already accepted.');
+  } catch (error) {
+    fail('/admin', error);
+  }
+
+  revalidatePath('/admin');
+  succeed('/admin', 'Invitation deleted.');
 }

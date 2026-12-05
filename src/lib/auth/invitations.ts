@@ -5,7 +5,7 @@ import { hashPassword, verifyPassword } from '@/lib/auth/password';
 import { hashToken } from '@/lib/auth/session';
 import { assertCondition, assertFound } from '@/lib/domain/errors';
 
-const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const INVITATION_TTL_MS = 3 * 24 * 60 * 60 * 1000;
 
 type CreateInvitationInput = {
   email: string;
@@ -25,9 +25,18 @@ export async function createInvitation(input: CreateInvitationInput) {
   const email = input.email.trim().toLowerCase();
 
   assertCondition(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email), 'Enter a valid email address.');
-  if (input.role === 'TENANT') {
-    assertCondition(Boolean(input.ownerUserId), 'An owner is required for a tenant invitation.');
-  }
+
+  // Re-sending the same invitation makes the previous link unusable.
+  await prisma.invitation.updateMany({
+    where: {
+      email,
+      role: input.role,
+      ownerUserId: input.ownerUserId ?? null,
+      acceptedAt: null,
+      expiresAt: { gt: new Date() },
+    },
+    data: { expiresAt: new Date() },
+  });
 
   await prisma.invitation.create({
     data: {
@@ -113,8 +122,8 @@ export async function acceptInvitation(input: {
       update: {},
     });
 
-    if (valid.role === 'TENANT') {
-      const ownerUserId = assertFound(valid.ownerUserId, 'The invitation is missing its owner.');
+    if (valid.role === 'TENANT' && valid.ownerUserId) {
+      const ownerUserId = valid.ownerUserId;
       await tx.tenant.upsert({
         where: { ownerUserId_userId: { ownerUserId, userId: user.id } },
         create: {

@@ -190,3 +190,19 @@ test('the superadmin account is protected from role changes', async ({ page }) =
   await expect(row.getByText('Protected')).toBeVisible();
   await expect(row.getByRole('checkbox')).toHaveCount(0);
 });
+
+test('the administrator invites a user by email and can delete the pending invitation', async ({
+  page,
+}) => {
+  await signIn(page, 'admin@rental.test');
+  await page.waitForURL('**/admin');
+
+  await page.getByLabel('User email').fill('invited.user@e2e.test');
+  await page.getByLabel('Role').selectOption('OWNER');
+  await page.getByRole('button', { name: 'Send invitation' }).click();
+  await expect(page.getByText('Invitation email sent to invited.user@e2e.test.')).toBeVisible();
+
+  const item = page.getByRole('listitem').filter({ hasText: 'invited.user@e2e.test' });
+  await item.getByRole('button', { name: 'Delete' }).click();
+  await expect(page.getByText('Invitation deleted.')).toBeVisible();
+});

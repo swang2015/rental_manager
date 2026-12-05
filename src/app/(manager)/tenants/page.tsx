@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { requireVerifiedOwner } from '@/lib/auth/session';
 import { listTenants } from '@/lib/domain/tenants';
 import { inviteTenantAction } from '../tenant-actions';
+import { deletePendingInvitationAction } from '../invitation-actions';
 import { searchParam } from '@/lib/actions/helpers';
 import {
   Alert,
@@ -94,7 +95,7 @@ export default async function TenantsPage({
       <Card title="Invite a tenant" className="mb-6">
         <p className="mb-3 text-sm text-slate-600">
           The tenant signs in with this email and sees their own lease and rent. The record appears
-          here once they accept the link (valid for 7 days).
+          here once they accept the link (valid for 3 days).
         </p>
         <form action={inviteTenantAction} className="flex flex-wrap items-end gap-3">
           <Field label="Tenant email" className="min-w-64 flex-1">
@@ -118,8 +119,15 @@ export default async function TenantsPage({
         ) : (
           <ul className="space-y-1 text-sm text-slate-600">
             {invitations.map((invitation) => (
-              <li key={invitation.id}>
-                {invitation.email} · expires {invitation.expiresAt.toISOString().slice(0, 10)}
+              <li key={invitation.id} className="flex flex-wrap items-center gap-2">
+                <span>
+                  {invitation.email} · expires {invitation.expiresAt.toISOString().slice(0, 10)}
+                </span>
+                <form action={deletePendingInvitationAction}>
+                  <input type="hidden" name="invitationId" value={invitation.id} />
+                  <input type="hidden" name="path" value="/tenants" />
+                  <SubmitButton className="text-xs text-rose-700 underline">Delete</SubmitButton>
+                </form>
               </li>
             ))}
           </ul>
