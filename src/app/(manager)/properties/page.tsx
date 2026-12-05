@@ -134,10 +134,18 @@ export default async function PropertiesPage({
       ) : null}
 
       {canManage ? (
-        <Card title="Add a property">
+        <Card title="Add a rental property">
+          <p className="mb-4 text-sm text-slate-600">
+            Add a property to add a rental property. The alias is optional; it is used as the
+            property name and as a short note.
+          </p>
           <form action={createPropertyAction} className="grid gap-4 sm:grid-cols-2">
-            <Field label="Property name">
-              <input name="name" required className={inputClass} />
+            <Field
+              label="Alias / note (optional)"
+              hint="Up to 80 characters. Used as the property name."
+              className="sm:col-span-2"
+            >
+              <input name="alias" maxLength={80} className={inputClass} />
             </Field>
             <Field label="Street address">
               <input name="addressLine1" required className={inputClass} />
@@ -150,9 +158,6 @@ export default async function PropertiesPage({
             </Field>
             <Field label="Postal code">
               <input name="postalCode" required className={inputClass} />
-            </Field>
-            <Field label="Notes" className="sm:col-span-2">
-              <textarea name="notes" rows={2} className={inputClass} />
             </Field>
             <div className="sm:col-span-2">
               <SubmitButton className={buttonClass} pendingLabel="Creating…">

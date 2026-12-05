@@ -111,8 +111,17 @@ export default async function PropertyDetailPage({
         <Card title="Property details" className="mb-6">
           <form action={updatePropertyAction} className="grid gap-4 sm:grid-cols-2">
             <input type="hidden" name="propertyId" value={property.id} />
-            <Field label="Property name">
-              <input name="name" defaultValue={property.name} required className={inputClass} />
+            <Field
+              label="Alias / note (optional)"
+              hint="Up to 80 characters. Used as the property name."
+              className="sm:col-span-2"
+            >
+              <input
+                name="alias"
+                defaultValue={property.name}
+                maxLength={80}
+                className={inputClass}
+              />
             </Field>
             <Field label="Street address">
               <input
@@ -133,14 +142,6 @@ export default async function PropertyDetailPage({
                 name="postalCode"
                 defaultValue={property.postalCode}
                 required
-                className={inputClass}
-              />
-            </Field>
-            <Field label="Notes" className="sm:col-span-2">
-              <textarea
-                name="notes"
-                rows={2}
-                defaultValue={property.notes ?? ''}
                 className={inputClass}
               />
             </Field>

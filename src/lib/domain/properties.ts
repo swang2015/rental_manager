@@ -77,9 +77,15 @@ export async function getProperty(db: ScopedDb, propertyId: string) {
   });
 }
 
+function propertyLabel(input: PropertyInput): string {
+  const label = input.name.trim() || input.addressLine1.trim() || 'Rental property';
+  assertCondition(label.length <= 80, 'Keep the property alias under 80 characters.');
+  return label;
+}
+
 export async function createProperty(db: ScopedDb, ownerUserId: string, input: PropertyInput) {
-  assertCondition(input.name.trim().length > 0, 'Property name is required.');
   assertCondition(input.addressLine1.trim().length > 0, 'Street address is required.');
+  const label = propertyLabel(input);
   return db.property.create({
     data: {
       ownerUserId,
@@ -87,12 +93,12 @@ export async function createProperty(db: ScopedDb, ownerUserId: string, input: P
       description: input.description?.trim() || null,
       published: input.published ?? false,
       realtorUserId: input.realtorUserId || null,
-      name: input.name.trim(),
+      name: label,
       addressLine1: input.addressLine1.trim(),
       city: input.city.trim(),
       region: input.region.trim(),
       postalCode: input.postalCode.trim(),
-      notes: input.notes?.trim() || null,
+      notes: label,
     },
   });
 }
@@ -118,18 +124,19 @@ export async function updateProperty(db: ScopedDb, propertyId: string, input: Pr
     const units = await db.unit.count({ where: { propertyId, archivedAt: null } });
     assertCondition(units > 0, 'Add at least one unit before publishing this listing.', 'invalid_state');
   }
+  const label = propertyLabel(input);
   const result = await db.property.updateMany({
     where: { id: propertyId },
     data: {
       ...(input.description !== undefined ? { description: input.description?.trim() || null } : {}),
       ...(input.published !== undefined ? { published: input.published } : {}),
       ...(input.realtorUserId !== undefined ? { realtorUserId: input.realtorUserId || null } : {}),
-      name: input.name.trim(),
+      name: label,
       addressLine1: input.addressLine1.trim(),
       city: input.city.trim(),
       region: input.region.trim(),
       postalCode: input.postalCode.trim(),
-      notes: input.notes?.trim() || null,
+      notes: label,
     },
   });
   assertCondition(result.count === 1, 'Property not found.', 'not_found');

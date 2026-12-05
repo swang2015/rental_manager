@@ -25,13 +25,14 @@ import {
 export async function createPropertyAction(form: FormData): Promise<void> {
   const { db, ownerUserId } = await requireManager();
   try {
+    const alias = formValue(form, 'alias');
     await createProperty(db, ownerUserId, {
-      name: formValue(form, 'name'),
+      name: alias,
       addressLine1: formValue(form, 'addressLine1'),
       city: formValue(form, 'city'),
       region: formValue(form, 'region'),
       postalCode: formValue(form, 'postalCode'),
-      notes: formOptionalValue(form, 'notes'),
+      notes: alias || null,
     });
   } catch (error) {
     fail('/properties', error);
@@ -44,16 +45,17 @@ export async function updatePropertyAction(form: FormData): Promise<void> {
   const { db } = await requireManager();
   const propertyId = formValue(form, 'propertyId');
   try {
+    const alias = formValue(form, 'alias');
     await updateProperty(db, propertyId, {
       description: formOptionalValue(form, 'description'),
       published: formValue(form, 'published') === 'true',
       realtorUserId: formOptionalValue(form, 'realtorUserId'),
-      name: formValue(form, 'name'),
+      name: alias,
       addressLine1: formValue(form, 'addressLine1'),
       city: formValue(form, 'city'),
       region: formValue(form, 'region'),
       postalCode: formValue(form, 'postalCode'),
-      notes: formOptionalValue(form, 'notes'),
+      notes: alias || null,
     });
   } catch (error) {
     fail(`/properties/${propertyId}`, error);

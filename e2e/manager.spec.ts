@@ -19,7 +19,7 @@ test('owner adds a property and a unit', async ({ page }) => {
   await page.waitForURL('**/dashboard');
 
   await page.goto('/properties');
-  await page.getByLabel('Property name').fill(PROPERTY);
+  await page.getByLabel('Alias / note (optional)').fill(PROPERTY);
   await page.getByLabel('Street address').fill('1 Test Way');
   await page.getByLabel('City').fill('Shanghai');
   await page.getByLabel('Region / state').fill('Shanghai');
