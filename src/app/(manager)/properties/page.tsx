@@ -18,12 +18,7 @@ import {
   secondaryButtonClass,
 } from '@/components/ui';
 import { SubmitButton } from '@/components/submit-button';
-import {
-  PROPERTY_TYPE_LABEL,
-  UNIT_STATUS_LABEL,
-  VERIFICATION_LABEL,
-  unitStatusTone,
-} from '@/lib/labels';
+import { UNIT_STATUS_LABEL, VERIFICATION_LABEL, unitStatusTone } from '@/lib/labels';
 
 export default async function PropertiesPage({
   searchParams,
@@ -36,7 +31,7 @@ export default async function PropertiesPage({
   const archived = searchParam(params, 'archived') === 'true';
   const status = searchParam(params, 'status') ?? '';
 
-  const properties = await listProperties(context.db, { archived, search });
+  const properties = await listProperties(context.db, { archived, search, type: 'RENTAL' });
   const units = status ? await listUnits(context.db, { status }) : [];
   const canManage = true;
 
@@ -65,19 +60,14 @@ export default async function PropertiesPage({
 
       <Card title={archived ? 'Archived properties' : 'Active properties'} className="mb-6">
         {' '}
-        <Table head={['Property', 'Type', 'Status', 'Address', 'Units', 'Occupied', '']}>
+        <Table head={['Property', 'Status', 'Address', 'Units', 'Occupied', '']}>
           {properties.length === 0 ? (
-            <EmptyRow colSpan={7}>No properties match this view yet.</EmptyRow>
+            <EmptyRow colSpan={6}>No properties match this view yet.</EmptyRow>
           ) : (
             properties.map((property) => (
               <tr key={property.id}>
                 <td className="px-2 py-2">
                   <TextLink href={`/properties/${property.id}`}>{property.name}</TextLink>
-                </td>
-                <td className="px-2 py-2">
-                  <Badge tone={property.type === 'RESIDENCE' ? 'green' : 'blue'}>
-                    {PROPERTY_TYPE_LABEL[property.type] ?? property.type}
-                  </Badge>
                 </td>
                 <td className="px-2 py-2">
                   <Badge
@@ -146,15 +136,6 @@ export default async function PropertiesPage({
       {canManage ? (
         <Card title="Add a property">
           <form action={createPropertyAction} className="grid gap-4 sm:grid-cols-2">
-            <Field
-              label="Property type"
-              hint="Self-occupied properties skip units, tenants, and rent."
-            >
-              <select name="type" defaultValue="RENTAL" className={inputClass}>
-                <option value="RENTAL">Rental</option>
-                <option value="RESIDENCE">Self-occupied</option>
-              </select>
-            </Field>
             <Field label="Property name">
               <input name="name" required className={inputClass} />
             </Field>

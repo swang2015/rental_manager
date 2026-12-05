@@ -124,39 +124,3 @@ test('owner sees the new unit as occupied', async ({ page }) => {
   await expect(unitRow).toContainText('Occupied');
   await expect(unitRow).toContainText(TENANT);
 });
-
-test('owner manages maintenance for a self-occupied home', async ({ page }) => {
-  const description = 'E2E home: the bathroom tap is dripping';
-  await signIn(page, 'owner@rental.test');
-  await page.waitForURL('**/dashboard');
-
-  await page.goto('/home');
-  await expect(page.getByRole('heading', { name: 'My home' })).toBeVisible();
-  await expect(page.getByText('My Home').first()).toBeVisible();
-
-  await page.getByLabel('Property').selectOption({ label: 'My Home' });
-  await page.getByLabel('Category').selectOption('Plumbing');
-  await page.getByLabel('What is wrong?').fill(description);
-  await page.getByRole('button', { name: 'Submit request' }).click();
-
-  await page.waitForURL(/\/maintenance\/[a-z0-9]+/);
-  await expect(page.getByText('Request created.')).toBeVisible();
-  await expect(page.getByText('Reported by the property owner')).toBeVisible();
-
-  const createWorkOrder = page
-    .locator('section')
-    .filter({ has: page.getByRole('heading', { name: 'Create a work order', exact: true }) });
-  await createWorkOrder
-    .getByLabel('Assign to')
-    .selectOption({ label: 'Vic Vendor · Vic Plumbing Co.' });
-  await createWorkOrder.getByLabel('Scheduled date').fill(new Date().toISOString().slice(0, 10));
-  await createWorkOrder.getByRole('button', { name: 'Create and assign' }).click();
-  await expect(page.getByText('Work order assigned.')).toBeVisible();
-
-  await page.getByRole('link', { name: 'Back to my home' }).click();
-  await page.waitForURL('**/home');
-  await expect(page.getByText(/bathroom tap is dripping/)).toBeVisible();
-
-  await page.goto('/maintenance');
-  await expect(page.getByText(/bathroom tap is dripping/)).toHaveCount(0);
-});

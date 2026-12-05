@@ -58,7 +58,7 @@ export default async function AdminPage({
       listVendors(),
       listPendingVendorInvitations(),
       prisma.property.findMany({
-        where: { verification: 'PENDING', archivedAt: null },
+        where: { verification: 'PENDING', archivedAt: null, type: 'RENTAL' },
         include: { owner: { select: { name: true, email: true } } },
         orderBy: { createdAt: 'asc' },
       }),

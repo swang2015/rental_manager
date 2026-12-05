@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { requireVerifiedOwner } from '@/lib/auth/session';
 import { getRequest, listAssignableVendors } from '@/lib/domain/maintenance';
 import { vendorMatchesCategory } from '@/lib/domain/vendors';
@@ -58,6 +58,12 @@ export default async function MaintenanceDetailPage({
   const query = await searchParams;
   const request = await getRequest(context.db, id);
   if (!request) notFound();
+  if (request.property.type !== 'RENTAL') {
+    redirect(
+      '/maintenance?error=' +
+        encodeURIComponent('Self-occupied repairs are managed outside RentEase.'),
+    );
+  }
 
   const vendors = await listAssignableVendors(context.db);
   const suggestedVendors = vendors.filter((vendor) =>
@@ -84,11 +90,8 @@ export default async function MaintenanceDetailPage({
               {REQUEST_STATUS_LABEL[request.status]}
             </Badge>
             <Badge tone={priorityTone(request.priority)}>{PRIORITY_LABEL[request.priority]}</Badge>
-            <Link
-              href={request.property.type === 'RESIDENCE' ? '/home' : '/maintenance'}
-              className={secondaryButtonClass}
-            >
-              {request.property.type === 'RESIDENCE' ? 'Back to my home' : 'Back to queue'}
+            <Link href="/maintenance" className={secondaryButtonClass}>
+              Back to queue
             </Link>
           </>
         }

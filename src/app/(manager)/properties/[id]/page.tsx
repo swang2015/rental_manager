@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { requireManager } from '@/lib/auth/session';
 import { getProperty } from '@/lib/domain/properties';
 import { listRealtors } from '@/lib/domain/viewings';
@@ -29,13 +29,7 @@ import {
   secondaryButtonClass,
 } from '@/components/ui';
 import { SubmitButton } from '@/components/submit-button';
-import {
-  PROPERTY_TYPE_LABEL,
-  UNIT_STATUS_LABEL,
-  VERIFICATION_LABEL,
-  centsToInput,
-  unitStatusTone,
-} from '@/lib/labels';
+import { UNIT_STATUS_LABEL, VERIFICATION_LABEL, centsToInput, unitStatusTone } from '@/lib/labels';
 
 export default async function PropertyDetailPage({
   params,
@@ -49,6 +43,11 @@ export default async function PropertyDetailPage({
   const query = await searchParams;
   const property = await getProperty(context.db, id);
   if (!property) notFound();
+  if (property.type !== 'RENTAL') {
+    redirect(
+      '/properties?error=Self-occupied%20properties%20are%20managed%20separately%20in%20AbodeEase.',
+    );
+  }
   const realtors = await listRealtors();
 
   const canManage = true;
@@ -60,9 +59,6 @@ export default async function PropertyDetailPage({
         subtitle={`${property.addressLine1}, ${property.city}, ${property.region} ${property.postalCode}`}
         actions={
           <>
-            <Badge tone={property.type === 'RESIDENCE' ? 'green' : 'blue'}>
-              {PROPERTY_TYPE_LABEL[property.type] ?? property.type}
-            </Badge>
             <Badge
               tone={
                 property.verification === 'VERIFIED'
@@ -115,15 +111,6 @@ export default async function PropertyDetailPage({
         <Card title="Property details" className="mb-6">
           <form action={updatePropertyAction} className="grid gap-4 sm:grid-cols-2">
             <input type="hidden" name="propertyId" value={property.id} />
-            <Field
-              label="Property type"
-              hint="Self-occupied properties skip units, tenants, and rent."
-            >
-              <select name="type" defaultValue={property.type} className={inputClass}>
-                <option value="RENTAL">Rental</option>
-                <option value="RESIDENCE">Self-occupied</option>
-              </select>
-            </Field>
             <Field label="Property name">
               <input name="name" defaultValue={property.name} required className={inputClass} />
             </Field>
@@ -203,135 +190,121 @@ export default async function PropertyDetailPage({
         </Card>
       ) : null}
 
-      {property.type === 'RENTAL' ? (
-        <Card
-          title={`Units (${property.units.length})`}
-          className="mb-6"
-          actions={
-            canManage ? (
-              <form action={archivePropertyAction}>
-                <input type="hidden" name="propertyId" value={property.id} />
-                <SubmitButton
-                  className="text-sm text-rose-700 underline"
-                  confirm="Archive this property? It disappears from active lists."
-                >
-                  Archive property
-                </SubmitButton>
-              </form>
-            ) : null
-          }
-        >
-          <Table head={['Unit', 'Beds / baths', 'Rent', 'Status', 'Current tenant', 'Actions']}>
-            {property.units.length === 0 ? (
-              <EmptyRow colSpan={6}>No units yet. Add the first one below.</EmptyRow>
-            ) : (
-              property.units.map((unit) => (
-                <tr key={unit.id} className="align-top">
-                  <td className="px-2 py-2 font-medium">{unit.label}</td>
-                  <td className="px-2 py-2 text-slate-600">
-                    {unit.bedrooms} bd · {unit.bathrooms} ba
-                  </td>
-                  <td className="px-2 py-2">{formatMoney(unit.rentAmountCents)}</td>
-                  <td className="px-2 py-2">
-                    <Badge tone={unitStatusTone(unit.status)}>
-                      {UNIT_STATUS_LABEL[unit.status] ?? unit.status}
-                    </Badge>
-                  </td>
-                  <td className="px-2 py-2 text-slate-600">
-                    {unit.leases.length > 0 ? (
-                      <Link href={`/leases/${unit.leases[0].id}`}>
-                        {unit.leases[0].tenant.name}
-                      </Link>
-                    ) : (
-                      '—'
-                    )}
-                  </td>
-                  <td className="px-2 py-2">
-                    {canManage ? (
-                      <div className="space-y-2">
-                        <details>
-                          <summary className="cursor-pointer text-sm">Edit</summary>
-                          <form action={updateUnitAction} className="mt-2 grid gap-2">
-                            <input type="hidden" name="propertyId" value={property.id} />
-                            <input type="hidden" name="unitId" value={unit.id} />
-                            <input name="label" defaultValue={unit.label} className={inputClass} />
-                            <div className="flex gap-2">
-                              <input
-                                name="bedrooms"
-                                type="number"
-                                min="0"
-                                defaultValue={unit.bedrooms}
-                                className={inputClass}
-                              />
-                              <input
-                                name="bathrooms"
-                                type="number"
-                                min="0"
-                                step="0.5"
-                                defaultValue={unit.bathrooms}
-                                className={inputClass}
-                              />
-                              <input
-                                name="rentAmount"
-                                defaultValue={centsToInput(unit.rentAmountCents)}
-                                className={inputClass}
-                              />
-                            </div>
-                            <SubmitButton className={secondaryButtonClass}>Save</SubmitButton>
-                          </form>
-                        </details>
-                        <form action={setUnitStatusAction} className="flex items-center gap-2">
+      <Card
+        title={`Units (${property.units.length})`}
+        className="mb-6"
+        actions={
+          canManage ? (
+            <form action={archivePropertyAction}>
+              <input type="hidden" name="propertyId" value={property.id} />
+              <SubmitButton
+                className="text-sm text-rose-700 underline"
+                confirm="Archive this property? It disappears from active lists."
+              >
+                Archive property
+              </SubmitButton>
+            </form>
+          ) : null
+        }
+      >
+        <Table head={['Unit', 'Beds / baths', 'Rent', 'Status', 'Current tenant', 'Actions']}>
+          {property.units.length === 0 ? (
+            <EmptyRow colSpan={6}>No units yet. Add the first one below.</EmptyRow>
+          ) : (
+            property.units.map((unit) => (
+              <tr key={unit.id} className="align-top">
+                <td className="px-2 py-2 font-medium">{unit.label}</td>
+                <td className="px-2 py-2 text-slate-600">
+                  {unit.bedrooms} bd · {unit.bathrooms} ba
+                </td>
+                <td className="px-2 py-2">{formatMoney(unit.rentAmountCents)}</td>
+                <td className="px-2 py-2">
+                  <Badge tone={unitStatusTone(unit.status)}>
+                    {UNIT_STATUS_LABEL[unit.status] ?? unit.status}
+                  </Badge>
+                </td>
+                <td className="px-2 py-2 text-slate-600">
+                  {unit.leases.length > 0 ? (
+                    <Link href={`/leases/${unit.leases[0].id}`}>{unit.leases[0].tenant.name}</Link>
+                  ) : (
+                    '—'
+                  )}
+                </td>
+                <td className="px-2 py-2">
+                  {canManage ? (
+                    <div className="space-y-2">
+                      <details>
+                        <summary className="cursor-pointer text-sm">Edit</summary>
+                        <form action={updateUnitAction} className="mt-2 grid gap-2">
                           <input type="hidden" name="propertyId" value={property.id} />
                           <input type="hidden" name="unitId" value={unit.id} />
-                          <input
-                            type="hidden"
-                            name="status"
-                            value={unit.status === 'OFF_MARKET' ? 'AVAILABLE' : 'OFF_MARKET'}
-                          />
-                          <SubmitButton className="text-xs text-slate-600 underline">
-                            {unit.status === 'OFF_MARKET' ? 'Mark available' : 'Mark off-market'}
+                          <input name="label" defaultValue={unit.label} className={inputClass} />
+                          <div className="flex gap-2">
+                            <input
+                              name="bedrooms"
+                              type="number"
+                              min="0"
+                              defaultValue={unit.bedrooms}
+                              className={inputClass}
+                            />
+                            <input
+                              name="bathrooms"
+                              type="number"
+                              min="0"
+                              step="0.5"
+                              defaultValue={unit.bathrooms}
+                              className={inputClass}
+                            />
+                            <input
+                              name="rentAmount"
+                              defaultValue={centsToInput(unit.rentAmountCents)}
+                              className={inputClass}
+                            />
+                          </div>
+                          <SubmitButton className={secondaryButtonClass}>Save</SubmitButton>
+                        </form>
+                      </details>
+                      <form action={setUnitStatusAction} className="flex items-center gap-2">
+                        <input type="hidden" name="propertyId" value={property.id} />
+                        <input type="hidden" name="unitId" value={unit.id} />
+                        <input
+                          type="hidden"
+                          name="status"
+                          value={unit.status === 'OFF_MARKET' ? 'AVAILABLE' : 'OFF_MARKET'}
+                        />
+                        <SubmitButton className="text-xs text-slate-600 underline">
+                          {unit.status === 'OFF_MARKET' ? 'Mark available' : 'Mark off-market'}
+                        </SubmitButton>
+                      </form>
+                      <div className="flex gap-2 text-xs">
+                        <form action={archiveUnitAction}>
+                          <input type="hidden" name="propertyId" value={property.id} />
+                          <input type="hidden" name="unitId" value={unit.id} />
+                          <SubmitButton className="text-slate-600 underline">Archive</SubmitButton>
+                        </form>
+                        <form action={removeUnitAction}>
+                          <input type="hidden" name="propertyId" value={property.id} />
+                          <input type="hidden" name="unitId" value={unit.id} />
+                          <SubmitButton
+                            className="text-rose-700 underline"
+                            confirm="Remove this unit permanently? Units with lease history cannot be removed."
+                          >
+                            Remove
                           </SubmitButton>
                         </form>
-                        <div className="flex gap-2 text-xs">
-                          <form action={archiveUnitAction}>
-                            <input type="hidden" name="propertyId" value={property.id} />
-                            <input type="hidden" name="unitId" value={unit.id} />
-                            <SubmitButton className="text-slate-600 underline">
-                              Archive
-                            </SubmitButton>
-                          </form>
-                          <form action={removeUnitAction}>
-                            <input type="hidden" name="propertyId" value={property.id} />
-                            <input type="hidden" name="unitId" value={unit.id} />
-                            <SubmitButton
-                              className="text-rose-700 underline"
-                              confirm="Remove this unit permanently? Units with lease history cannot be removed."
-                            >
-                              Remove
-                            </SubmitButton>
-                          </form>
-                        </div>
                       </div>
-                    ) : (
-                      '—'
-                    )}
-                  </td>
-                </tr>
-              ))
-            )}
-          </Table>
-        </Card>
-      ) : (
-        <Card title="Self-occupied property" className="mb-6">
-          <p className="text-sm text-slate-600">
-            This property is not rented out. Report repairs and track them from{' '}
-            <TextLink href="/home">My home</TextLink>; work orders still use the shared vendor
-            directory.
-          </p>
-        </Card>
-      )}
+                    </div>
+                  ) : (
+                    '—'
+                  )}
+                </td>
+              </tr>
+            ))
+          )}
+        </Table>
+      </Card>
 
-      {canManage && property.type === 'RENTAL' ? (
+      {canManage ? (
         <Card title="Add a unit">
           <form action={createUnitAction} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <input type="hidden" name="propertyId" value={property.id} />
@@ -371,12 +344,10 @@ export default async function PropertyDetailPage({
         </Card>
       ) : null}
 
-      {property.type === 'RENTAL' ? (
-        <p className="mt-6 text-sm text-slate-500">
-          Looking for lease history? Open a <TextLink href="/leases">lease</TextLink> or a tenant
-          record.
-        </p>
-      ) : null}
+      <p className="mt-6 text-sm text-slate-500">
+        Looking for lease history? Open a <TextLink href="/leases">lease</TextLink> or a tenant
+        record.
+      </p>
     </>
   );
 }

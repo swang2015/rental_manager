@@ -36,6 +36,8 @@ export async function createProperty(ownerUserId: string, name = 'Test Property'
       city: 'Testville',
       region: 'TS',
       postalCode: '00000',
+      verification: 'VERIFIED',
+      verifiedAt: new Date(),
     },
   });
 }

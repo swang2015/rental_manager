@@ -5,9 +5,6 @@ and vendors:
 
 - **Owner workspace** — portfolio (properties and units), tenants, leases, rent
   ledger, maintenance, vendors, and the operations dashboard.
-- **My home** — self-occupied properties (`Property.type = RESIDENCE`) report
-  repairs directly against the property, with no tenant or lease, and assign
-  vendors from the same directory.
 - **Tenant portal** — lease summary and history, rent and payment history,
   maintenance requests, and contact details.
 - **Vendor portal** — work orders assigned to the vendor, with status updates and
@@ -135,8 +132,8 @@ S3_FORCE_PATH_STYLE=true
 | `admin2@rental.test` | Admin (same console access as the superadmin) |
 
 The seed creates overdue, partially paid, and paid charges, an in-progress rental
-maintenance request, a self-occupied property (`My Home`) with a home repair, and a
-`Pending Duplex` property so the admin verification queue has an example.
+maintenance request, and a `Pending Duplex` property so the admin verification
+queue has an example.
 
 ### Accounts and roles
 
@@ -204,7 +201,7 @@ Public listings, leases, viewing slots, and rental applications all require
 ```text
 prisma/                 schema, migrations, seed
 src/app/(auth)/         sign-in, sign-up, accept invitation
-src/app/(manager)/      owner workspace, incl. /home for self-occupied properties
+src/app/(manager)/      owner workspace for rental properties
 src/app/portal/         tenant portal (guarded layout)
 src/app/vendor/         vendor portal (guarded layout)
 src/app/admin/          platform administration (superadmin only)
@@ -224,6 +221,9 @@ docs/                   authorization, invitations, billing
 
 ## Listings, viewings, and applications
 
+- RentEase manages **rental properties only**: everything added under **Properties**
+  is a rental. Self-occupied homes live in a separate product (AbodeEase) and are not
+  shown or managed here.
 - Owners publish a rental from **Properties** (public description, optional realtor,
   and a published checkbox). Published homes appear at `/listings`.
 - Owners, assigned realtors, and admins create **30-minute viewing slots** (US Eastern).

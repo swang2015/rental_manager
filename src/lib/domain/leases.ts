@@ -75,6 +75,16 @@ export async function createDraftLease(db: ScopedDb, ownerUserId: string, input:
   );
   assertCondition(unit.archivedAt === null, 'Cannot lease an archived unit.', 'invalid_state');
   assertCondition(
+    unit.property.type === 'RENTAL',
+    'Only rental properties can be leased.',
+    'invalid_state',
+  );
+  assertCondition(
+    unit.property.verification === 'VERIFIED',
+    'This property must be verified before it can be leased.',
+    'invalid_state',
+  );
+  assertCondition(
     unit.status === 'AVAILABLE',
     'Only an available unit can be leased.',
     'invalid_state',

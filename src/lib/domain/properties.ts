@@ -83,7 +83,7 @@ export async function createProperty(db: ScopedDb, ownerUserId: string, input: P
   return db.property.create({
     data: {
       ownerUserId,
-      type: input.type ?? 'RENTAL',
+      type: 'RENTAL',
       description: input.description?.trim() || null,
       published: input.published ?? false,
       realtorUserId: input.realtorUserId || null,
@@ -104,10 +104,23 @@ export async function updateProperty(db: ScopedDb, propertyId: string, input: Pr
     'Archived properties cannot be edited.',
     'invalid_state',
   );
+  assertCondition(
+    property.type === 'RENTAL',
+    'Self-occupied properties are managed outside RentEase.',
+    'invalid_state',
+  );
+  if (input.published) {
+    assertCondition(
+      property.verification === 'VERIFIED',
+      'RentEase must verify this property before it can be published.',
+      'invalid_state',
+    );
+    const units = await db.unit.count({ where: { propertyId, archivedAt: null } });
+    assertCondition(units > 0, 'Add at least one unit before publishing this listing.', 'invalid_state');
+  }
   const result = await db.property.updateMany({
     where: { id: propertyId },
     data: {
-      ...(input.type ? { type: input.type } : {}),
       ...(input.description !== undefined ? { description: input.description?.trim() || null } : {}),
       ...(input.published !== undefined ? { published: input.published } : {}),
       ...(input.realtorUserId !== undefined ? { realtorUserId: input.realtorUserId || null } : {}),

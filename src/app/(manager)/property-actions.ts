@@ -22,15 +22,10 @@ import {
   succeed,
 } from '@/lib/actions/helpers';
 
-function propertyType(form: FormData): 'RENTAL' | 'RESIDENCE' {
-  return formValue(form, 'type') === 'RESIDENCE' ? 'RESIDENCE' : 'RENTAL';
-}
-
 export async function createPropertyAction(form: FormData): Promise<void> {
   const { db, ownerUserId } = await requireManager();
   try {
     await createProperty(db, ownerUserId, {
-      type: propertyType(form),
       name: formValue(form, 'name'),
       addressLine1: formValue(form, 'addressLine1'),
       city: formValue(form, 'city'),
@@ -50,7 +45,6 @@ export async function updatePropertyAction(form: FormData): Promise<void> {
   const propertyId = formValue(form, 'propertyId');
   try {
     await updateProperty(db, propertyId, {
-      type: propertyType(form),
       description: formOptionalValue(form, 'description'),
       published: formValue(form, 'published') === 'true',
       realtorUserId: formOptionalValue(form, 'realtorUserId'),

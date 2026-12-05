@@ -81,7 +81,8 @@ New properties start as `PENDING`. Only the platform console (`/admin`) can mark
 property `VERIFIED` or `REJECTED`. Publishing, leasing, viewing slots, and rental
 applications all require a verified property. Until an owner owns at least one
 verified property, `requireVerifiedOwner()` locks tenants, leases, rent, maintenance,
-viewings, applications, messages, vendors, and the home workspace.
+viewings, applications, messages, and vendors. Self-occupied properties are not part
+of RentEase.
 
 ## Sessions
 
