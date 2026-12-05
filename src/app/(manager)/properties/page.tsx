@@ -144,27 +144,27 @@ export default async function PropertiesPage({
             Add a property with its address. You can fill in the rental listing, photos, and pricing
             after RentEase verifies it.
           </p>
-          <form action={createPropertyAction} className="grid gap-4 sm:grid-cols-2">
-            <Field label="Street address" className="sm:col-span-2">
+          <form action={createPropertyAction} className="grid gap-4 sm:grid-cols-6">
+            <Field label="Street address" className="sm:col-span-6">
               <input name="addressLine1" required className={inputClass} />
             </Field>
-            <Field label="City">
+            <Field label="City" className="sm:col-span-2">
               <input name="city" required className={inputClass} />
             </Field>
-            <Field label="Region / state">
+            <Field label="Region / state" className="sm:col-span-2">
               <input name="region" required className={inputClass} />
             </Field>
-            <Field label="Postal code">
+            <Field label="Postal code" className="sm:col-span-2">
               <input name="postalCode" required className={inputClass} />
             </Field>
             <Field
               label="Alias / note (optional)"
               hint="Defaults to street + city. Up to 80 characters."
-              className="sm:col-span-2"
+              className="sm:col-span-6"
             >
               <input name="alias" maxLength={80} className={inputClass} />
             </Field>
-            <div className="sm:col-span-2">
+            <div className="sm:col-span-6">
               <SubmitButton className={buttonClass} pendingLabel="Creating…">
                 Add property
               </SubmitButton>

@@ -120,9 +120,9 @@ export default async function PropertyDetailPage({
         }
       >
         {edit === 'address' ? (
-          <form action={updatePropertyAddressAction} className="grid gap-4 sm:grid-cols-2">
+          <form action={updatePropertyAddressAction} className="grid gap-4 sm:grid-cols-6">
             <input type="hidden" name="propertyId" value={property.id} />
-            <Field label="Street address" className="sm:col-span-2">
+            <Field label="Street address" className="sm:col-span-6">
               <input
                 name="addressLine1"
                 defaultValue={property.addressLine1}
@@ -130,13 +130,13 @@ export default async function PropertyDetailPage({
                 className={inputClass}
               />
             </Field>
-            <Field label="City">
+            <Field label="City" className="sm:col-span-2">
               <input name="city" defaultValue={property.city} required className={inputClass} />
             </Field>
-            <Field label="Region / state">
+            <Field label="Region / state" className="sm:col-span-2">
               <input name="region" defaultValue={property.region} required className={inputClass} />
             </Field>
-            <Field label="Postal code">
+            <Field label="Postal code" className="sm:col-span-2">
               <input
                 name="postalCode"
                 defaultValue={property.postalCode}
@@ -147,7 +147,7 @@ export default async function PropertyDetailPage({
             <Field
               label="Alias / note (optional)"
               hint="Defaults to street + city. Up to 80 characters."
-              className="sm:col-span-2"
+              className="sm:col-span-6"
             >
               <input
                 name="alias"
@@ -156,7 +156,7 @@ export default async function PropertyDetailPage({
                 className={inputClass}
               />
             </Field>
-            <div className="flex flex-wrap gap-3 sm:col-span-2">
+            <div className="flex flex-wrap gap-3 sm:col-span-6">
               <SubmitButton className={buttonClass} pendingLabel="Saving…">
                 Save address
               </SubmitButton>
