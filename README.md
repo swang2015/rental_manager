@@ -222,8 +222,8 @@ docs/                   authorization, invitations, billing
 ## Listings, viewings, and applications
 
 - RentEase manages **rental properties only**: everything added under **Properties**
-  is a rental. Self-occupied homes live in a separate product (AbodeEase) and are not
-  shown or managed here.
+  is a rental. Self-occupied homes live in a separate product and are not shown or
+  managed here.
 - Owners publish a rental from **Properties** (public description, optional realtor,
   and a published checkbox). Published homes appear at `/listings`.
 - Owners, assigned realtors, and admins create **30-minute viewing slots** (US Eastern).

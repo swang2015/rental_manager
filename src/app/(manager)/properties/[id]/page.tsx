@@ -45,7 +45,7 @@ export default async function PropertyDetailPage({
   if (!property) notFound();
   if (property.type !== 'RENTAL') {
     redirect(
-      '/properties?error=Self-occupied%20properties%20are%20managed%20separately%20in%20AbodeEase.',
+      '/properties?error=Self-occupied%20properties%20are%20managed%20in%20a%20separate%20workspace.',
     );
   }
   const realtors = await listRealtors();
