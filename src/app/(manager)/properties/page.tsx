@@ -140,13 +140,6 @@ export default async function PropertiesPage({
             property name and as a short note.
           </p>
           <form action={createPropertyAction} className="grid gap-4 sm:grid-cols-2">
-            <Field
-              label="Alias / note (optional)"
-              hint="Up to 80 characters. Used as the property name."
-              className="sm:col-span-2"
-            >
-              <input name="alias" maxLength={80} className={inputClass} />
-            </Field>
             <Field label="Street address">
               <input name="addressLine1" required className={inputClass} />
             </Field>
@@ -158,6 +151,13 @@ export default async function PropertiesPage({
             </Field>
             <Field label="Postal code">
               <input name="postalCode" required className={inputClass} />
+            </Field>
+            <Field
+              label="Alias / note (optional)"
+              hint="Up to 80 characters. Used as the property name."
+              className="sm:col-span-2"
+            >
+              <input name="alias" maxLength={80} className={inputClass} />
             </Field>
             <div className="sm:col-span-2">
               <SubmitButton className={buttonClass} pendingLabel="Creating…">
