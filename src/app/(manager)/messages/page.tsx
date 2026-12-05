@@ -44,7 +44,7 @@ export default async function MessagesPage({
     <>
       <PageHeader
         title="Messages"
-        subtitle="Email threads with tenants, vendors, and RentEase support — everyone stays CC'd."
+        subtitle="Email threads with tenants, vendors, and support — everyone stays CC'd."
       />
       <Alert error={searchParam(params, 'error')} ok={searchParam(params, 'ok')} />
 
@@ -79,7 +79,7 @@ export default async function MessagesPage({
             </SubmitButton>
           </div>
           <p className="text-xs text-slate-500">
-            RentEase support is copied automatically when `SUPPORT_EMAIL` is configured.
+            Support is copied automatically when `SUPPORT_EMAIL` is configured.
           </p>
         </form>
       </Card>

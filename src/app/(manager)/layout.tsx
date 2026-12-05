@@ -79,7 +79,7 @@ export default async function ManagerLayout({ children }: { children: React.Reac
       {locked ? (
         <div className="border-b border-amber-200 bg-amber-50">
           <div className="mx-auto max-w-6xl px-4 py-2 text-sm text-amber-900">
-            Your owner workspace is locked until RentEase verifies your first property. Add a
+            Your owner workspace is locked until an administrator verifies your first property. Add a
             property under <strong>Properties</strong> and wait for approval.
           </div>
         </div>

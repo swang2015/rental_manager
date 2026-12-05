@@ -10,7 +10,7 @@ export default async function PublicLayout({ children }: { children: React.React
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-4">
             <Link href="/listings" className="text-sm font-semibold no-underline">
-              RentEase
+              Rental Management
             </Link>
             <Link href="/listings" className="text-sm text-slate-700 no-underline hover:underline">
               Browse rentals

@@ -71,7 +71,7 @@ export default async function BookViewingPage({
         </form>
         <p className="mt-4 text-sm text-slate-600">
           We will email a confirmation and a link to change or cancel the appointment. If you are
-          new, that email also lets you set a password for your RentEase account.
+          new, that email also lets you set a password for your account.
         </p>
       </Card>
     </>

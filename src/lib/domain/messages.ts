@@ -11,7 +11,7 @@ function isPlatformAdmin(user: SessionUser): boolean {
 function supportParticipant() {
   const email = process.env.SUPPORT_EMAIL?.trim().toLowerCase();
   if (!email) return null;
-  return { email, name: process.env.SUPPORT_NAME?.trim() || 'RentEase Support', role: 'ADMIN' as const };
+  return { email, name: process.env.SUPPORT_NAME?.trim() || 'Support', role: 'ADMIN' as const };
 }
 
 export async function listConversationsForUser(user: SessionUser) {

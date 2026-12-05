@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'RentEase',
+  title: 'Rental Management',
   description: 'Multi-tenant rental management for landlords, managers, and tenants.',
 };
 

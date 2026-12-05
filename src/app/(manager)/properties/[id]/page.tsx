@@ -93,8 +93,8 @@ export default async function PropertyDetailPage({
           <p className="text-sm text-slate-600">
             {property.verification === 'REJECTED'
               ? (property.rejectionReason ??
-                'RentEase could not verify this property. Update the details and resubmit.')
-              : 'RentEase reviews new properties manually. You can add units now; tenants, leases, rent, viewings, and applications unlock after the first property is verified.'}
+                'This property could not be verified. Update the details and resubmit.')
+              : 'New properties are reviewed manually. You can add units now; tenants, leases, rent, viewings, and applications unlock after the first property is verified.'}
           </p>
           {property.verification === 'REJECTED' ? (
             <form action={resubmitPropertyAction} className="mt-3">

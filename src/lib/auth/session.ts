@@ -161,7 +161,7 @@ export async function requireVerifiedOwner() {
   if (verified === 0) {
     redirect(
       `/properties?error=${encodeURIComponent(
-        'Add a property and wait for RentEase to verify it. Management features unlock after the first verified property.',
+        'Add a property and wait for an administrator to verify it. Management features unlock after the first verified property.',
       )}`,
     );
   }

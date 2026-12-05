@@ -106,13 +106,13 @@ export async function updateProperty(db: ScopedDb, propertyId: string, input: Pr
   );
   assertCondition(
     property.type === 'RENTAL',
-    'Self-occupied properties are managed outside RentEase.',
+    'Self-occupied properties are managed separately.',
     'invalid_state',
   );
   if (input.published) {
     assertCondition(
       property.verification === 'VERIFIED',
-      'RentEase must verify this property before it can be published.',
+      'This property must be verified before it can be published.',
       'invalid_state',
     );
     const units = await db.unit.count({ where: { propertyId, archivedAt: null } });

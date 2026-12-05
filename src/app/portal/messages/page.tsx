@@ -29,7 +29,7 @@ export default async function PortalMessagesPage({
     <>
       <PageHeader
         title="Messages"
-        subtitle={`Email threads with ${context.owner.name} and RentEase support.`}
+        subtitle={`Email threads with ${context.owner.name} and support.`}
       />
       <Alert error={searchParam(params, 'error')} ok={searchParam(params, 'ok')} />
 

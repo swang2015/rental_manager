@@ -43,7 +43,7 @@ export default async function AcceptInvitationPage({
 
   const headline =
     invitation.role === 'OWNER'
-      ? 'Join RentEase'
+      ? 'Join the workspace'
       : `Join ${invitation.owner?.name ?? 'an owner'}'s portfolio`;
 
   return (

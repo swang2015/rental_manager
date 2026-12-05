@@ -11,7 +11,7 @@ export default async function RealtorLayout({ children }: { children: React.Reac
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div>
-            <p className="text-sm font-semibold">RentEase · Realtor</p>
+            <p className="text-sm font-semibold">Realtor</p>
             <p className="text-xs text-slate-500">{user.name}</p>
           </div>
           <div className="flex items-center gap-4">

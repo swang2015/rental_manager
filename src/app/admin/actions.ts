@@ -78,7 +78,7 @@ export async function inviteOwnerAction(form: FormData): Promise<void> {
       include: { roles: true },
     });
     if (existing?.roles.some((role) => role.role === 'OWNER')) {
-      throw new Error('That email already owns properties on RentEase.');
+      throw new Error('That email already owns properties here.');
     }
 
     const { token } = await createInvitation({

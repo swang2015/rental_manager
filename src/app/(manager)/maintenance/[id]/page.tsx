@@ -61,7 +61,7 @@ export default async function MaintenanceDetailPage({
   if (request.property.type !== 'RENTAL') {
     redirect(
       '/maintenance?error=' +
-        encodeURIComponent('Self-occupied repairs are managed outside RentEase.'),
+        encodeURIComponent('Self-occupied repairs are managed separately.'),
     );
   }
 

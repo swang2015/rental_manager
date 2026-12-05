@@ -41,7 +41,7 @@ export async function sendEmail(message: EmailMessage): Promise<void> {
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      from: process.env.EMAIL_FROM ?? 'RentEase <onboarding@resend.dev>',
+      from: process.env.EMAIL_FROM ?? 'Notifications <onboarding@resend.dev>',
       to: [message.to],
       ...(message.cc && message.cc.length > 0 ? { cc: message.cc } : {}),
       ...(message.replyTo ? { reply_to: message.replyTo } : {}),
@@ -72,16 +72,16 @@ export function buildVerificationEmail(name: string, link: string): Omit<EmailMe
   const safeLink = escapeHtml(link);
 
   return {
-    subject: 'Verify your RentEase email',
+    subject: 'Verify your email',
     text: `Hi ${name},
 
-Confirm your email address to activate your RentEase account:
+Confirm your email address to activate your account:
 
 ${link}
 
 This link expires in 24 hours. If you did not create an account, you can ignore this email.`,
     html: `<p>Hi ${safeName},</p>
-<p>Confirm your email address to activate your RentEase account.</p>
+<p>Confirm your email address to activate your account.</p>
 <p><a href="${safeLink}" style="display:inline-block;background:#0f172a;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Verify email</a></p>
 <p>This link expires in 24 hours. If you did not create an account, you can ignore this email.</p>`,
   };
@@ -163,16 +163,16 @@ You can book another time from the property page.`,
 export function buildAccountSetupEmail(name: string, link: string): Omit<EmailMessage, 'to'> {
   const safeLink = escapeHtml(link);
   return {
-    subject: 'Finish setting up your RentEase account',
+    subject: 'Finish setting up your account',
     text: `Hi ${name},
 
-Create a password to finish setting up your RentEase account:
+Create a password to finish setting up your account:
 
 ${link}
 
 This link expires in 24 hours.`,
     html: `<p>Hi ${escapeHtml(name)},</p>
-<p>Create a password to finish setting up your RentEase account.</p>
+<p>Create a password to finish setting up your account.</p>
 <p><a href="${safeLink}">Set up my account</a></p>
 <p>This link expires in 24 hours.</p>`,
   };
@@ -203,7 +203,7 @@ export function buildThreadEmail(input: {
   senderName: string;
   body: string;
 }): Omit<EmailMessage, 'to' | 'cc'> {
-  const subject = `[RentEase] ${input.subject}`;
+  const subject = `[Message] ${input.subject}`;
   const body = escapeHtml(input.body).replaceAll('\n', '<br>');
   return {
     subject,
