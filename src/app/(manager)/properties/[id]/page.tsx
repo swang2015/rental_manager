@@ -2,17 +2,15 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { requireManager } from '@/lib/auth/session';
 import { getProperty } from '@/lib/domain/properties';
-import {
-  listRealtors,
-  listSlots,
-  listAppointmentsForProperties,
-  formatSlotLabel,
-} from '@/lib/domain/viewings';
+import { formatSlotLabel, listAppointmentsForProperties, listSlots } from '@/lib/domain/viewings';
+import { PUBLISH_PLATFORMS } from '@/lib/domain/publications';
 import { formatDate, formatMoney } from '@/lib/domain/dates';
 import {
   archivePropertyAction,
+  publishPropertyAction,
   resubmitPropertyAction,
-  updatePropertyAction,
+  updatePropertyAddressAction,
+  updatePropertyListingAction,
 } from '../../property-actions';
 import { searchParam } from '@/lib/actions/helpers';
 import {
@@ -29,7 +27,7 @@ import {
   secondaryButtonClass,
 } from '@/components/ui';
 import { SubmitButton } from '@/components/submit-button';
-import { REQUEST_STATUS_LABEL, VERIFICATION_LABEL, centsToInput } from '@/lib/labels';
+import { REQUEST_STATUS_LABEL, VERIFICATION_LABEL, centsToInput, mediaUrl } from '@/lib/labels';
 
 export default async function PropertyDetailPage({
   params,
@@ -41,19 +39,18 @@ export default async function PropertyDetailPage({
   const context = await requireManager();
   const { id } = await params;
   const query = await searchParams;
+  const edit = searchParam(query, 'edit') ?? '';
   const property = await getProperty(context.db, id);
   if (!property) notFound();
   if (property.type !== 'RENTAL') {
     redirect('/properties?error=Self-occupied%20properties%20are%20managed%20separately.');
   }
 
-  const [realtors, slots, appointments, applications, requests] = await Promise.all([
-    listRealtors(),
+  const [slots, appointments, applications, requests, publications] = await Promise.all([
     listSlots([property.id]),
     listAppointmentsForProperties([property.id]),
     context.db.application.findMany({
       where: { propertyId: property.id },
-      include: { applicant: { select: { name: true, email: true } } },
       orderBy: { createdAt: 'desc' },
       take: 10,
     }),
@@ -62,6 +59,10 @@ export default async function PropertyDetailPage({
       include: { tenant: { select: { name: true } } },
       orderBy: { createdAt: 'desc' },
       take: 10,
+    }),
+    context.db.listingPublication.findMany({
+      where: { propertyId: property.id },
+      orderBy: { publishedAt: 'desc' },
     }),
   ]);
 
@@ -76,27 +77,9 @@ export default async function PropertyDetailPage({
         title={property.name}
         subtitle={`${property.addressLine1}, ${property.city}, ${property.region} ${property.postalCode}`}
         actions={
-          <>
-            <Badge
-              tone={
-                property.verification === 'VERIFIED'
-                  ? 'green'
-                  : property.verification === 'REJECTED'
-                    ? 'red'
-                    : 'amber'
-              }
-            >
-              {VERIFICATION_LABEL[property.verification] ?? property.verification}
-            </Badge>
-            {property.published ? (
-              <Link href={`/listings/${property.id}`} className={secondaryButtonClass}>
-                View public listing
-              </Link>
-            ) : null}
-            <Link href="/properties" className={secondaryButtonClass}>
-              Back to properties
-            </Link>
-          </>
+          <Link href="/properties" className={secondaryButtonClass}>
+            Back to properties
+          </Link>
         }
       />
       <Alert error={searchParam(query, 'error')} ok={searchParam(query, 'ok')} />
@@ -106,13 +89,13 @@ export default async function PropertyDetailPage({
           title={
             property.verification === 'REJECTED' ? 'Verification rejected' : 'Pending verification'
           }
-          className="mb-6"
+          className="mb-6 bg-amber-50"
         >
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-slate-700">
             {property.verification === 'REJECTED'
               ? (property.rejectionReason ??
                 'This property could not be verified. Update the details and resubmit.')
-              : 'New properties are reviewed manually. You can fill in the listing now; tenant, lease, rent, showings, and application management unlock after the first property is verified.'}
+              : 'New properties are reviewed manually. Fill in the listing now; tenant, lease, rent, showings, and application management unlock after the first property is verified.'}
           </p>
           {property.verification === 'REJECTED' ? (
             <form action={resubmitPropertyAction} className="mt-3">
@@ -125,11 +108,20 @@ export default async function PropertyDetailPage({
         </Card>
       ) : null}
 
-      <form action={updatePropertyAction} className="mb-6 grid gap-6">
-        <input type="hidden" name="propertyId" value={property.id} />
-
-        <Card title="Address">
-          <div className="grid gap-4 sm:grid-cols-2">
+      <Card
+        title="Address"
+        className="mb-6 bg-slate-50"
+        actions={
+          edit === 'address' ? null : (
+            <Link href={`/properties/${property.id}?edit=address`} className="text-sm underline">
+              Edit
+            </Link>
+          )
+        }
+      >
+        {edit === 'address' ? (
+          <form action={updatePropertyAddressAction} className="grid gap-4 sm:grid-cols-2">
+            <input type="hidden" name="propertyId" value={property.id} />
             <Field label="Street address" className="sm:col-span-2">
               <input
                 name="addressLine1"
@@ -164,11 +156,44 @@ export default async function PropertyDetailPage({
                 className={inputClass}
               />
             </Field>
+            <div className="flex flex-wrap gap-3 sm:col-span-2">
+              <SubmitButton className={buttonClass} pendingLabel="Saving…">
+                Save address
+              </SubmitButton>
+              <Link href={`/properties/${property.id}`} className={secondaryButtonClass}>
+                Cancel
+              </Link>
+            </div>
+          </form>
+        ) : (
+          <div className="text-sm text-slate-700">
+            <p className="font-medium">{property.addressLine1}</p>
+            <p>
+              {property.city}, {property.region} {property.postalCode}
+            </p>
+            <p className="mt-2 text-slate-500">Alias: {property.name}</p>
           </div>
-        </Card>
+        )}
+      </Card>
 
-        <Card title="Rental listing">
-          <div className="grid gap-4 sm:grid-cols-2">
+      <Card
+        title="Rental listing"
+        className="mb-6 bg-slate-50"
+        actions={
+          edit === 'listing' ? null : (
+            <Link href={`/properties/${property.id}?edit=listing`} className="text-sm underline">
+              Edit
+            </Link>
+          )
+        }
+      >
+        {edit === 'listing' ? (
+          <form
+            action={updatePropertyListingAction}
+            encType="multipart/form-data"
+            className="grid gap-4 sm:grid-cols-2"
+          >
+            <input type="hidden" name="propertyId" value={property.id} />
             <Field label="Bedrooms">
               <input
                 name="bedrooms"
@@ -215,61 +240,221 @@ export default async function PropertyDetailPage({
                 className={inputClass}
               />
             </Field>
-            <Field label="Photo URLs" hint="One image URL per line." className="sm:col-span-2">
-              <textarea
-                name="photoUrls"
-                rows={3}
-                defaultValue={property.photoUrls.join('\n')}
-                className={inputClass}
-              />
+            <Field label="Add photos" hint="Images up to 10 MB each.">
+              <input name="photos" type="file" accept="image/*" multiple className={inputClass} />
             </Field>
-            <Field label="Video URL" className="sm:col-span-2">
-              <input
-                name="videoUrl"
-                defaultValue={property.videoUrl ?? ''}
-                className={inputClass}
-              />
+            <Field label="Add or replace video" hint="Video up to 50 MB.">
+              <input name="video" type="file" accept="video/*" className={inputClass} />
             </Field>
-            <Field label="Realtor">
-              <select
-                name="realtorUserId"
-                defaultValue={property.realtorUserId ?? ''}
-                className={inputClass}
-              >
-                <option value="">No realtor</option>
-                {realtors.map((realtor) => (
-                  <option key={realtor.id} value={realtor.id}>
-                    {realtor.name} · {realtor.email}
-                  </option>
+            <div className="flex flex-wrap gap-3 sm:col-span-2">
+              <SubmitButton className={buttonClass} pendingLabel="Uploading…">
+                Save listing
+              </SubmitButton>
+              <Link href={`/properties/${property.id}`} className={secondaryButtonClass}>
+                Cancel
+              </Link>
+            </div>
+          </form>
+        ) : (
+          <div className="text-sm text-slate-700">
+            <p>
+              {unit?.bedrooms ?? property.bedrooms} bd · {unit?.bathrooms ?? property.bathrooms} ba
+              · {formatMoney(unit?.rentAmountCents ?? property.rentAmountCents)}/mo ·{' '}
+              {property.petsAllowed ? 'Pets allowed' : 'No pets'}
+            </p>
+            {property.description ? (
+              <p className="mt-2 whitespace-pre-line text-slate-600">{property.description}</p>
+            ) : (
+              <p className="mt-2 text-slate-500">No description yet.</p>
+            )}
+            {property.photoUrls.length > 0 ? (
+              <div className="mt-3 grid gap-2 sm:grid-cols-3">
+                {property.photoUrls.map((key) => (
+                  <img
+                    key={key}
+                    src={mediaUrl(key)}
+                    alt={property.name}
+                    className="h-28 w-full rounded-md object-cover"
+                  />
                 ))}
-              </select>
-            </Field>
-            <label className="flex items-center gap-2 pb-2 text-sm">
-              <input
-                type="checkbox"
-                name="published"
-                value="true"
-                defaultChecked={property.published}
-                disabled={property.verification !== 'VERIFIED'}
-              />
-              Published on the public listings page
-              {property.verification !== 'VERIFIED' ? ' (requires verification)' : ''}
-            </label>
+              </div>
+            ) : null}
+            {property.videoUrl ? (
+              <p className="mt-3">
+                <a
+                  href={mediaUrl(property.videoUrl)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="underline"
+                >
+                  Watch video tour
+                </a>
+              </p>
+            ) : null}
           </div>
-          <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-slate-100 pt-4">
-            <SubmitButton className={buttonClass} pendingLabel="Saving…">
-              Save property
+        )}
+      </Card>
+
+      <Card title="Publish" className="mb-6 bg-sky-50">
+        <form action={publishPropertyAction} className="grid gap-4">
+          <input type="hidden" name="propertyId" value={property.id} />
+          <div className="flex flex-wrap gap-4">
+            {PUBLISH_PLATFORMS.map((platform) => (
+              <label key={platform.value} className="flex items-center gap-2 text-sm">
+                <input type="checkbox" name="platforms" value={platform.value} defaultChecked />
+                {platform.label}
+              </label>
+            ))}
+          </div>
+          <div>
+            <SubmitButton className={buttonClass} pendingLabel="Publishing…">
+              Publish to selected platforms
             </SubmitButton>
-            <span className="text-xs text-slate-500">
-              The rental and address are one listing; no separate unit entry is needed.
-            </span>
           </div>
-        </Card>
-      </form>
+          <p className="text-xs text-slate-600">
+            RentEase publishes instantly. External platforms need `PUBLISH_WEBHOOK_URL` configured
+            and appear as pending until the integration returns a link. Click again to refresh.
+          </p>
+        </form>
+
+        <div className="mt-4 border-t border-sky-200 pt-4">
+          <p className="text-sm font-medium text-slate-700">Published</p>
+          {publications.length === 0 ? (
+            <p className="mt-1 text-sm text-slate-600">Not published yet.</p>
+          ) : (
+            <ul className="mt-2 space-y-1 text-sm text-slate-700">
+              {publications.map((publication) => (
+                <li key={publication.id} className="flex flex-wrap items-center gap-2">
+                  <span className="font-medium">
+                    {PUBLISH_PLATFORMS.find((item) => item.value === publication.platform)?.label ??
+                      publication.platform}
+                  </span>
+                  <Badge tone={publication.status === 'PUBLISHED' ? 'green' : 'amber'}>
+                    {publication.status.toLowerCase()}
+                  </Badge>
+                  <span className="text-slate-500">
+                    {publication.publishedAt.toISOString().slice(0, 10)}
+                  </span>
+                  {publication.url ? (
+                    publication.url.startsWith('/') ? (
+                      <Link href={publication.url} className="underline">
+                        Open
+                      </Link>
+                    ) : (
+                      <a
+                        href={publication.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="underline"
+                      >
+                        Open
+                      </a>
+                    )
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </Card>
+
+      <Card title="Status" className="mb-6 bg-emerald-50">
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+          <Badge
+            tone={
+              property.verification === 'VERIFIED'
+                ? 'green'
+                : property.verification === 'REJECTED'
+                  ? 'red'
+                  : 'amber'
+            }
+          >
+            {VERIFICATION_LABEL[property.verification] ?? property.verification}
+          </Badge>
+          <Badge tone={activeLease ? 'green' : 'blue'}>
+            {activeLease ? 'Rented' : 'Available'}
+          </Badge>
+          <Badge tone={property.published ? 'green' : 'gray'}>
+            {property.published ? 'Published' : 'Not published'}
+          </Badge>
+        </div>
+
+        <div className="mt-4">
+          {activeLease ? (
+            <div className="grid gap-6 lg:grid-cols-2">
+              <div>
+                <p className="text-sm font-medium text-slate-700">Tenant</p>
+                <p className="mt-1 text-sm text-slate-600">
+                  {activeLease.tenant.name} · {activeLease.tenant.email}
+                </p>
+                <p className="mt-1 text-sm text-slate-600">
+                  {formatDate(activeLease.startDate)} → {formatDate(activeLease.endDate)} ·{' '}
+                  {formatMoney(activeLease.rentAmountCents)}/mo
+                </p>
+                <Link
+                  href={`/leases/${activeLease.id}`}
+                  className="mt-2 inline-block text-sm underline"
+                >
+                  Open lease
+                </Link>
+              </div>
+              <div>
+                <p className="text-sm font-medium text-slate-700">Open maintenance</p>
+                {requests.length === 0 ? (
+                  <p className="mt-1 text-sm text-slate-600">No open requests.</p>
+                ) : (
+                  <ul className="mt-1 space-y-1 text-sm text-slate-600">
+                    {requests.map((request) => (
+                      <li key={request.id}>
+                        <Link href={`/maintenance/${request.id}`} className="underline">
+                          {request.category}
+                        </Link>{' '}
+                        · {REQUEST_STATUS_LABEL[request.status]} · {request.tenant?.name ?? 'Owner'}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div>
+              <p className="text-sm text-slate-600">
+                Vacant. Applications appear here as they arrive.
+              </p>
+              <Table head={['Applicant', 'Status', 'Submitted', '']}>
+                {applications.length === 0 ? (
+                  <EmptyRow colSpan={4}>No applications yet.</EmptyRow>
+                ) : (
+                  applications.map((application) => (
+                    <tr key={application.id}>
+                      <td className="px-2 py-2">
+                        <TextLink href={`/applications/${application.id}`}>
+                          {application.firstName} {application.lastName}
+                        </TextLink>
+                      </td>
+                      <td className="px-2 py-2 text-slate-600">
+                        {application.status.toLowerCase()}
+                      </td>
+                      <td className="px-2 py-2 text-slate-600">
+                        {application.createdAt.toISOString().slice(0, 10)}
+                      </td>
+                      <td className="px-2 py-2 text-right">
+                        <Link href={`/applications/${application.id}`} className="text-sm">
+                          Open
+                        </Link>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </Table>
+            </div>
+          )}
+        </div>
+      </Card>
 
       <Card
         title={`Showings (${slots.length} upcoming)`}
-        className="mb-6"
+        className="mb-6 bg-slate-50"
         actions={
           <Link href="/showings" className={secondaryButtonClass}>
             Manage showings
@@ -303,76 +488,6 @@ export default async function PropertyDetailPage({
             {appointments[0].name}.
           </p>
         ) : null}
-      </Card>
-
-      <Card title={activeLease ? 'Rented' : 'Available'}>
-        {activeLease ? (
-          <div className="grid gap-6 lg:grid-cols-2">
-            <div>
-              <p className="text-sm font-medium text-slate-700">Tenant</p>
-              <p className="mt-1 text-sm text-slate-600">
-                {activeLease.tenant.name} · {activeLease.tenant.email}
-              </p>
-              <p className="mt-1 text-sm text-slate-600">
-                Lease {formatDate(activeLease.startDate)} → {formatDate(activeLease.endDate)} ·{' '}
-                {formatMoney(activeLease.rentAmountCents)}/mo
-              </p>
-              <Link
-                href={`/leases/${activeLease.id}`}
-                className="mt-2 inline-block text-sm underline"
-              >
-                Open lease
-              </Link>
-            </div>
-            <div>
-              <p className="text-sm font-medium text-slate-700">Open maintenance</p>
-              {requests.length === 0 ? (
-                <p className="mt-1 text-sm text-slate-600">No open requests.</p>
-              ) : (
-                <ul className="mt-1 space-y-1 text-sm text-slate-600">
-                  {requests.map((request) => (
-                    <li key={request.id}>
-                      <Link href={`/maintenance/${request.id}`} className="underline">
-                        {request.category}
-                      </Link>{' '}
-                      · {REQUEST_STATUS_LABEL[request.status]} · {request.tenant?.name ?? 'Owner'}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </div>
-        ) : (
-          <div>
-            <p className="text-sm text-slate-600">
-              This property is not rented. Applications appear here as they arrive.
-            </p>
-            <Table head={['Applicant', 'Status', 'Submitted', '']}>
-              {applications.length === 0 ? (
-                <EmptyRow colSpan={4}>No applications yet.</EmptyRow>
-              ) : (
-                applications.map((application) => (
-                  <tr key={application.id}>
-                    <td className="px-2 py-2">
-                      <TextLink href={`/applications/${application.id}`}>
-                        {application.firstName} {application.lastName}
-                      </TextLink>
-                    </td>
-                    <td className="px-2 py-2 text-slate-600">{application.status.toLowerCase()}</td>
-                    <td className="px-2 py-2 text-slate-600">
-                      {application.createdAt.toISOString().slice(0, 10)}
-                    </td>
-                    <td className="px-2 py-2 text-right">
-                      <Link href={`/applications/${application.id}`} className="text-sm">
-                        Open
-                      </Link>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </Table>
-          </div>
-        )}
       </Card>
 
       <div className="mt-6 flex flex-wrap gap-4 text-sm">

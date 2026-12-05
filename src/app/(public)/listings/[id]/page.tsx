@@ -1,24 +1,11 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import {
-  formatSlotDay,
-  getPublishedProperty,
-  slotTimeLabel,
-} from '@/lib/domain/viewings';
+import { formatSlotDay, getPublishedProperty, slotTimeLabel } from '@/lib/domain/viewings';
 import { formatMoney } from '@/lib/domain/dates';
-import {
-  Card,
-  PageHeader,
-  TextLink,
-  buttonClass,
-  secondaryButtonClass,
-} from '@/components/ui';
+import { mediaUrl } from '@/lib/labels';
+import { Card, PageHeader, TextLink, buttonClass, secondaryButtonClass } from '@/components/ui';
 
-export default async function ListingDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default async function ListingDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const property = await getPublishedProperty(id);
   if (!property) notFound();
@@ -55,7 +42,12 @@ export default async function ListingDetailPage({
             {property.photoUrls.length > 0 ? (
               <div className="mt-4 grid gap-2 sm:grid-cols-2">
                 {property.photoUrls.map((url) => (
-                  <img key={url} src={url} alt={property.name} className="h-40 w-full rounded-md object-cover" />
+                  <img
+                    key={url}
+                    src={mediaUrl(url)}
+                    alt={property.name}
+                    className="h-40 w-full rounded-md object-cover"
+                  />
                 ))}
               </div>
             ) : null}
@@ -75,10 +67,14 @@ export default async function ListingDetailPage({
             ) : (
               <div className="divide-y divide-slate-100">
                 {available.slice(0, 1).map((unit) => (
-                  <div key={unit.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <div
+                    key={unit.id}
+                    className="flex flex-wrap items-center justify-between gap-3 py-3"
+                  >
                     <div>
                       <p className="text-sm text-slate-600">
-                        {unit.bedrooms} bd · {unit.bathrooms} ba · {formatMoney(unit.rentAmountCents)}
+                        {unit.bedrooms} bd · {unit.bathrooms} ba ·{' '}
+                        {formatMoney(unit.rentAmountCents)}
                         /mo
                       </p>
                     </div>

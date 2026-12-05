@@ -81,6 +81,7 @@ export PATH="/opt/homebrew/opt/postgresql@17/bin:$PATH"
 | `SUPPORT_EMAIL` / `SUPPORT_NAME` | Shared support mailbox copied on every message thread |
 | `INBOUND_DOMAIN` | Subdomain with Resend receiving MX records, e.g. `reply.yourdomain.com` |
 | `RESEND_WEBHOOK_SECRET` | Signing secret of the `email.received` webhook |
+| `PUBLISH_WEBHOOK_URL` / `PUBLISH_WEBHOOK_TOKEN` | Optional: external listing-publishing webhook; respond with `{ "url": "..." }` |
 
 ### Required production variables
 
@@ -224,6 +225,14 @@ docs/                   authorization, invitations, billing
 - RentEase manages **rental properties only**: everything added under **Properties**
   is a rental. Self-occupied homes live in a separate product and are not shown or
   managed here.
+- **Properties → Add** collects only the address. The property page uses an **Edit**
+  mode for the address and the rental listing, so records stay read-only until the
+  owner chooses to change them.
+- Photos and videos upload to the private R2/S3 bucket under `properties/<id>/` and
+  are served from `/media/...`; application documents stay private.
+- **Publish** is a separate section: pick one or more platforms and publish in one
+  click. RentEase publishes immediately; external platforms return a link from the
+  optional `PUBLISH_WEBHOOK_URL`, otherwise they stay `pending`.
 - Owners publish a rental from **Properties** (public description, optional realtor,
   and a published checkbox). Published homes appear at `/listings`.
 - Owners, assigned realtors, and admins create **30-minute showing slots** (US Eastern).
@@ -234,6 +243,8 @@ docs/                   authorization, invitations, billing
   Documents go to a private S3/R2 bucket (or `./.uploads` locally).
 - Owners review applications under **Applications**; approving one creates a tenant
   record and a **draft lease** for the property, and emails the applicant.
+- **Realtor assignment is currently disabled** in the property UI; the role remains
+  for future use.
 - **Messages** gives owners, tenants, and vendors a shared email thread. Every message
   is emailed to all participants (To/CC) with a stable subject; replies use the
   `reply+<token>@INBOUND_DOMAIN` address, so Reply All keeps everyone — including the

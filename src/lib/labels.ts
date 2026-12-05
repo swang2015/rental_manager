@@ -107,3 +107,7 @@ export function centsToInput(cents: number): string {
 export function dateToInput(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
+
+export function mediaUrl(key: string): string {
+  return /^https?:\/\//.test(key) ? key : `/media/${key}`;
+}

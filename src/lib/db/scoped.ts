@@ -16,6 +16,7 @@ const SCOPED_MODELS = new Set([
   'Adjustment',
   'MaintenanceRequest',
   'Application',
+  'ListingPublication',
   'WorkOrder',
   'WorkOrderEvent',
   'RequestEvent',

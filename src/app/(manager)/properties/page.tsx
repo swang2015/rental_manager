@@ -139,13 +139,13 @@ export default async function PropertiesPage({
       ) : null}
 
       {canManage ? (
-        <Card title="Add a rental property">
+        <Card title="Add a rental property" className="bg-sky-50">
           <p className="mb-4 text-sm text-slate-600">
-            Add a property to add a rental property. The alias is optional; it is used as the
-            property name and as a short note.
+            Add a property with its address. You can fill in the rental listing, photos, and pricing
+            after RentEase verifies it.
           </p>
           <form action={createPropertyAction} className="grid gap-4 sm:grid-cols-2">
-            <Field label="Street address">
+            <Field label="Street address" className="sm:col-span-2">
               <input name="addressLine1" required className={inputClass} />
             </Field>
             <Field label="City">
@@ -156,50 +156,6 @@ export default async function PropertiesPage({
             </Field>
             <Field label="Postal code">
               <input name="postalCode" required className={inputClass} />
-            </Field>
-            <Field
-              label="Alias / note (optional)"
-              hint="Up to 80 characters. Used as the property name."
-              className="sm:col-span-2"
-            >
-              <input name="alias" maxLength={80} className={inputClass} />
-            </Field>
-            <Field label="Bedrooms">
-              <input
-                name="bedrooms"
-                type="number"
-                min="0"
-                defaultValue={1}
-                required
-                className={inputClass}
-              />
-            </Field>
-            <Field label="Bathrooms">
-              <input
-                name="bathrooms"
-                type="number"
-                min="0"
-                step="0.5"
-                defaultValue={1}
-                required
-                className={inputClass}
-              />
-            </Field>
-            <Field label="Monthly rent">
-              <input name="rentAmount" required placeholder="3200.00" className={inputClass} />
-            </Field>
-            <label className="flex items-center gap-2 pb-2 text-sm">
-              <input type="checkbox" name="petsAllowed" value="true" />
-              Pets allowed
-            </label>
-            <Field label="Description" className="sm:col-span-2">
-              <textarea name="description" rows={4} className={inputClass} />
-            </Field>
-            <Field label="Photo URLs" hint="One image URL per line." className="sm:col-span-2">
-              <textarea name="photoUrls" rows={3} className={inputClass} />
-            </Field>
-            <Field label="Video URL" className="sm:col-span-2">
-              <input name="videoUrl" className={inputClass} />
             </Field>
             <div className="sm:col-span-2">
               <SubmitButton className={buttonClass} pendingLabel="Creating…">

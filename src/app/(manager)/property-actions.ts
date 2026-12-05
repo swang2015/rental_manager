@@ -1,5 +1,6 @@
 'use server';
 
+import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { requireManager } from '@/lib/auth/session';
 import {
@@ -13,6 +14,8 @@ import {
   updateProperty,
   updateUnit,
 } from '@/lib/domain/properties';
+import { putDocument } from '@/lib/storage';
+import { publishListing } from '@/lib/domain/publications';
 import {
   fail,
   formMoneyCents,
@@ -48,7 +51,6 @@ export async function createPropertyAction(form: FormData): Promise<void> {
       region: formValue(form, 'region'),
       postalCode: formValue(form, 'postalCode'),
       notes: alias || null,
-      ...listingFields(form),
     });
   } catch (error) {
     fail('/properties', error);
@@ -187,4 +189,103 @@ export async function resubmitPropertyAction(form: FormData): Promise<void> {
   revalidatePath('/properties');
   revalidatePath(`/properties/${propertyId}`);
   succeed(`/properties/${propertyId}`, 'Property resubmitted for verification.');
+}
+
+async function storePhotos(propertyId: string, form: FormData): Promise<string[]> {
+  const files = form
+    .getAll('photos')
+    .filter((value): value is File => value instanceof File && value.size > 0);
+  const keys: string[] = [];
+
+  for (const file of files) {
+    if (!file.type.startsWith('image/')) throw new Error('Photos must be image files.');
+    if (file.size > 10 * 1024 * 1024) throw new Error('Each photo must be under 10 MB.');
+    const key = `properties/${propertyId}/photos/${randomUUID()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+    await putDocument(key, new Uint8Array(await file.arrayBuffer()), file.type);
+    keys.push(key);
+  }
+
+  return keys;
+}
+
+async function storeVideo(propertyId: string, form: FormData): Promise<string | null> {
+  const value = form.get('video');
+  if (!(value instanceof File) || value.size === 0) return null;
+  if (!value.type.startsWith('video/')) throw new Error('The tour must be a video file.');
+  if (value.size > 50 * 1024 * 1024) throw new Error('The video must be under 50 MB.');
+  const key = `properties/${propertyId}/video/${randomUUID()}-${value.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+  await putDocument(key, new Uint8Array(await value.arrayBuffer()), value.type);
+  return key;
+}
+
+export async function updatePropertyAddressAction(form: FormData): Promise<void> {
+  const { db } = await requireManager();
+  const propertyId = formValue(form, 'propertyId');
+  const alias = formValue(form, 'alias');
+
+  try {
+    await updateProperty(db, propertyId, {
+      name: alias,
+      addressLine1: formValue(form, 'addressLine1'),
+      city: formValue(form, 'city'),
+      region: formValue(form, 'region'),
+      postalCode: formValue(form, 'postalCode'),
+      notes: alias || null,
+    });
+  } catch (error) {
+    fail(`/properties/${propertyId}`, error);
+  }
+
+  revalidatePath(`/properties/${propertyId}`);
+  succeed(`/properties/${propertyId}`, 'Address updated.');
+}
+
+export async function updatePropertyListingAction(form: FormData): Promise<void> {
+  const { db } = await requireManager();
+  const propertyId = formValue(form, 'propertyId');
+
+  try {
+    const property = await db.property.findFirst({ where: { id: propertyId } });
+    if (!property) throw new Error('Property not found.');
+
+    const newPhotos = await storePhotos(propertyId, form);
+    const newVideo = await storeVideo(propertyId, form);
+
+    await updateProperty(db, propertyId, {
+      name: property.name,
+      addressLine1: property.addressLine1,
+      city: property.city,
+      region: property.region,
+      postalCode: property.postalCode,
+      bedrooms: formNumber(form, 'bedrooms'),
+      bathrooms: formNumber(form, 'bathrooms'),
+      rentAmountCents: formMoneyCents(form, 'rentAmount'),
+      petsAllowed: formValue(form, 'petsAllowed') === 'true',
+      description: formOptionalValue(form, 'description'),
+      photoUrls: [...property.photoUrls, ...newPhotos],
+      videoUrl: newVideo ?? property.videoUrl,
+    });
+  } catch (error) {
+    fail(`/properties/${propertyId}`, error);
+  }
+
+  revalidatePath(`/properties/${propertyId}`);
+  succeed(`/properties/${propertyId}`, 'Rental listing updated.');
+}
+
+export async function publishPropertyAction(form: FormData): Promise<void> {
+  const { ownerUserId } = await requireManager();
+  const propertyId = formValue(form, 'propertyId');
+  const platforms = form
+    .getAll('platforms')
+    .filter((value): value is string => typeof value === 'string');
+
+  try {
+    await publishListing(ownerUserId, propertyId, platforms);
+  } catch (error) {
+    fail(`/properties/${propertyId}`, error);
+  }
+
+  revalidatePath(`/properties/${propertyId}`);
+  succeed(`/properties/${propertyId}`, 'Listing published. You can publish again to refresh it.');
 }

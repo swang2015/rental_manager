@@ -3,7 +3,7 @@ import { selectByText, signIn, signOut } from './helpers';
 
 test.describe.configure({ mode: 'serial' });
 
-const PROPERTY = 'E2E Court';
+const PROPERTY = '1 Test Way, Shanghai';
 const TENANT = 'E2E Tenant';
 const TENANT_EMAIL = 'e2e.tenant@example.test';
 const RENT = '1000.00';
@@ -18,14 +18,10 @@ test('owner adds a rental property', async ({ page }) => {
   await page.waitForURL('**/dashboard');
 
   await page.goto('/properties');
-  await page.getByLabel('Alias / note (optional)').fill(PROPERTY);
   await page.getByLabel('Street address').fill('1 Test Way');
   await page.getByLabel('City').fill('Shanghai');
   await page.getByLabel('Region / state').fill('Shanghai');
   await page.getByLabel('Postal code').fill('200000');
-  await page.getByLabel('Bedrooms').fill('2');
-  await page.getByLabel('Bathrooms').fill('1');
-  await page.getByLabel('Monthly rent').fill(RENT);
   await page.getByRole('button', { name: 'Add property' }).click();
 
   await expect(page.getByText('Property created.')).toBeVisible();
@@ -114,6 +110,6 @@ test('owner sees the property as rented', async ({ page }) => {
   await page.goto('/properties');
   await page.getByRole('link', { name: PROPERTY, exact: true }).click();
 
-  await expect(page.getByRole('heading', { name: 'Rented' })).toBeVisible();
+  await expect(page.getByText('Rented', { exact: true })).toBeVisible();
   await expect(page.getByText(TENANT, { exact: false }).first()).toBeVisible();
 });

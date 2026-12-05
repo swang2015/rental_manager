@@ -281,6 +281,7 @@ model Property {
   viewings     ViewingSlot[]
   appointments ViewingAppointment[]
   applications Application[]
+  publications ListingPublication[]
 
   @@index([ownerUserId, archivedAt])
   @@index([ownerUserId, type])
@@ -623,4 +624,19 @@ model Message {
   sender       User?        @relation(fields: [senderUserId], references: [id], onDelete: SetNull)
 
   @@index([conversationId, createdAt])
+}
+
+model ListingPublication {
+  id             String   @id @default(cuid())
+  ownerUserId    String
+  propertyId     String
+  platform       String
+  url            String?
+  status         String   @default("PUBLISHED")
+  publishedAt    DateTime @default(now())
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@unique([propertyId, platform])
+  @@index([ownerUserId, publishedAt])
 }

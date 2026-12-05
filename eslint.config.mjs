@@ -60,6 +60,8 @@ export default tseslint.config(
       'src/lib/domain/applications.ts',
       // Conversations are visible to the owner, participants, and admins.
       'src/lib/domain/messages.ts',
+      // Publications are owned by a property and may call an external webhook.
+      'src/lib/domain/publications.ts',
       'src/app/api/cron/**',
       'src/app/api/email/**',
       // The health probe only runs `SELECT 1`, it reads no organization data.

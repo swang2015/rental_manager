@@ -204,7 +204,9 @@ export async function updateProperty(db: ScopedDb, propertyId: string, input: Pr
       : {}),
   };
   if (unit) {
-    await db.unit.updateMany({ where: { id: unit.id }, data: unitData });
+    if (Object.keys(unitData).length > 0) {
+      await db.unit.updateMany({ where: { id: unit.id }, data: unitData });
+    }
   } else {
     await db.unit.create({
       data: {
