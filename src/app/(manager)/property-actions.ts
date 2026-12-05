@@ -53,10 +53,10 @@ export async function createPropertyAction(form: FormData): Promise<void> {
       notes: alias || null,
     });
   } catch (error) {
-    fail('/properties', error);
+    return await fail('/properties', error);
   }
   revalidatePath('/properties');
-  succeed('/properties', 'Property created.');
+  return await succeed('/properties', 'Property created.');
 }
 
 export async function updatePropertyAction(form: FormData): Promise<void> {
@@ -77,10 +77,10 @@ export async function updatePropertyAction(form: FormData): Promise<void> {
       ...listingFields(form),
     });
   } catch (error) {
-    fail(`/properties/${propertyId}`, error);
+    return await fail(`/properties/${propertyId}`, error);
   }
   revalidatePath(`/properties/${propertyId}`);
-  succeed(`/properties/${propertyId}`, 'Property updated.');
+  return await succeed(`/properties/${propertyId}`, 'Property updated.');
 }
 
 export async function archivePropertyAction(form: FormData): Promise<void> {
@@ -89,10 +89,10 @@ export async function archivePropertyAction(form: FormData): Promise<void> {
   try {
     await archiveProperty(db, propertyId);
   } catch (error) {
-    fail(`/properties/${propertyId}`, error);
+    return await fail(`/properties/${propertyId}`, error);
   }
   revalidatePath('/properties');
-  succeed('/properties', 'Property archived.');
+  return await succeed('/properties', 'Property archived.');
 }
 
 export async function createUnitAction(form: FormData): Promise<void> {
@@ -106,10 +106,10 @@ export async function createUnitAction(form: FormData): Promise<void> {
       rentAmountCents: formMoneyCents(form, 'rentAmount'),
     });
   } catch (error) {
-    fail(`/properties/${propertyId}`, error);
+    return await fail(`/properties/${propertyId}`, error);
   }
   revalidatePath(`/properties/${propertyId}`);
-  succeed(`/properties/${propertyId}`, 'Unit added.');
+  return await succeed(`/properties/${propertyId}`, 'Unit added.');
 }
 
 export async function updateUnitAction(form: FormData): Promise<void> {
@@ -124,10 +124,10 @@ export async function updateUnitAction(form: FormData): Promise<void> {
       rentAmountCents: formMoneyCents(form, 'rentAmount'),
     });
   } catch (error) {
-    fail(`/properties/${propertyId}`, error);
+    return await fail(`/properties/${propertyId}`, error);
   }
   revalidatePath(`/properties/${propertyId}`);
-  succeed(`/properties/${propertyId}`, 'Unit updated.');
+  return await succeed(`/properties/${propertyId}`, 'Unit updated.');
 }
 
 export async function setUnitStatusAction(form: FormData): Promise<void> {
@@ -142,10 +142,10 @@ export async function setUnitStatusAction(form: FormData): Promise<void> {
       await setUnitAvailable(db, unitId);
     }
   } catch (error) {
-    fail(`/properties/${propertyId}`, error);
+    return await fail(`/properties/${propertyId}`, error);
   }
   revalidatePath(`/properties/${propertyId}`);
-  succeed(`/properties/${propertyId}`, 'Unit status updated.');
+  return await succeed(`/properties/${propertyId}`, 'Unit status updated.');
 }
 
 export async function archiveUnitAction(form: FormData): Promise<void> {
@@ -154,10 +154,10 @@ export async function archiveUnitAction(form: FormData): Promise<void> {
   try {
     await archiveUnit(db, formValue(form, 'unitId'));
   } catch (error) {
-    fail(`/properties/${propertyId}`, error);
+    return await fail(`/properties/${propertyId}`, error);
   }
   revalidatePath(`/properties/${propertyId}`);
-  succeed(`/properties/${propertyId}`, 'Unit archived.');
+  return await succeed(`/properties/${propertyId}`, 'Unit archived.');
 }
 
 export async function removeUnitAction(form: FormData): Promise<void> {
@@ -166,10 +166,10 @@ export async function removeUnitAction(form: FormData): Promise<void> {
   try {
     await removeUnit(db, formValue(form, 'unitId'));
   } catch (error) {
-    fail(`/properties/${propertyId}`, error);
+    return await fail(`/properties/${propertyId}`, error);
   }
   revalidatePath(`/properties/${propertyId}`);
-  succeed(`/properties/${propertyId}`, 'Unit removed.');
+  return await succeed(`/properties/${propertyId}`, 'Unit removed.');
 }
 
 export async function resubmitPropertyAction(form: FormData): Promise<void> {
@@ -183,12 +183,12 @@ export async function resubmitPropertyAction(form: FormData): Promise<void> {
     });
     if (result.count === 0) throw new Error('This property cannot be resubmitted.');
   } catch (error) {
-    fail(`/properties/${propertyId}`, error);
+    return await fail(`/properties/${propertyId}`, error);
   }
 
   revalidatePath('/properties');
   revalidatePath(`/properties/${propertyId}`);
-  succeed(`/properties/${propertyId}`, 'Property resubmitted for verification.');
+  return await succeed(`/properties/${propertyId}`, 'Property resubmitted for verification.');
 }
 
 async function storePhotos(propertyId: string, form: FormData): Promise<string[]> {
@@ -233,11 +233,11 @@ export async function updatePropertyAddressAction(form: FormData): Promise<void>
       notes: alias || null,
     });
   } catch (error) {
-    fail(`/properties/${propertyId}`, error);
+    return await fail(`/properties/${propertyId}`, error);
   }
 
   revalidatePath(`/properties/${propertyId}`);
-  succeed(`/properties/${propertyId}`, 'Address updated.');
+  return await succeed(`/properties/${propertyId}`, 'Address updated.');
 }
 
 export async function updatePropertyListingAction(form: FormData): Promise<void> {
@@ -266,11 +266,11 @@ export async function updatePropertyListingAction(form: FormData): Promise<void>
       videoUrl: newVideo ?? property.videoUrl,
     });
   } catch (error) {
-    fail(`/properties/${propertyId}`, error);
+    return await fail(`/properties/${propertyId}`, error);
   }
 
   revalidatePath(`/properties/${propertyId}`);
-  succeed(`/properties/${propertyId}`, 'Rental listing updated.');
+  return await succeed(`/properties/${propertyId}`, 'Rental listing updated.');
 }
 
 export async function publishPropertyAction(form: FormData): Promise<void> {
@@ -283,9 +283,9 @@ export async function publishPropertyAction(form: FormData): Promise<void> {
   try {
     await publishListing(ownerUserId, propertyId, platforms);
   } catch (error) {
-    fail(`/properties/${propertyId}`, error);
+    return await fail(`/properties/${propertyId}`, error);
   }
 
   revalidatePath(`/properties/${propertyId}`);
-  succeed(`/properties/${propertyId}`, 'Listing published. You can publish again to refresh it.');
+  return await succeed(`/properties/${propertyId}`, 'Listing published. You can publish again to refresh it.');
 }

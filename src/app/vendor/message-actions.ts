@@ -28,11 +28,11 @@ export async function createConversationAction(form: FormData): Promise<void> {
     });
     conversationId = conversation.id;
   } catch (error) {
-    fail('/vendor/messages', error);
+    return await fail('/vendor/messages', error);
   }
 
   revalidatePath('/vendor/messages');
-  succeed(`/vendor/messages/${conversationId}`, 'Message sent to the owner.');
+  return await succeed(`/vendor/messages/${conversationId}`, 'Message sent to the owner.');
 }
 
 export async function replyMessageAction(form: FormData): Promise<void> {
@@ -42,9 +42,9 @@ export async function replyMessageAction(form: FormData): Promise<void> {
   try {
     await sendMessage({ user: context.user, conversationId, body: formValue(form, 'body') });
   } catch (error) {
-    fail(`/vendor/messages/${conversationId}`, error);
+    return await fail(`/vendor/messages/${conversationId}`, error);
   }
 
   revalidatePath(`/vendor/messages/${conversationId}`);
-  succeed(`/vendor/messages/${conversationId}`, 'Reply sent to all participants.');
+  return await succeed(`/vendor/messages/${conversationId}`, 'Reply sent to all participants.');
 }

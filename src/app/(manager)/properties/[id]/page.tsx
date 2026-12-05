@@ -43,7 +43,7 @@ export default async function PropertyDetailPage({
   const property = await getProperty(context.db, id);
   if (!property) notFound();
   if (property.type !== 'RENTAL') {
-    redirect('/properties?error=Self-occupied%20properties%20are%20managed%20separately.');
+    redirect('/properties');
   }
 
   const [slots, appointments, applications, requests, publications] = await Promise.all([

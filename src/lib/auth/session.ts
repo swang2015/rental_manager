@@ -159,11 +159,7 @@ export async function requireVerifiedOwner() {
     where: { verification: 'VERIFIED', archivedAt: null },
   });
   if (verified === 0) {
-    redirect(
-      `/properties?error=${encodeURIComponent(
-        'Add a property and wait for an administrator to verify it. Management features unlock after the first verified property.',
-      )}`,
-    );
+    redirect('/properties');
   }
 
   return context;

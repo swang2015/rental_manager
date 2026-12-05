@@ -59,10 +59,7 @@ export default async function MaintenanceDetailPage({
   const request = await getRequest(context.db, id);
   if (!request) notFound();
   if (request.property.type !== 'RENTAL') {
-    redirect(
-      '/maintenance?error=' +
-        encodeURIComponent('Self-occupied repairs are managed separately.'),
-    );
+    redirect('/maintenance');
   }
 
   const vendors = await listAssignableVendors(context.db);

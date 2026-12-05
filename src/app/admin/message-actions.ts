@@ -21,9 +21,9 @@ export async function replyAsSupportAction(form: FormData): Promise<void> {
   try {
     await sendMessage({ user: admin, conversationId, body });
   } catch (error) {
-    fail(`/admin/messages/${conversationId}`, error);
+    return await fail(`/admin/messages/${conversationId}`, error);
   }
 
   revalidatePath(`/admin/messages/${conversationId}`);
-  succeed(`/admin/messages/${conversationId}`, 'Support reply sent to all participants.');
+  return await succeed(`/admin/messages/${conversationId}`, 'Support reply sent to all participants.');
 }

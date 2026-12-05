@@ -15,9 +15,9 @@ export async function deletePendingInvitationAction(form: FormData): Promise<voi
     });
     if (result.count === 0) throw new Error('Invitation not found or already accepted.');
   } catch (error) {
-    fail(path, error);
+    return await fail(path, error);
   }
 
   revalidatePath(path);
-  succeed(path, 'Invitation deleted.');
+  return await succeed(path, 'Invitation deleted.');
 }

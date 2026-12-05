@@ -25,11 +25,11 @@ export async function submitRequestAction(form: FormData): Promise<void> {
     });
     requestId = request.id;
   } catch (error) {
-    fail('/portal/maintenance', error);
+    return await fail('/portal/maintenance', error);
   }
 
   revalidatePath('/portal/maintenance');
-  succeed(`/portal/maintenance/${requestId}`, 'Request submitted.');
+  return await succeed(`/portal/maintenance/${requestId}`, 'Request submitted.');
 }
 
 export async function updatePhoneAction(form: FormData): Promise<void> {
@@ -40,8 +40,8 @@ export async function updatePhoneAction(form: FormData): Promise<void> {
       data: { phone: formValue(form, 'phone') || null },
     });
   } catch (error) {
-    fail('/portal/contact', error);
+    return await fail('/portal/contact', error);
   }
   revalidatePath('/portal/contact');
-  succeed('/portal/contact', 'Phone number updated.');
+  return await succeed('/portal/contact', 'Phone number updated.');
 }

@@ -61,11 +61,11 @@ export async function updateUserRolesAction(form: FormData): Promise<void> {
       });
     }
   } catch (error) {
-    fail('/admin', error);
+    return await fail('/admin', error);
   }
 
   revalidatePath('/admin');
-  succeed('/admin', 'Account roles updated.');
+  return await succeed('/admin', 'Account roles updated.');
 }
 
 export async function inviteUserAction(form: FormData): Promise<void> {
@@ -96,11 +96,11 @@ export async function inviteUserAction(form: FormData): Promise<void> {
       ...buildInvitationEmail({ role, link, invitedBy: admin.name }),
     });
   } catch (error) {
-    fail('/admin', error);
+    return await fail('/admin', error);
   }
 
   revalidatePath('/admin');
-  succeed('/admin', `Invitation email sent to ${email}.`);
+  return await succeed('/admin', `Invitation email sent to ${email}.`);
 }
 
 export async function enterOwnerAction(form: FormData): Promise<void> {
@@ -109,7 +109,7 @@ export async function enterOwnerAction(form: FormData): Promise<void> {
   const owner = await prisma.user.findFirst({
     where: { id: ownerUserId, roles: { some: { role: 'OWNER' } } },
   });
-  if (!owner) fail('/admin', new Error('Owner not found.'));
+  if (!owner) return await fail('/admin', new Error('Owner not found.'));
 
   await setActiveOwnerCookie(owner.id);
   redirect('/dashboard');
@@ -129,11 +129,11 @@ export async function inviteVendorAction(form: FormData): Promise<void> {
     });
     invite = invitationPath(token);
   } catch (error) {
-    fail('/admin', error);
+    return await fail('/admin', error);
   }
 
   revalidatePath('/admin');
-  succeed('/admin', 'Vendor invitation ready. Share the link below.', { invite });
+  return await succeed('/admin', 'Vendor invitation ready. Share the link below.', { invite });
 }
 
 export async function updateVendorAction(form: FormData): Promise<void> {
@@ -147,11 +147,11 @@ export async function updateVendorAction(form: FormData): Promise<void> {
       phone: formValue(form, 'phone') || null,
     });
   } catch (error) {
-    fail('/admin', error);
+    return await fail('/admin', error);
   }
 
   revalidatePath('/admin');
-  succeed('/admin', 'Vendor updated.');
+  return await succeed('/admin', 'Vendor updated.');
 }
 
 export async function archiveVendorAction(form: FormData): Promise<void> {
@@ -160,11 +160,11 @@ export async function archiveVendorAction(form: FormData): Promise<void> {
   try {
     await archiveVendor(vendorId);
   } catch (error) {
-    fail('/admin', error);
+    return await fail('/admin', error);
   }
 
   revalidatePath('/admin');
-  succeed('/admin', 'Vendor archived.');
+  return await succeed('/admin', 'Vendor archived.');
 }
 
 export async function deleteUserAction(form: FormData): Promise<void> {
@@ -178,11 +178,11 @@ export async function deleteUserAction(form: FormData): Promise<void> {
     if (target.id === admin.id) throw new Error('You cannot delete your own account.');
     await prisma.user.delete({ where: { id: userId } });
   } catch (error) {
-    fail('/admin', error);
+    return await fail('/admin', error);
   }
 
   revalidatePath('/admin');
-  succeed('/admin', 'Account deleted.');
+  return await succeed('/admin', 'Account deleted.');
 }
 
 export async function verifyPropertyAction(form: FormData): Promise<void> {
@@ -201,11 +201,11 @@ export async function verifyPropertyAction(form: FormData): Promise<void> {
     });
     if (result.count === 0) throw new Error('Property not found.');
   } catch (error) {
-    fail('/admin', error);
+    return await fail('/admin', error);
   }
 
   revalidatePath('/admin');
-  succeed('/admin', 'Property verified.');
+  return await succeed('/admin', 'Property verified.');
 }
 
 export async function rejectPropertyAction(form: FormData): Promise<void> {
@@ -225,11 +225,11 @@ export async function rejectPropertyAction(form: FormData): Promise<void> {
     });
     if (result.count === 0) throw new Error('Property not found.');
   } catch (error) {
-    fail('/admin', error);
+    return await fail('/admin', error);
   }
 
   revalidatePath('/admin');
-  succeed('/admin', 'Property rejected. The owner can edit and resubmit.');
+  return await succeed('/admin', 'Property rejected. The owner can edit and resubmit.');
 }
 
 export async function deleteInvitationAction(form: FormData): Promise<void> {
@@ -242,9 +242,9 @@ export async function deleteInvitationAction(form: FormData): Promise<void> {
     });
     if (result.count === 0) throw new Error('Invitation not found or already accepted.');
   } catch (error) {
-    fail('/admin', error);
+    return await fail('/admin', error);
   }
 
   revalidatePath('/admin');
-  succeed('/admin', 'Invitation deleted.');
+  return await succeed('/admin', 'Invitation deleted.');
 }

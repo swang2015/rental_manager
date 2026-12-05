@@ -21,10 +21,10 @@ export async function ensureChargesAction(form: FormData): Promise<void> {
   try {
     created = await ensureChargesForPeriod(db, ownerUserId, period);
   } catch (error) {
-    fail('/rent', error, { month: period.key });
+    return await fail('/rent', error, { month: period.key });
   }
   revalidatePath('/rent');
-  succeed(`/rent?month=${period.key}`, `Charge generation finished: ${created} new charge(s).`);
+  return await succeed(`/rent?month=${period.key}`, `Charge generation finished: ${created} new charge(s).`);
 }
 
 export async function recordPaymentAction(form: FormData): Promise<void> {
@@ -40,11 +40,11 @@ export async function recordPaymentAction(form: FormData): Promise<void> {
       recordedByUserId: user.id,
     });
   } catch (error) {
-    fail(`/rent/${chargeId}`, error, { month });
+    return await fail(`/rent/${chargeId}`, error, { month });
   }
   revalidatePath('/rent');
   revalidatePath(`/rent/${chargeId}`);
-  succeed(`/rent/${chargeId}?month=${month}`, 'Payment recorded.');
+  return await succeed(`/rent/${chargeId}?month=${month}`, 'Payment recorded.');
 }
 
 export async function recordAdjustmentAction(form: FormData): Promise<void> {
@@ -58,9 +58,9 @@ export async function recordAdjustmentAction(form: FormData): Promise<void> {
       createdByUserId: user.id,
     });
   } catch (error) {
-    fail(`/rent/${chargeId}`, error, { month });
+    return await fail(`/rent/${chargeId}`, error, { month });
   }
   revalidatePath('/rent');
   revalidatePath(`/rent/${chargeId}`);
-  succeed(`/rent/${chargeId}?month=${month}`, 'Adjustment recorded.');
+  return await succeed(`/rent/${chargeId}?month=${month}`, 'Adjustment recorded.');
 }

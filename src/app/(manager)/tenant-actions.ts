@@ -23,11 +23,11 @@ export async function inviteTenantAction(form: FormData): Promise<void> {
     });
     invite = invitationPath(token);
   } catch (error) {
-    fail('/tenants', error);
+    return await fail('/tenants', error);
   }
 
   revalidatePath('/tenants');
-  succeed('/tenants', 'Tenant invitation ready. Share the link below.', { invite });
+  return await succeed('/tenants', 'Tenant invitation ready. Share the link below.', { invite });
 }
 
 export async function updateTenantAction(form: FormData): Promise<void> {
@@ -39,10 +39,10 @@ export async function updateTenantAction(form: FormData): Promise<void> {
       phone: formOptionalValue(form, 'phone'),
     });
   } catch (error) {
-    fail(`/tenants/${tenantId}`, error);
+    return await fail(`/tenants/${tenantId}`, error);
   }
   revalidatePath(`/tenants/${tenantId}`);
-  succeed(`/tenants/${tenantId}`, 'Tenant updated.');
+  return await succeed(`/tenants/${tenantId}`, 'Tenant updated.');
 }
 
 export async function archiveTenantAction(form: FormData): Promise<void> {
@@ -51,10 +51,10 @@ export async function archiveTenantAction(form: FormData): Promise<void> {
   try {
     await archiveTenant(db, tenantId);
   } catch (error) {
-    fail(`/tenants/${tenantId}`, error);
+    return await fail(`/tenants/${tenantId}`, error);
   }
   revalidatePath('/tenants');
-  succeed('/tenants', 'Tenant archived.');
+  return await succeed('/tenants', 'Tenant archived.');
 }
 
 export async function deleteTenantAction(form: FormData): Promise<void> {
@@ -63,8 +63,8 @@ export async function deleteTenantAction(form: FormData): Promise<void> {
   try {
     await deleteTenant(db, tenantId);
   } catch (error) {
-    fail(`/tenants/${tenantId}`, error);
+    return await fail(`/tenants/${tenantId}`, error);
   }
   revalidatePath('/tenants');
-  succeed('/tenants', 'Tenant deleted.');
+  return await succeed('/tenants', 'Tenant deleted.');
 }

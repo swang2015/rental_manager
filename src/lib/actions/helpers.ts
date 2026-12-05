@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { DomainError } from '@/lib/domain/errors';
 import { parseDateInput, parseMoneyToCents } from '@/lib/domain/dates';
@@ -34,18 +36,39 @@ export function withQuery(path: string, params: Record<string, string | undefine
   return `${url.pathname}${url.search}`;
 }
 
-export function fail(path: string, error: unknown, extra: Record<string, string | undefined> = {}): never {
+async function setFlash(type: 'ok' | 'error', message: string): Promise<void> {
+  const store = await cookies();
+  store.set('rm_flash', JSON.stringify({ id: randomUUID(), type, message }), {
+    httpOnly: false,
+    sameSite: 'lax',
+    secure: process.env.SESSION_COOKIE_SECURE === 'true',
+    path: '/',
+    maxAge: 180,
+  });
+}
+
+export async function fail(
+  path: string,
+  error: unknown,
+  extra: Record<string, string | undefined> = {},
+): Promise<never> {
   const message =
     error instanceof DomainError
       ? error.message
       : error instanceof Error
         ? error.message
         : 'Something went wrong.';
-  redirect(withQuery(path, { ...extra, error: message }));
+  await setFlash('error', message);
+  redirect(withQuery(path, extra));
 }
 
-export function succeed(path: string, message: string, extra: Record<string, string | undefined> = {}): never {
-  redirect(withQuery(path, { ...extra, ok: message }));
+export async function succeed(
+  path: string,
+  message: string,
+  extra: Record<string, string | undefined> = {},
+): Promise<never> {
+  await setFlash('ok', message);
+  redirect(withQuery(path, extra));
 }
 
 export function searchParam(

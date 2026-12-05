@@ -18,12 +18,12 @@ async function decide(form: FormData, approved: boolean): Promise<void> {
       actorUserId: user.id,
     });
   } catch (error) {
-    fail(`/applications/${applicationId}`, error);
+    return await fail(`/applications/${applicationId}`, error);
   }
 
   revalidatePath('/applications');
   revalidatePath(`/applications/${applicationId}`);
-  succeed(
+  return await succeed(
     `/applications/${applicationId}`,
     approved ? 'Application approved and a draft lease was created.' : 'Application declined.',
   );

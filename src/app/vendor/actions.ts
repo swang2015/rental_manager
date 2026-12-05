@@ -15,10 +15,10 @@ export async function updateAssignedWorkOrderAction(form: FormData): Promise<voi
       note: formOptionalValue(form, 'note'),
     });
   } catch (error) {
-    fail(`/vendor/work-orders/${workOrderId}`, error);
+    return await fail(`/vendor/work-orders/${workOrderId}`, error);
   }
 
   revalidatePath('/vendor');
   revalidatePath(`/vendor/work-orders/${workOrderId}`);
-  succeed(`/vendor/work-orders/${workOrderId}`, 'Work order updated.');
+  return await succeed(`/vendor/work-orders/${workOrderId}`, 'Work order updated.');
 }

@@ -264,6 +264,8 @@ docs/                   authorization, invitations, billing
   `@/lib/db` imports outside auth/db/cron modules fail lint. See
   [docs/authorization.md](docs/authorization.md).
 - Every mutation is a server action that re-checks the caller's role and ownership.
+- Action feedback is a flash notification, not `?ok=` / `?error=` query strings. It
+  appears as a toast, clears on the next page, and expires after 3 minutes.
 - One active lease per unit is enforced by a partial unique index, not only by
   application code.
 - Charges are generated idempotently per lease per month; payment and adjustment

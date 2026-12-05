@@ -14,10 +14,10 @@ export async function rescheduleAction(form: FormData): Promise<void> {
     if (!slotId) throw new Error('Choose a new time.');
     await rescheduleAppointment(token, slotId);
   } catch (error) {
-    fail(`/appointments/${token}`, error);
+    return await fail(`/appointments/${token}`, error);
   }
 
-  succeed(`/appointments/${token}`, 'Your showing has been rescheduled. Check your email.');
+  return await succeed(`/appointments/${token}`, 'Your showing has been rescheduled. Check your email.');
 }
 
 export async function cancelAction(form: FormData): Promise<void> {
@@ -25,8 +25,8 @@ export async function cancelAction(form: FormData): Promise<void> {
   try {
     await cancelAppointment(token);
   } catch (error) {
-    fail(`/appointments/${token}`, error);
+    return await fail(`/appointments/${token}`, error);
   }
 
-  succeed(`/appointments/${token}`, 'Your showing has been cancelled. Check your email.');
+  return await succeed(`/appointments/${token}`, 'Your showing has been cancelled. Check your email.');
 }

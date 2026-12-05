@@ -23,9 +23,9 @@ export async function createSlotsAction(form: FormData): Promise<void> {
       createdByUserId: user.id,
     });
   } catch (error) {
-    fail('/showings', error);
+    return await fail('/showings', error);
   }
 
   revalidatePath('/showings');
-  succeed('/showings', `${count} showing slot${count === 1 ? '' : 's'} added.`);
+  return await succeed('/showings', `${count} showing slot${count === 1 ? '' : 's'} added.`);
 }

@@ -159,7 +159,7 @@ test('the administrator can change an account to an owner', async ({ page }) => 
   await signOut(page);
 
   await signIn(page, 'role.owner@e2e.test');
-  await page.waitForURL(/\/properties\?error=/);
+  await page.waitForURL(/\/properties$/);
   await expect(page.getByText('Your owner workspace is locked')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Tenants' })).toHaveCount(0);
 });

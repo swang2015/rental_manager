@@ -45,8 +45,8 @@ export async function submitApplicationAction(form: FormData): Promise<void> {
       },
     });
   } catch (error) {
-    fail(`/apply/${propertyId}`, error);
+    return await fail(`/apply/${propertyId}`, error);
   }
 
-  succeed('/my-applications', 'Application submitted. The owner will review it.');
+  return await succeed('/my-applications', 'Application submitted. The owner will review it.');
 }

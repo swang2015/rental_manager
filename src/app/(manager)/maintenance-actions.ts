@@ -26,10 +26,10 @@ export async function createRequestOnBehalfAction(form: FormData): Promise<void>
     });
     requestId = request.id;
   } catch (error) {
-    fail('/maintenance', error);
+    return await fail('/maintenance', error);
   }
   revalidatePath('/maintenance');
-  succeed(`/maintenance/${requestId}`, 'Request created.');
+  return await succeed(`/maintenance/${requestId}`, 'Request created.');
 }
 
 export async function triageRequestAction(form: FormData): Promise<void> {
@@ -42,10 +42,10 @@ export async function triageRequestAction(form: FormData): Promise<void> {
       actorUserId: user.id,
     });
   } catch (error) {
-    fail(`/maintenance/${requestId}`, error);
+    return await fail(`/maintenance/${requestId}`, error);
   }
   revalidatePath(`/maintenance/${requestId}`);
-  succeed(`/maintenance/${requestId}`, 'Priority updated.');
+  return await succeed(`/maintenance/${requestId}`, 'Priority updated.');
 }
 
 export async function createWorkOrderAction(form: FormData): Promise<void> {
@@ -59,10 +59,10 @@ export async function createWorkOrderAction(form: FormData): Promise<void> {
       note: formOptionalValue(form, 'note'),
     });
   } catch (error) {
-    fail(`/maintenance/${requestId}`, error);
+    return await fail(`/maintenance/${requestId}`, error);
   }
   revalidatePath(`/maintenance/${requestId}`);
-  succeed(`/maintenance/${requestId}`, 'Work order assigned.');
+  return await succeed(`/maintenance/${requestId}`, 'Work order assigned.');
 }
 
 export async function reassignWorkOrderAction(form: FormData): Promise<void> {
@@ -74,10 +74,10 @@ export async function reassignWorkOrderAction(form: FormData): Promise<void> {
       actorUserId: user.id,
     });
   } catch (error) {
-    fail(`/maintenance/${requestId}`, error);
+    return await fail(`/maintenance/${requestId}`, error);
   }
   revalidatePath(`/maintenance/${requestId}`);
-  succeed(`/maintenance/${requestId}`, 'Work order reassigned.');
+  return await succeed(`/maintenance/${requestId}`, 'Work order reassigned.');
 }
 
 export async function updateWorkOrderStatusAction(form: FormData): Promise<void> {
@@ -92,10 +92,10 @@ export async function updateWorkOrderStatusAction(form: FormData): Promise<void>
       actorUserId: user.id,
     });
   } catch (error) {
-    fail(`/maintenance/${requestId}`, error);
+    return await fail(`/maintenance/${requestId}`, error);
   }
   revalidatePath(`/maintenance/${requestId}`);
-  succeed(`/maintenance/${requestId}`, 'Work order updated.');
+  return await succeed(`/maintenance/${requestId}`, 'Work order updated.');
 }
 
 export async function cancelRequestAction(form: FormData): Promise<void> {
@@ -107,8 +107,8 @@ export async function cancelRequestAction(form: FormData): Promise<void> {
       actorUserId: user.id,
     });
   } catch (error) {
-    fail(`/maintenance/${requestId}`, error);
+    return await fail(`/maintenance/${requestId}`, error);
   }
   revalidatePath(`/maintenance/${requestId}`);
-  succeed(`/maintenance/${requestId}`, 'Request cancelled.');
+  return await succeed(`/maintenance/${requestId}`, 'Request cancelled.');
 }

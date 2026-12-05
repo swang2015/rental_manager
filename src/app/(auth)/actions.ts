@@ -88,7 +88,7 @@ export async function signUpAction(form: FormData): Promise<void> {
       destination = `/check-email?${params.toString()}`;
     }
   } catch (error) {
-    fail('/sign-up', error);
+    return await fail('/sign-up', error);
   }
 
   redirect(destination);
@@ -101,7 +101,7 @@ export async function signInAction(form: FormData): Promise<void> {
 
   const limit = checkLoginAllowed(email);
   if (!limit.allowed) {
-    fail(
+    return await fail(
       '/sign-in',
       new Error(`Too many attempts. Try again in ${limit.retryAfterSeconds} seconds.`),
     );
@@ -113,11 +113,11 @@ export async function signInAction(form: FormData): Promise<void> {
 
   if (!user || !valid) {
     recordLoginFailure(email);
-    fail('/sign-in', new Error('The email or password is incorrect.'), { returnTo });
+    return await fail('/sign-in', new Error('The email or password is incorrect.'), { returnTo });
   }
 
   if (!user.emailVerifiedAt) {
-    fail(
+    return await fail(
       '/sign-in',
       new Error(
         'Verify your email address before signing in. Use the link we sent, or request a new one.',
@@ -142,7 +142,7 @@ export async function acceptInvitationAction(form: FormData): Promise<void> {
   try {
     result = await acceptInvitation({ token, name, password });
   } catch (error) {
-    fail(`/accept-invitation/${token}`, error);
+    return await fail(`/accept-invitation/${token}`, error);
   }
 
   await createSession(result.userId);

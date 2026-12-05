@@ -33,10 +33,10 @@ export async function createLeaseAction(form: FormData): Promise<void> {
     });
     leaseId = lease.id;
   } catch (error) {
-    fail('/leases', error);
+    return await fail('/leases', error);
   }
   revalidatePath('/leases');
-  succeed(`/leases/${leaseId}`, 'Draft lease created.');
+  return await succeed(`/leases/${leaseId}`, 'Draft lease created.');
 }
 
 export async function updateLeaseAction(form: FormData): Promise<void> {
@@ -57,10 +57,10 @@ export async function updateLeaseAction(form: FormData): Promise<void> {
       ...(dueDay ? { dueDay: formNumber(form, 'dueDay') } : {}),
     });
   } catch (error) {
-    fail(`/leases/${leaseId}`, error);
+    return await fail(`/leases/${leaseId}`, error);
   }
   revalidatePath(`/leases/${leaseId}`);
-  succeed(`/leases/${leaseId}`, 'Lease updated.');
+  return await succeed(`/leases/${leaseId}`, 'Lease updated.');
 }
 
 export async function activateLeaseAction(form: FormData): Promise<void> {
@@ -69,11 +69,11 @@ export async function activateLeaseAction(form: FormData): Promise<void> {
   try {
     await activateLease(db, ownerUserId, leaseId);
   } catch (error) {
-    fail(`/leases/${leaseId}`, error);
+    return await fail(`/leases/${leaseId}`, error);
   }
   revalidatePath(`/leases/${leaseId}`);
   revalidatePath('/properties');
-  succeed(`/leases/${leaseId}`, 'Lease activated and unit occupied.');
+  return await succeed(`/leases/${leaseId}`, 'Lease activated and unit occupied.');
 }
 
 export async function renewLeaseAction(form: FormData): Promise<void> {
@@ -92,10 +92,10 @@ export async function renewLeaseAction(form: FormData): Promise<void> {
     });
     successorId = successor.id;
   } catch (error) {
-    fail(`/leases/${leaseId}`, error);
+    return await fail(`/leases/${leaseId}`, error);
   }
   revalidatePath(`/leases/${leaseId}`);
-  succeed(
+  return await succeed(
     `/leases/${successorId}`,
     'Renewal draft created. Activate it to close the current lease.',
   );
@@ -110,9 +110,9 @@ export async function terminateLeaseAction(form: FormData): Promise<void> {
       reason: formValue(form, 'reason'),
     });
   } catch (error) {
-    fail(`/leases/${leaseId}`, error);
+    return await fail(`/leases/${leaseId}`, error);
   }
   revalidatePath(`/leases/${leaseId}`);
   revalidatePath('/properties');
-  succeed(`/leases/${leaseId}`, 'Lease terminated and unit released.');
+  return await succeed(`/leases/${leaseId}`, 'Lease terminated and unit released.');
 }

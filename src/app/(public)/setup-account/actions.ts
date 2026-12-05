@@ -15,7 +15,7 @@ export async function setupAccountAction(form: FormData): Promise<void> {
     const userId = await completeAccountSetup(token, password);
     await createSession(userId);
   } catch (error) {
-    fail(`/setup-account/${token}`, error);
+    return await fail(`/setup-account/${token}`, error);
   }
 
   redirect('/appointments');

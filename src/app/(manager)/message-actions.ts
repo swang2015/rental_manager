@@ -24,11 +24,11 @@ export async function createConversationAction(form: FormData): Promise<void> {
     });
     conversationId = conversation.id;
   } catch (error) {
-    fail('/messages', error);
+    return await fail('/messages', error);
   }
 
   revalidatePath('/messages');
-  succeed(`/messages/${conversationId}`, 'Message sent to everyone in the conversation.');
+  return await succeed(`/messages/${conversationId}`, 'Message sent to everyone in the conversation.');
 }
 
 export async function replyMessageAction(form: FormData): Promise<void> {
@@ -38,9 +38,9 @@ export async function replyMessageAction(form: FormData): Promise<void> {
   try {
     await sendMessage({ user: context.user, conversationId, body: formValue(form, 'body') });
   } catch (error) {
-    fail(`/messages/${conversationId}`, error);
+    return await fail(`/messages/${conversationId}`, error);
   }
 
   revalidatePath(`/messages/${conversationId}`);
-  succeed(`/messages/${conversationId}`, 'Reply sent to all participants.');
+  return await succeed(`/messages/${conversationId}`, 'Reply sent to all participants.');
 }

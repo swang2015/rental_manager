@@ -21,7 +21,7 @@ export async function bookSlotAction(form: FormData): Promise<void> {
     });
     manageToken = result.manageToken;
   } catch (error) {
-    fail(`/book/${slotId}`, error);
+    return await fail(`/book/${slotId}`, error);
   }
 
   redirect(`/appointments/${manageToken}`);
