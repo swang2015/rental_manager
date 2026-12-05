@@ -12,7 +12,7 @@ import { archiveVendor, updateVendor } from '@/lib/domain/vendors';
 import { fail, formValue, succeed } from '@/lib/actions/helpers';
 
 const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
-const ROLES: UserRoleType[] = ['OWNER', 'TENANT', 'VENDOR'];
+const ROLES: UserRoleType[] = ['OWNER', 'TENANT', 'VENDOR', 'ADMIN', 'REALTOR'];
 
 export async function updateUserRolesAction(form: FormData): Promise<void> {
   await requireAdmin();

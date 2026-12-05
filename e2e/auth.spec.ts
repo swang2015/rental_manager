@@ -198,7 +198,7 @@ test('the administrator invites a user by email and can delete the pending invit
   await page.waitForURL('**/admin');
 
   await page.getByLabel('User email').fill('invited.user@e2e.test');
-  await page.getByLabel('Role').selectOption('OWNER');
+  await page.getByLabel('Role').selectOption('ADMIN');
   await page.getByRole('button', { name: 'Send invitation' }).click();
   await expect(page.getByText('Invitation email sent to invited.user@e2e.test.')).toBeVisible();
 

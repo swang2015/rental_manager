@@ -70,7 +70,9 @@ export function invitationIsUsable(
 }
 
 function homePathForRole(role: UserRoleType): string {
+  if (role === 'ADMIN') return '/admin';
   if (role === 'OWNER') return '/dashboard';
+  if (role === 'REALTOR') return '/realtor';
   if (role === 'VENDOR') return '/vendor';
   return '/portal';
 }
