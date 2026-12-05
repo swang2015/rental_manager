@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { requireManager } from '@/lib/auth/session';
+import { requireVerifiedOwner } from '@/lib/auth/session';
 import { listProperties } from '@/lib/domain/properties';
 import { listRequests } from '@/lib/domain/maintenance';
 import { createHomeRequestAction } from './actions';
@@ -39,7 +39,7 @@ export default async function HomePage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const context = await requireManager();
+  const context = await requireVerifiedOwner();
   const params = await searchParams;
 
   const [properties, requests] = await Promise.all([

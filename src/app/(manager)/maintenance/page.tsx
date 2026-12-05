@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { requireManager } from '@/lib/auth/session';
+import { requireVerifiedOwner } from '@/lib/auth/session';
 import { listAssignableVendors, listCategories, listRequests } from '@/lib/domain/maintenance';
 import { listProperties, listUnits } from '@/lib/domain/properties';
 import { listTenants } from '@/lib/domain/tenants';
@@ -41,7 +41,7 @@ export default async function MaintenancePage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const context = await requireManager();
+  const context = await requireVerifiedOwner();
   const params = await searchParams;
   const propertyId = searchParam(params, 'propertyId') ?? '';
   const status = searchParam(params, 'status') ?? '';

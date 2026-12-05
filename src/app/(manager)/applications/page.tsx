@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { requireManager } from '@/lib/auth/session';
+import { requireVerifiedOwner } from '@/lib/auth/session';
 import { listApplicationsForOwner } from '@/lib/domain/applications';
 import { formatMoney } from '@/lib/domain/dates';
 import { searchParam } from '@/lib/actions/helpers';
@@ -29,7 +29,7 @@ export default async function ApplicationsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const context = await requireManager();
+  const context = await requireVerifiedOwner();
   const params = await searchParams;
   const status = searchParam(params, 'status') ?? '';
   const applications = await listApplicationsForOwner(

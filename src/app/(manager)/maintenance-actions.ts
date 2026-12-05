@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { requireManager } from '@/lib/auth/session';
+import { requireVerifiedOwner } from '@/lib/auth/session';
 import {
   cancelRequest,
   createRequest,
@@ -13,7 +13,7 @@ import {
 import { fail, formDate, formOptionalValue, formValue, succeed } from '@/lib/actions/helpers';
 
 export async function createRequestOnBehalfAction(form: FormData): Promise<void> {
-  const { db, ownerUserId, user } = await requireManager();
+  const { db, ownerUserId, user } = await requireVerifiedOwner();
   let requestId: string;
   try {
     const request = await createRequest(db, ownerUserId, {
@@ -33,7 +33,7 @@ export async function createRequestOnBehalfAction(form: FormData): Promise<void>
 }
 
 export async function triageRequestAction(form: FormData): Promise<void> {
-  const { db, ownerUserId, user } = await requireManager();
+  const { db, ownerUserId, user } = await requireVerifiedOwner();
   const requestId = formValue(form, 'requestId');
   try {
     await triageRequest(db, ownerUserId, requestId, {
@@ -49,7 +49,7 @@ export async function triageRequestAction(form: FormData): Promise<void> {
 }
 
 export async function createWorkOrderAction(form: FormData): Promise<void> {
-  const { db, ownerUserId, user } = await requireManager();
+  const { db, ownerUserId, user } = await requireVerifiedOwner();
   const requestId = formValue(form, 'requestId');
   try {
     await createWorkOrder(db, ownerUserId, requestId, {
@@ -66,7 +66,7 @@ export async function createWorkOrderAction(form: FormData): Promise<void> {
 }
 
 export async function reassignWorkOrderAction(form: FormData): Promise<void> {
-  const { db, ownerUserId, user } = await requireManager();
+  const { db, ownerUserId, user } = await requireVerifiedOwner();
   const requestId = formValue(form, 'requestId');
   try {
     await reassignWorkOrder(db, ownerUserId, formValue(form, 'workOrderId'), {
@@ -81,7 +81,7 @@ export async function reassignWorkOrderAction(form: FormData): Promise<void> {
 }
 
 export async function updateWorkOrderStatusAction(form: FormData): Promise<void> {
-  const { db, ownerUserId, user } = await requireManager();
+  const { db, ownerUserId, user } = await requireVerifiedOwner();
   const requestId = formValue(form, 'requestId');
   const workOrderId = formValue(form, 'workOrderId');
 
@@ -99,7 +99,7 @@ export async function updateWorkOrderStatusAction(form: FormData): Promise<void>
 }
 
 export async function cancelRequestAction(form: FormData): Promise<void> {
-  const { db, ownerUserId, user } = await requireManager();
+  const { db, ownerUserId, user } = await requireVerifiedOwner();
   const requestId = formValue(form, 'requestId');
   try {
     await cancelRequest(db, ownerUserId, requestId, {

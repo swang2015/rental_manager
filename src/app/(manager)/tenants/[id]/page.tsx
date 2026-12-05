@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { requireManager } from '@/lib/auth/session';
+import { requireVerifiedOwner } from '@/lib/auth/session';
 import { getTenant } from '@/lib/domain/tenants';
 import { formatDate } from '@/lib/domain/dates';
 import { archiveTenantAction, deleteTenantAction, updateTenantAction } from '../../tenant-actions';
@@ -28,7 +28,7 @@ export default async function TenantDetailPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const context = await requireManager();
+  const context = await requireVerifiedOwner();
   const { id } = await params;
   const query = await searchParams;
   const tenant = await getTenant(context.db, id);

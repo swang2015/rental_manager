@@ -1,12 +1,12 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { requireManager } from '@/lib/auth/session';
+import { requireVerifiedOwner } from '@/lib/auth/session';
 import { decideApplication } from '@/lib/domain/applications';
 import { fail, formValue, succeed } from '@/lib/actions/helpers';
 
 async function decide(form: FormData, approved: boolean): Promise<void> {
-  const { ownerUserId, user } = await requireManager();
+  const { ownerUserId, user } = await requireVerifiedOwner();
   const applicationId = formValue(form, 'applicationId');
 
   try {

@@ -1,4 +1,4 @@
-import { requireManager } from '@/lib/auth/session';
+import { requireVerifiedOwner } from '@/lib/auth/session';
 import { listVendorTrades, listVendorsForOwner } from '@/lib/domain/vendors';
 import { searchParam } from '@/lib/actions/helpers';
 import {
@@ -18,7 +18,7 @@ export default async function VendorsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const context = await requireManager();
+  const context = await requireVerifiedOwner();
   const params = await searchParams;
   const search = searchParam(params, 'q') ?? '';
   const trade = searchParam(params, 'trade') ?? '';

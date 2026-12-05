@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { requireManager } from '@/lib/auth/session';
+import { requireVerifiedOwner } from '@/lib/auth/session';
 import {
   activateLease,
   createDraftLease,
@@ -19,7 +19,7 @@ import {
 } from '@/lib/actions/helpers';
 
 export async function createLeaseAction(form: FormData): Promise<void> {
-  const { db, ownerUserId } = await requireManager();
+  const { db, ownerUserId } = await requireVerifiedOwner();
   let leaseId: string;
   try {
     const lease = await createDraftLease(db, ownerUserId, {
@@ -40,7 +40,7 @@ export async function createLeaseAction(form: FormData): Promise<void> {
 }
 
 export async function updateLeaseAction(form: FormData): Promise<void> {
-  const { db } = await requireManager();
+  const { db } = await requireVerifiedOwner();
   const leaseId = formValue(form, 'leaseId');
   try {
     const rentAmount = formValue(form, 'rentAmount');
@@ -64,7 +64,7 @@ export async function updateLeaseAction(form: FormData): Promise<void> {
 }
 
 export async function activateLeaseAction(form: FormData): Promise<void> {
-  const { db, ownerUserId } = await requireManager();
+  const { db, ownerUserId } = await requireVerifiedOwner();
   const leaseId = formValue(form, 'leaseId');
   try {
     await activateLease(db, ownerUserId, leaseId);
@@ -77,7 +77,7 @@ export async function activateLeaseAction(form: FormData): Promise<void> {
 }
 
 export async function renewLeaseAction(form: FormData): Promise<void> {
-  const { db, ownerUserId } = await requireManager();
+  const { db, ownerUserId } = await requireVerifiedOwner();
   const leaseId = formValue(form, 'leaseId');
   let successorId: string;
   try {
@@ -102,7 +102,7 @@ export async function renewLeaseAction(form: FormData): Promise<void> {
 }
 
 export async function terminateLeaseAction(form: FormData): Promise<void> {
-  const { db, ownerUserId } = await requireManager();
+  const { db, ownerUserId } = await requireVerifiedOwner();
   const leaseId = formValue(form, 'leaseId');
   try {
     await terminateLease(db, ownerUserId, leaseId, {

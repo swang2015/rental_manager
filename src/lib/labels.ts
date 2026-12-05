@@ -11,6 +11,12 @@ export const PROPERTY_TYPE_LABEL: Record<string, string> = {
   RESIDENCE: 'Self-occupied',
 };
 
+export const VERIFICATION_LABEL: Record<string, string> = {
+  PENDING: 'Pending review',
+  VERIFIED: 'Verified',
+  REJECTED: 'Rejected',
+};
+
 export const UNIT_STATUS_LABEL: Record<string, string> = {
   AVAILABLE: 'Available',
   OCCUPIED: 'Occupied',

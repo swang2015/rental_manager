@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { requireManager } from '@/lib/auth/session';
+import { requireVerifiedOwner } from '@/lib/auth/session';
 import { listConversationsForUser } from '@/lib/domain/messages';
 import { listTenants } from '@/lib/domain/tenants';
 import { listVendorsForOwner } from '@/lib/domain/vendors';
@@ -23,7 +23,7 @@ export default async function MessagesPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const context = await requireManager();
+  const context = await requireVerifiedOwner();
   const params = await searchParams;
   const [conversations, tenants, vendors] = await Promise.all([
     listConversationsForUser(context.user),

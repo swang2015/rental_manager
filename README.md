@@ -135,8 +135,8 @@ S3_FORCE_PATH_STYLE=true
 | `admin2@rental.test` | Admin (same console access as the superadmin) |
 
 The seed creates overdue, partially paid, and paid charges, an in-progress rental
-maintenance request, and a self-occupied property (`My Home`) with a home repair,
-so both maintenance surfaces have something to show.
+maintenance request, a self-occupied property (`My Home`) with a home repair, and a
+`Pending Duplex` property so the admin verification queue has an example.
 
 ### Accounts and roles
 
@@ -165,6 +165,23 @@ so both maintenance surfaces have something to show.
 The current release resets the old organization-based schema (see the init
 migration). Existing organization data is intentionally discarded; after
 deploying, the first sign-up creates the new administrator.
+
+### Property verification
+
+Properties are the unit of trust on RentEase:
+
+1. Every property an owner adds starts as `PENDING`. Owners can still add units and
+   edit the property, but they cannot publish it, lease it, schedule viewings, or
+   accept applications until it is verified.
+2. An admin or superadmin approves or rejects it in **/admin → Property
+   verification**. Rejections carry a reason the owner can see.
+3. Until an owner has at least one `VERIFIED` property, the owner workspace is
+   locked: only **Properties** is available, and every other management page
+   redirects back with an explanation. Admin/superadmin bypass this lock.
+4. Rejected properties can be edited and **resubmitted** from the property page.
+
+Public listings, leases, viewing slots, and rental applications all require
+`verification = VERIFIED`.
 
 ## Scripts
 

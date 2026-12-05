@@ -20,6 +20,12 @@ const NAV = [
 export default async function ManagerLayout({ children }: { children: React.ReactNode }) {
   const context = await requireManager();
   const user = context.user;
+  const verifiedProperties = await context.db.property.count({
+    where: { verification: 'VERIFIED', archivedAt: null },
+  });
+  const locked =
+    !context.isSuperAdmin && !hasRole(user, 'ADMIN') && verifiedProperties === 0;
+  const nav = locked ? NAV.filter((item) => item.href === '/properties') : NAV;
 
   return (
     <div className="min-h-screen">
@@ -36,7 +42,7 @@ export default async function ManagerLayout({ children }: { children: React.Reac
           </form>
         </div>
         <nav className="mx-auto flex max-w-6xl flex-wrap gap-1 px-4 pb-2">
-          {NAV.map((item) => (
+          {nav.map((item) => (
             <Link
               key={item.href}
               href={item.href}
@@ -71,6 +77,14 @@ export default async function ManagerLayout({ children }: { children: React.Reac
           ) : null}
         </nav>
       </header>
+      {locked ? (
+        <div className="border-b border-amber-200 bg-amber-50">
+          <div className="mx-auto max-w-6xl px-4 py-2 text-sm text-amber-900">
+            Your owner workspace is locked until RentEase verifies your first property. Add a
+            property under <strong>Properties</strong> and wait for approval.
+          </div>
+        </div>
+      ) : null}
       <main className="mx-auto max-w-6xl px-4 py-6">{children}</main>
     </div>
   );

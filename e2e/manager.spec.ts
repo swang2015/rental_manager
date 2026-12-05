@@ -40,6 +40,15 @@ test('owner adds a property and a unit', async ({ page }) => {
   await expect(page.getByText('Available').first()).toBeVisible();
 });
 
+test('admin verifies the new property', async ({ page }) => {
+  await signIn(page, 'admin@rental.test');
+  await page.waitForURL('**/admin');
+  const row = page.getByRole('row', { name: new RegExp(PROPERTY) });
+  await row.getByRole('button', { name: 'Verify' }).click();
+  await expect(page.getByText('Property verified.')).toBeVisible();
+  await signOut(page);
+});
+
 test('owner invites a tenant who accepts the link', async ({ page }) => {
   await signIn(page, 'owner@rental.test');
   await page.waitForURL('**/dashboard');

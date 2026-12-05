@@ -1,14 +1,14 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { requireManager } from '@/lib/auth/session';
+import { requireVerifiedOwner } from '@/lib/auth/session';
 import { createConversation, sendMessage } from '@/lib/domain/messages';
 import { fail, formValue, succeed } from '@/lib/actions/helpers';
 
 type Role = 'OWNER' | 'TENANT' | 'VENDOR' | 'ADMIN' | 'REALTOR';
 
 export async function createConversationAction(form: FormData): Promise<void> {
-  const context = await requireManager();
+  const context = await requireVerifiedOwner();
   const [email, name, role] = formValue(form, 'participant').split('|');
 
   let conversationId = '';
@@ -32,7 +32,7 @@ export async function createConversationAction(form: FormData): Promise<void> {
 }
 
 export async function replyMessageAction(form: FormData): Promise<void> {
-  const context = await requireManager();
+  const context = await requireVerifiedOwner();
   const conversationId = formValue(form, 'conversationId');
 
   try {

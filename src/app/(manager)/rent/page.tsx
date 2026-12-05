@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { requireManager } from '@/lib/auth/session';
+import { requireVerifiedOwner } from '@/lib/auth/session';
 import { listCharges } from '@/lib/domain/billing';
 import { parseMonthKey } from '@/lib/domain/dates';
 import { formatDate, formatMoney, monthKey } from '@/lib/domain/dates';
@@ -27,7 +27,7 @@ export default async function RentPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const context = await requireManager();
+  const context = await requireVerifiedOwner();
   const params = await searchParams;
   const now = new Date();
   const monthParam =

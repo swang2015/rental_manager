@@ -1,12 +1,12 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { requireManager } from '@/lib/auth/session';
+import { requireVerifiedOwner } from '@/lib/auth/session';
 import { createRequest } from '@/lib/domain/maintenance';
 import { fail, formValue, succeed } from '@/lib/actions/helpers';
 
 export async function createHomeRequestAction(form: FormData): Promise<void> {
-  const { db, ownerUserId, user } = await requireManager();
+  const { db, ownerUserId, user } = await requireVerifiedOwner();
 
   let requestId: string;
   try {

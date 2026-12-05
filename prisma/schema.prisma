@@ -56,6 +56,12 @@ enum MessageDirection {
   INBOUND
 }
 
+enum PropertyVerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
 enum DocumentKind {
   PAYSTUB
   ID
@@ -254,6 +260,10 @@ model Property {
   description   String?
   published     Boolean      @default(false)
   realtorUserId String?
+  verification  PropertyVerificationStatus @default(PENDING)
+  verifiedAt    DateTime?
+  verifiedByUserId String?
+  rejectionReason String?
   archivedAt    DateTime?
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
@@ -270,6 +280,7 @@ model Property {
   @@index([ownerUserId, type])
   @@index([ownerUserId, name])
   @@index([ownerUserId, published])
+  @@index([ownerUserId, verification])
   @@index([realtorUserId])
 }
 

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { requireManager } from '@/lib/auth/session';
+import { requireVerifiedOwner } from '@/lib/auth/session';
 import { getCharge } from '@/lib/domain/billing';
 import { formatDate, formatMoney } from '@/lib/domain/dates';
 import { recordAdjustmentAction, recordPaymentAction } from '../../billing-actions';
@@ -29,7 +29,7 @@ export default async function ChargeDetailPage({
   params: Promise<{ chargeId: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const context = await requireManager();
+  const context = await requireVerifiedOwner();
   const { chargeId } = await params;
   const query = await searchParams;
   const month = searchParam(query, 'month') ?? new Date().toISOString().slice(0, 7);

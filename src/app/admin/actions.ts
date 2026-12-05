@@ -176,3 +176,50 @@ export async function deleteUserAction(form: FormData): Promise<void> {
   revalidatePath('/admin');
   succeed('/admin', 'Account deleted.');
 }
+
+export async function verifyPropertyAction(form: FormData): Promise<void> {
+  const admin = await requireAdmin();
+  const propertyId = formValue(form, 'propertyId');
+
+  try {
+    const result = await prisma.property.updateMany({
+      where: { id: propertyId, archivedAt: null },
+      data: {
+        verification: 'VERIFIED',
+        verifiedAt: new Date(),
+        verifiedByUserId: admin.id,
+        rejectionReason: null,
+      },
+    });
+    if (result.count === 0) throw new Error('Property not found.');
+  } catch (error) {
+    fail('/admin', error);
+  }
+
+  revalidatePath('/admin');
+  succeed('/admin', 'Property verified.');
+}
+
+export async function rejectPropertyAction(form: FormData): Promise<void> {
+  await requireAdmin();
+  const propertyId = formValue(form, 'propertyId');
+  const reason = formValue(form, 'reason');
+
+  try {
+    if (reason.length === 0) throw new Error('Add a rejection reason.');
+    const result = await prisma.property.updateMany({
+      where: { id: propertyId, archivedAt: null },
+      data: {
+        verification: 'REJECTED',
+        rejectionReason: reason,
+        published: false,
+      },
+    });
+    if (result.count === 0) throw new Error('Property not found.');
+  } catch (error) {
+    fail('/admin', error);
+  }
+
+  revalidatePath('/admin');
+  succeed('/admin', 'Property rejected. The owner can edit and resubmit.');
+}

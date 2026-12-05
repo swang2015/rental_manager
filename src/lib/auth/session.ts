@@ -150,6 +150,25 @@ export async function requireManager() {
   return ownerContext(user, user);
 }
 
+/** Owners can manage only after one property is verified by an admin. */
+export async function requireVerifiedOwner() {
+  const context = await requireManager();
+  if (context.isSuperAdmin || hasRole(context.user, 'ADMIN')) return context;
+
+  const verified = await context.db.property.count({
+    where: { verification: 'VERIFIED', archivedAt: null },
+  });
+  if (verified === 0) {
+    redirect(
+      `/properties?error=${encodeURIComponent(
+        'Add a property and wait for RentEase to verify it. Management features unlock after the first verified property.',
+      )}`,
+    );
+  }
+
+  return context;
+}
+
 export async function requireTenant() {
   const user = await getSessionUser();
   if (!user) redirect('/sign-in');

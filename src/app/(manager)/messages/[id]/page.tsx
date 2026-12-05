@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { requireManager } from '@/lib/auth/session';
+import { requireVerifiedOwner } from '@/lib/auth/session';
 import { getConversationForUser } from '@/lib/domain/messages';
 import { replyMessageAction } from '../../message-actions';
 import { searchParam } from '@/lib/actions/helpers';
@@ -22,7 +22,7 @@ export default async function ConversationPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const context = await requireManager();
+  const context = await requireVerifiedOwner();
   const { id } = await params;
   const query = await searchParams;
   const conversation = await getConversationForUser(context.user, id);

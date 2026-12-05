@@ -18,7 +18,12 @@ import {
   secondaryButtonClass,
 } from '@/components/ui';
 import { SubmitButton } from '@/components/submit-button';
-import { PROPERTY_TYPE_LABEL, UNIT_STATUS_LABEL, unitStatusTone } from '@/lib/labels';
+import {
+  PROPERTY_TYPE_LABEL,
+  UNIT_STATUS_LABEL,
+  VERIFICATION_LABEL,
+  unitStatusTone,
+} from '@/lib/labels';
 
 export default async function PropertiesPage({
   searchParams,
@@ -60,9 +65,9 @@ export default async function PropertiesPage({
 
       <Card title={archived ? 'Archived properties' : 'Active properties'} className="mb-6">
         {' '}
-        <Table head={['Property', 'Type', 'Address', 'Units', 'Occupied', '']}>
+        <Table head={['Property', 'Type', 'Status', 'Address', 'Units', 'Occupied', '']}>
           {properties.length === 0 ? (
-            <EmptyRow colSpan={6}>No properties match this view yet.</EmptyRow>
+            <EmptyRow colSpan={7}>No properties match this view yet.</EmptyRow>
           ) : (
             properties.map((property) => (
               <tr key={property.id}>
@@ -72,6 +77,19 @@ export default async function PropertiesPage({
                 <td className="px-2 py-2">
                   <Badge tone={property.type === 'RESIDENCE' ? 'green' : 'blue'}>
                     {PROPERTY_TYPE_LABEL[property.type] ?? property.type}
+                  </Badge>
+                </td>
+                <td className="px-2 py-2">
+                  <Badge
+                    tone={
+                      property.verification === 'VERIFIED'
+                        ? 'green'
+                        : property.verification === 'REJECTED'
+                          ? 'red'
+                          : 'amber'
+                    }
+                  >
+                    {VERIFICATION_LABEL[property.verification] ?? property.verification}
                   </Badge>
                 </td>
                 <td className="px-2 py-2 text-slate-600">

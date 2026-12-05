@@ -1,4 +1,4 @@
-import { requireManager } from '@/lib/auth/session';
+import { requireVerifiedOwner } from '@/lib/auth/session';
 import { listProperties } from '@/lib/domain/properties';
 import {
   formatSlotLabel,
@@ -26,7 +26,7 @@ export default async function ViewingsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const context = await requireManager();
+  const context = await requireVerifiedOwner();
   const params = await searchParams;
   const properties = await listProperties(context.db, { type: 'RENTAL' });
   const ids = properties.map((property) => property.id);

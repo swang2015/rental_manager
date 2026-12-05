@@ -9,6 +9,7 @@ import {
   archiveUnitAction,
   createUnitAction,
   removeUnitAction,
+  resubmitPropertyAction,
   setUnitStatusAction,
   updatePropertyAction,
   updateUnitAction,
@@ -28,7 +29,13 @@ import {
   secondaryButtonClass,
 } from '@/components/ui';
 import { SubmitButton } from '@/components/submit-button';
-import { PROPERTY_TYPE_LABEL, UNIT_STATUS_LABEL, centsToInput, unitStatusTone } from '@/lib/labels';
+import {
+  PROPERTY_TYPE_LABEL,
+  UNIT_STATUS_LABEL,
+  VERIFICATION_LABEL,
+  centsToInput,
+  unitStatusTone,
+} from '@/lib/labels';
 
 export default async function PropertyDetailPage({
   params,
@@ -56,6 +63,17 @@ export default async function PropertyDetailPage({
             <Badge tone={property.type === 'RESIDENCE' ? 'green' : 'blue'}>
               {PROPERTY_TYPE_LABEL[property.type] ?? property.type}
             </Badge>
+            <Badge
+              tone={
+                property.verification === 'VERIFIED'
+                  ? 'green'
+                  : property.verification === 'REJECTED'
+                    ? 'red'
+                    : 'amber'
+              }
+            >
+              {VERIFICATION_LABEL[property.verification] ?? property.verification}
+            </Badge>
             {property.published ? (
               <Link href={`/listings/${property.id}`} className={secondaryButtonClass}>
                 View public listing
@@ -68,6 +86,30 @@ export default async function PropertyDetailPage({
         }
       />
       <Alert error={searchParam(query, 'error')} ok={searchParam(query, 'ok')} />
+
+      {property.verification !== 'VERIFIED' ? (
+        <Card
+          title={
+            property.verification === 'REJECTED' ? 'Verification rejected' : 'Pending verification'
+          }
+          className="mb-6"
+        >
+          <p className="text-sm text-slate-600">
+            {property.verification === 'REJECTED'
+              ? (property.rejectionReason ??
+                'RentEase could not verify this property. Update the details and resubmit.')
+              : 'RentEase reviews new properties manually. You can add units now; tenants, leases, rent, viewings, and applications unlock after the first property is verified.'}
+          </p>
+          {property.verification === 'REJECTED' ? (
+            <form action={resubmitPropertyAction} className="mt-3">
+              <input type="hidden" name="propertyId" value={property.id} />
+              <SubmitButton className={secondaryButtonClass}>
+                Resubmit for verification
+              </SubmitButton>
+            </form>
+          ) : null}
+        </Card>
+      ) : null}
 
       {canManage ? (
         <Card title="Property details" className="mb-6">
@@ -147,8 +189,10 @@ export default async function PropertyDetailPage({
                 name="published"
                 value="true"
                 defaultChecked={property.published}
+                disabled={property.verification !== 'VERIFIED'}
               />
               Published on the public listings page
+              {property.verification !== 'VERIFIED' ? ' (requires verification)' : ''}
             </label>
             <div className="flex flex-wrap gap-3 sm:col-span-2">
               <SubmitButton className={buttonClass} pendingLabel="Saving…">

@@ -6,7 +6,9 @@ import {
   inviteOwnerAction,
   deleteUserAction,
   inviteVendorAction,
+  rejectPropertyAction,
   updateUserRolesAction,
+  verifyPropertyAction,
   updateVendorAction,
 } from './actions';
 import { listPendingVendorInvitations, listVendors } from '@/lib/domain/vendors';
@@ -35,26 +37,32 @@ export default async function AdminPage({
   const params = await searchParams;
   const invite = searchParam(params, 'invite');
 
-  const [accounts, owners, ownerInvitations, vendors, vendorInvitations] = await Promise.all([
-    prisma.user.findMany({
-      include: { roles: true },
-      orderBy: { createdAt: 'desc' },
-    }),
-    prisma.user.findMany({
-      where: { roles: { some: { role: 'OWNER' } }, status: 'ACTIVE' },
-      include: {
-        _count: { select: { properties: true, tenantDirectory: true } },
-      },
-      orderBy: { createdAt: 'asc' },
-    }),
-    prisma.invitation.findMany({
-      where: { role: 'OWNER', acceptedAt: null, expiresAt: { gt: new Date() } },
-      orderBy: { createdAt: 'desc' },
-      include: { invitedBy: true },
-    }),
-    listVendors(),
-    listPendingVendorInvitations(),
-  ]);
+  const [accounts, owners, ownerInvitations, vendors, vendorInvitations, pendingProperties] =
+    await Promise.all([
+      prisma.user.findMany({
+        include: { roles: true },
+        orderBy: { createdAt: 'desc' },
+      }),
+      prisma.user.findMany({
+        where: { roles: { some: { role: 'OWNER' } }, status: 'ACTIVE' },
+        include: {
+          _count: { select: { properties: true, tenantDirectory: true } },
+        },
+        orderBy: { createdAt: 'asc' },
+      }),
+      prisma.invitation.findMany({
+        where: { role: 'OWNER', acceptedAt: null, expiresAt: { gt: new Date() } },
+        orderBy: { createdAt: 'desc' },
+        include: { invitedBy: true },
+      }),
+      listVendors(),
+      listPendingVendorInvitations(),
+      prisma.property.findMany({
+        where: { verification: 'PENDING', archivedAt: null },
+        include: { owner: { select: { name: true, email: true } } },
+        orderBy: { createdAt: 'asc' },
+      }),
+    ]);
 
   return (
     <>
@@ -68,6 +76,55 @@ export default async function AdminPage({
           Share this invitation link: <code>{invite}</code>
         </p>
       ) : null}
+
+      <Card title={`Property verification (${pendingProperties.length})`} className="mb-6">
+        <Table head={['Property', 'Owner', 'Type', 'Submitted', 'Actions']}>
+          {pendingProperties.length === 0 ? (
+            <EmptyRow colSpan={5}>No properties are waiting for verification.</EmptyRow>
+          ) : (
+            pendingProperties.map((property) => (
+              <tr key={property.id}>
+                <td className="px-2 py-2">
+                  <p className="font-medium">{property.name}</p>
+                  <p className="text-xs text-slate-500">
+                    {property.addressLine1}, {property.city}
+                  </p>
+                </td>
+                <td className="px-2 py-2 text-slate-600">
+                  {property.owner.name}
+                  <span className="block text-xs">{property.owner.email}</span>
+                </td>
+                <td className="px-2 py-2 text-slate-600">
+                  {property.type === 'RESIDENCE' ? 'Self-occupied' : 'Rental'}
+                </td>
+                <td className="px-2 py-2 text-slate-600">
+                  {property.createdAt.toISOString().slice(0, 10)}
+                </td>
+                <td className="px-2 py-2">
+                  <div className="flex flex-wrap items-end gap-2">
+                    <form action={verifyPropertyAction}>
+                      <input type="hidden" name="propertyId" value={property.id} />
+                      <SubmitButton className={buttonClass}>Verify</SubmitButton>
+                    </form>
+                    <form action={rejectPropertyAction} className="flex items-end gap-2">
+                      <input type="hidden" name="propertyId" value={property.id} />
+                      <input
+                        name="reason"
+                        required
+                        placeholder="Rejection reason"
+                        className={inputClass}
+                      />
+                      <SubmitButton className="text-sm text-rose-700 underline">
+                        Reject
+                      </SubmitButton>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            ))
+          )}
+        </Table>
+      </Card>
 
       <Card title={`Registered accounts (${accounts.length})`} className="mb-6">
         <Table head={['Name', 'Email', 'Roles', 'Registered', 'Set roles']}>
@@ -113,17 +170,19 @@ export default async function AdminPage({
                         className="flex flex-wrap items-center gap-3"
                       >
                         <input type="hidden" name="userId" value={account.id} />
-                        {(['OWNER', 'TENANT', 'VENDOR', 'REALTOR', 'ADMIN'] as const).map((role) => (
-                          <label key={role} className="flex items-center gap-1 text-xs">
-                            <input
-                              type="checkbox"
-                              name="roles"
-                              value={role}
-                              defaultChecked={account.roles.some((entry) => entry.role === role)}
-                            />
-                            {ROLE_LABEL[role]}
-                          </label>
-                        ))}
+                        {(['OWNER', 'TENANT', 'VENDOR', 'REALTOR', 'ADMIN'] as const).map(
+                          (role) => (
+                            <label key={role} className="flex items-center gap-1 text-xs">
+                              <input
+                                type="checkbox"
+                                name="roles"
+                                value={role}
+                                defaultChecked={account.roles.some((entry) => entry.role === role)}
+                              />
+                              {ROLE_LABEL[role]}
+                            </label>
+                          ),
+                        )}
                         <SubmitButton className={buttonClass}>Save</SubmitButton>
                       </form>
                       <form action={deleteUserAction}>

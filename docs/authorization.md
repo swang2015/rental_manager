@@ -54,8 +54,11 @@ list records from another owner.
 ## Guard functions
 
 - `requireManager()` — owner workspace. Owners get `scopedDb(user.id)`. A superadmin
-  gets the owner selected by the `rm_owner` cookie (set from `/admin`) or the first
-  owner in the system.
+  or ADMIN gets the owner selected by the `rm_owner` cookie (set from `/admin`) or the
+  first owner in the system.
+- `requireVerifiedOwner()` — every management surface except Properties. An owner
+  with no `VERIFIED` property is redirected to `/properties` with an explanation;
+  admins/superadmins bypass the check.
 - `requireTenant()` — tenant portal. Uses the first active `Tenant` record of the
   signed-in user and scopes the client to that owner.
 - `requireVendor()` — vendor portal. Returns all `Vendor` records of the signed-in
@@ -71,6 +74,14 @@ list records from another owner.
 
 Every page layout and every server action calls the appropriate guard. A mutation
 never relies on the UI hiding a control.
+
+## Property verification
+
+New properties start as `PENDING`. Only the platform console (`/admin`) can mark a
+property `VERIFIED` or `REJECTED`. Publishing, leasing, viewing slots, and rental
+applications all require a verified property. Until an owner owns at least one
+verified property, `requireVerifiedOwner()` locks tenants, leases, rent, maintenance,
+viewings, applications, messages, vendors, and the home workspace.
 
 ## Sessions
 

@@ -156,3 +156,22 @@ export async function removeUnitAction(form: FormData): Promise<void> {
   revalidatePath(`/properties/${propertyId}`);
   succeed(`/properties/${propertyId}`, 'Unit removed.');
 }
+
+export async function resubmitPropertyAction(form: FormData): Promise<void> {
+  const { db } = await requireManager();
+  const propertyId = formValue(form, 'propertyId');
+
+  try {
+    const result = await db.property.updateMany({
+      where: { id: propertyId, verification: 'REJECTED' },
+      data: { verification: 'PENDING', rejectionReason: null },
+    });
+    if (result.count === 0) throw new Error('This property cannot be resubmitted.');
+  } catch (error) {
+    fail(`/properties/${propertyId}`, error);
+  }
+
+  revalidatePath('/properties');
+  revalidatePath(`/properties/${propertyId}`);
+  succeed(`/properties/${propertyId}`, 'Property resubmitted for verification.');
+}

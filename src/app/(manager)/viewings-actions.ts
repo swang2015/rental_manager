@@ -1,12 +1,12 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { requireManager } from '@/lib/auth/session';
+import { requireVerifiedOwner } from '@/lib/auth/session';
 import { createViewingSlots } from '@/lib/domain/viewings';
 import { fail, formValue, succeed } from '@/lib/actions/helpers';
 
 export async function createSlotsAction(form: FormData): Promise<void> {
-  const { db, user } = await requireManager();
+  const { db, user } = await requireVerifiedOwner();
   const propertyId = formValue(form, 'propertyId');
 
   let count = 0;

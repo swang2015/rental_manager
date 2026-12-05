@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { requireManager } from '@/lib/auth/session';
+import { requireVerifiedOwner } from '@/lib/auth/session';
 import { listTenants } from '@/lib/domain/tenants';
 import { inviteTenantAction } from '../tenant-actions';
 import { searchParam } from '@/lib/actions/helpers';
@@ -22,7 +22,7 @@ export default async function TenantsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const context = await requireManager();
+  const context = await requireVerifiedOwner();
   const params = await searchParams;
   const search = searchParam(params, 'q') ?? '';
   const includeArchived = searchParam(params, 'archived') === 'true';

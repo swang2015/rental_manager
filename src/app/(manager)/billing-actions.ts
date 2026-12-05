@@ -2,7 +2,7 @@
 
 import type { PaymentMethod } from '@prisma/client';
 import { revalidatePath } from 'next/cache';
-import { requireManager } from '@/lib/auth/session';
+import { requireVerifiedOwner } from '@/lib/auth/session';
 import { ensureChargesForPeriod, recordAdjustment, recordPayment } from '@/lib/domain/billing';
 import { monthKey } from '@/lib/domain/dates';
 import { fail, formDate, formMoneyCents, formValue, succeed } from '@/lib/actions/helpers';
@@ -15,7 +15,7 @@ function periodFromForm(form: FormData) {
 }
 
 export async function ensureChargesAction(form: FormData): Promise<void> {
-  const { db, ownerUserId } = await requireManager();
+  const { db, ownerUserId } = await requireVerifiedOwner();
   const period = periodFromForm(form);
   let created = 0;
   try {
@@ -28,7 +28,7 @@ export async function ensureChargesAction(form: FormData): Promise<void> {
 }
 
 export async function recordPaymentAction(form: FormData): Promise<void> {
-  const { db, ownerUserId, user } = await requireManager();
+  const { db, ownerUserId, user } = await requireVerifiedOwner();
   const chargeId = formValue(form, 'chargeId');
   const month = formValue(form, 'month');
   try {
@@ -48,7 +48,7 @@ export async function recordPaymentAction(form: FormData): Promise<void> {
 }
 
 export async function recordAdjustmentAction(form: FormData): Promise<void> {
-  const { db, ownerUserId, user } = await requireManager();
+  const { db, ownerUserId, user } = await requireVerifiedOwner();
   const chargeId = formValue(form, 'chargeId');
   const month = formValue(form, 'month');
   try {

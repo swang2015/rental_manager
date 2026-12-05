@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { requireManager } from '@/lib/auth/session';
+import { requireVerifiedOwner } from '@/lib/auth/session';
 import { getRequest, listAssignableVendors } from '@/lib/domain/maintenance';
 import { vendorMatchesCategory } from '@/lib/domain/vendors';
 import {
@@ -53,7 +53,7 @@ export default async function MaintenanceDetailPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const context = await requireManager();
+  const context = await requireVerifiedOwner();
   const { id } = await params;
   const query = await searchParams;
   const request = await getRequest(context.db, id);

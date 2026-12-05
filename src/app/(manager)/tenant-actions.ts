@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { requireManager } from '@/lib/auth/session';
+import { requireVerifiedOwner } from '@/lib/auth/session';
 import { createInvitation, invitationPath } from '@/lib/auth/invitations';
 import { archiveTenant, deleteTenant, updateTenant } from '@/lib/domain/tenants';
 import { fail, formOptionalValue, formValue, succeed } from '@/lib/actions/helpers';
@@ -9,7 +9,7 @@ import { fail, formOptionalValue, formValue, succeed } from '@/lib/actions/helpe
 const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 export async function inviteTenantAction(form: FormData): Promise<void> {
-  const { ownerUserId, user } = await requireManager();
+  const { ownerUserId, user } = await requireVerifiedOwner();
   const email = formValue(form, 'email').toLowerCase();
 
   let invite: string | undefined;
@@ -31,7 +31,7 @@ export async function inviteTenantAction(form: FormData): Promise<void> {
 }
 
 export async function updateTenantAction(form: FormData): Promise<void> {
-  const { db } = await requireManager();
+  const { db } = await requireVerifiedOwner();
   const tenantId = formValue(form, 'tenantId');
   try {
     await updateTenant(db, tenantId, {
@@ -46,7 +46,7 @@ export async function updateTenantAction(form: FormData): Promise<void> {
 }
 
 export async function archiveTenantAction(form: FormData): Promise<void> {
-  const { db } = await requireManager();
+  const { db } = await requireVerifiedOwner();
   const tenantId = formValue(form, 'tenantId');
   try {
     await archiveTenant(db, tenantId);
@@ -58,7 +58,7 @@ export async function archiveTenantAction(form: FormData): Promise<void> {
 }
 
 export async function deleteTenantAction(form: FormData): Promise<void> {
-  const { db } = await requireManager();
+  const { db } = await requireVerifiedOwner();
   const tenantId = formValue(form, 'tenantId');
   try {
     await deleteTenant(db, tenantId);

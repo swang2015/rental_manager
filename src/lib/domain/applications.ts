@@ -43,7 +43,13 @@ export async function submitApplication(input: {
 }) {
   const property = assertFound(
     await prisma.property.findFirst({
-      where: { id: input.propertyId, published: true, archivedAt: null, type: 'RENTAL' },
+      where: {
+        id: input.propertyId,
+        published: true,
+        archivedAt: null,
+        type: 'RENTAL',
+        verification: 'VERIFIED',
+      },
       include: { units: true },
     }),
     'This listing is not available.',
@@ -266,7 +272,7 @@ export async function getDocumentForDownload(applicationId: string, documentId: 
 
 export async function getPublicApplicationContext(propertyId: string) {
   const property = await prisma.property.findFirst({
-    where: { id: propertyId, published: true, archivedAt: null },
+    where: { id: propertyId, published: true, archivedAt: null, verification: 'VERIFIED' },
     include: {
       units: { where: { archivedAt: null }, orderBy: { label: 'asc' } },
     },

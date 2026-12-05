@@ -84,7 +84,7 @@ const OPEN_SLOT = {
 
 export async function listPublishedProperties() {
   return prisma.property.findMany({
-    where: { published: true, archivedAt: null, type: 'RENTAL' },
+    where: { published: true, archivedAt: null, type: 'RENTAL', verification: 'VERIFIED' },
     include: {
       owner: { select: { name: true } },
       units: { where: { archivedAt: null }, orderBy: { label: 'asc' } },
@@ -100,7 +100,7 @@ export async function listPublishedProperties() {
 
 export async function getPublishedProperty(propertyId: string) {
   return prisma.property.findFirst({
-    where: { id: propertyId, published: true, archivedAt: null },
+    where: { id: propertyId, published: true, archivedAt: null, verification: 'VERIFIED' },
     include: {
       owner: { select: { name: true, email: true } },
       units: { where: { archivedAt: null }, orderBy: { label: 'asc' } },
@@ -154,6 +154,11 @@ export async function createViewingSlots(input: {
   const property = assertFound(
     await prisma.property.findUnique({ where: { id: input.propertyId } }),
     'Property not found.',
+  );
+  assertCondition(
+    property.verification === 'VERIFIED',
+    'This property must be verified before viewings can be scheduled.',
+    'invalid_state',
   );
 
   const start = easternToUtc(input.date, input.startTime);

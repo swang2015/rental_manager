@@ -135,7 +135,16 @@ async function main() {
     const existing = await prisma.property.findFirst({ where: { ownerUserId: owner.id, name } });
     if (existing) return existing;
     return prisma.property.create({
-      data: { ownerUserId: owner.id, name, addressLine1, city, region, postalCode },
+      data: {
+        ownerUserId: owner.id,
+        name,
+        addressLine1,
+        city,
+        region,
+        postalCode,
+        verification: 'VERIFIED',
+        verifiedAt: new Date(),
+      },
     });
   }
 
@@ -152,6 +161,8 @@ async function main() {
     where: { id: maple.id },
     data: {
       published: true,
+      verification: 'VERIFIED',
+      verifiedAt: new Date(),
       description:
         'Bright two-bedroom home near the river, with an updated kitchen, in-unit laundry, and a small balcony. Walk to transit and groceries.',
       realtorUserId: realtorUser.id,
@@ -337,6 +348,8 @@ async function main() {
         region: 'Shanghai',
         postalCode: '200050',
         notes: 'Owner-occupied. No tenants or rent.',
+        verification: 'VERIFIED',
+        verifiedAt: new Date(),
       },
     }));
 
@@ -357,6 +370,21 @@ async function main() {
       },
     });
   }
+
+  await prisma.property.upsert({
+    where: { id: 'seed-pending-duplex' },
+    update: { verification: 'PENDING', published: false, rejectionReason: null },
+    create: {
+      id: 'seed-pending-duplex',
+      ownerUserId: owner.id,
+      name: 'Pending Duplex',
+      addressLine1: '21 Oak Avenue',
+      city: 'Shanghai',
+      region: 'Shanghai',
+      postalCode: '200050',
+      verification: 'PENDING',
+    },
+  });
 
   console.log('Seed complete');
   console.log(`Users: password "${PASSWORD}"`);
