@@ -52,18 +52,31 @@ export default async function ListingDetailPage({
             ) : (
               <p className="text-sm text-slate-600">No description provided.</p>
             )}
+            {property.photoUrls.length > 0 ? (
+              <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                {property.photoUrls.map((url) => (
+                  <img key={url} src={url} alt={property.name} className="h-40 w-full rounded-md object-cover" />
+                ))}
+              </div>
+            ) : null}
+            {property.videoUrl ? (
+              <p className="mt-3 text-sm">
+                <a href={property.videoUrl} target="_blank" rel="noreferrer" className="underline">
+                  Watch the video tour
+                </a>
+              </p>
+            ) : null}
             <p className="mt-3 text-sm text-slate-600">Listed by {property.owner.name}</p>
           </Card>
 
-          <Card title="Available units">
+          <Card title="Rental details">
             {available.length === 0 ? (
               <p className="text-sm text-slate-600">No units are available right now.</p>
             ) : (
               <div className="divide-y divide-slate-100">
-                {available.map((unit) => (
+                {available.slice(0, 1).map((unit) => (
                   <div key={unit.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                     <div>
-                      <p className="font-medium">Unit {unit.label}</p>
                       <p className="text-sm text-slate-600">
                         {unit.bedrooms} bd · {unit.bathrooms} ba · {formatMoney(unit.rentAmountCents)}
                         /mo
@@ -79,10 +92,10 @@ export default async function ListingDetailPage({
           </Card>
         </div>
 
-        <Card title="Book a viewing">
+        <Card title="Book a showing">
           {property.viewings.length === 0 ? (
             <p className="text-sm text-slate-600">
-              No viewing times are available yet. Check back soon.
+              No showing times are available yet. Check back soon.
             </p>
           ) : (
             <div className="space-y-4">

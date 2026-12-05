@@ -4,7 +4,6 @@ import { selectByText, signIn, signOut } from './helpers';
 test.describe.configure({ mode: 'serial' });
 
 const PROPERTY = 'E2E Court';
-const UNIT_LABEL = '1';
 const TENANT = 'E2E Tenant';
 const TENANT_EMAIL = 'e2e.tenant@example.test';
 const RENT = '1000.00';
@@ -14,7 +13,7 @@ const thisMonth = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padSt
 const startDate = `${thisMonth}-01`;
 const endDate = `${now.getUTCFullYear() + 1}-12-31`;
 
-test('owner adds a property and a unit', async ({ page }) => {
+test('owner adds a rental property', async ({ page }) => {
   await signIn(page, 'owner@rental.test');
   await page.waitForURL('**/dashboard');
 
@@ -24,20 +23,15 @@ test('owner adds a property and a unit', async ({ page }) => {
   await page.getByLabel('City').fill('Shanghai');
   await page.getByLabel('Region / state').fill('Shanghai');
   await page.getByLabel('Postal code').fill('200000');
+  await page.getByLabel('Bedrooms').fill('2');
+  await page.getByLabel('Bathrooms').fill('1');
+  await page.getByLabel('Monthly rent').fill(RENT);
   await page.getByRole('button', { name: 'Add property' }).click();
 
   await expect(page.getByText('Property created.')).toBeVisible();
   await page.getByRole('link', { name: PROPERTY, exact: true }).click();
-
-  await page.getByLabel('Label').fill(UNIT_LABEL);
-  await page.getByLabel('Bedrooms').fill('2');
-  await page.getByLabel('Bathrooms').fill('1');
-  await page.getByLabel('Monthly rent').fill(RENT);
-  await page.getByRole('button', { name: 'Add unit' }).click();
-
-  await expect(page.getByText('Unit added.')).toBeVisible();
-  await expect(page.getByRole('heading', { name: `${PROPERTY}` })).toBeVisible();
-  await expect(page.getByText('Available').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: PROPERTY })).toBeVisible();
+  await expect(page.getByText('Pending review')).toBeVisible();
 });
 
 test('admin verifies the new property', async ({ page }) => {
@@ -82,7 +76,7 @@ test('owner creates, activates, and bills a lease', async ({ page }) => {
   await page.waitForURL('**/dashboard');
 
   await page.goto('/leases');
-  await selectByText(page, 'Unit', `${PROPERTY} · ${UNIT_LABEL}`);
+  await selectByText(page, 'Unit', PROPERTY);
   await selectByText(page, 'Tenant', TENANT);
   await page.getByLabel('Monthly rent').fill(RENT);
   await page.getByLabel('Security deposit').fill(RENT);
@@ -113,14 +107,13 @@ test('owner creates, activates, and bills a lease', async ({ page }) => {
   await expect(page.getByText('Paid', { exact: true }).first()).toBeVisible();
 });
 
-test('owner sees the new unit as occupied', async ({ page }) => {
+test('owner sees the property as rented', async ({ page }) => {
   await signIn(page, 'owner@rental.test');
   await page.waitForURL('**/dashboard');
 
   await page.goto('/properties');
   await page.getByRole('link', { name: PROPERTY, exact: true }).click();
 
-  const unitRow = page.getByRole('row', { name: new RegExp(`${UNIT_LABEL}.*2 bd`) });
-  await expect(unitRow).toContainText('Occupied');
-  await expect(unitRow).toContainText(TENANT);
+  await expect(page.getByRole('heading', { name: 'Rented' })).toBeVisible();
+  await expect(page.getByText(TENANT, { exact: false }).first()).toBeVisible();
 });

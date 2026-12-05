@@ -3,7 +3,7 @@
 A rental property management platform that connects property owners, tenants,
 and vendors:
 
-- **Owner workspace** — portfolio (properties and units), tenants, leases, rent
+- **Owner workspace** — rental properties, tenants, leases, rent
   ledger, maintenance, vendors, and the operations dashboard.
 - **Tenant portal** — lease summary and history, rent and payment history,
   maintenance requests, and contact details.
@@ -128,7 +128,7 @@ S3_FORCE_PATH_STYLE=true
 | `owner@rental.test`  | Owner of Maple Court and Harbor View               |
 | `tenant@rental.test` | Tenant in Maple Court 1A                           |
 | `vendor@rental.test` | Vendor (Vic Plumbing Co.), assigned one work order |
-| `realtor@rental.test` | Realtor, assigned Maple Court viewings |
+| `realtor@rental.test` | Realtor, assigned Maple Court showings |
 | `admin2@rental.test` | Admin (same console access as the superadmin) |
 
 The seed creates overdue, partially paid, and paid charges, an in-progress rental
@@ -167,9 +167,9 @@ deploying, the first sign-up creates the new administrator.
 
 Properties are the unit of trust on RentEase:
 
-1. Every property an owner adds starts as `PENDING`. Owners can still add units and
-   edit the property, but they cannot publish it, lease it, schedule viewings, or
-   accept applications until it is verified.
+1. Every property an owner adds starts as `PENDING`. Each property is one rental home;
+   there is no separate unit entry. Owners can edit the listing but cannot publish,
+   lease, schedule showings, or accept applications until it is verified.
 2. An admin or superadmin approves or rejects it in **/admin → Property
    verification**. Rejections carry a reason the owner can see.
 3. Until an owner has at least one `VERIFIED` property, the owner workspace is
@@ -177,7 +177,7 @@ Properties are the unit of trust on RentEase:
    redirects back with an explanation. Admin/superadmin bypass this lock.
 4. Rejected properties can be edited and **resubmitted** from the property page.
 
-Public listings, leases, viewing slots, and rental applications all require
+Public listings, leases, showing slots, and rental applications all require
 `verification = VERIFIED`.
 
 ## Scripts
@@ -219,21 +219,21 @@ e2e/                    Playwright suites
 docs/                   authorization, invitations, billing
 ```
 
-## Listings, viewings, and applications
+## Listings, showings, and applications
 
 - RentEase manages **rental properties only**: everything added under **Properties**
   is a rental. Self-occupied homes live in a separate product and are not shown or
   managed here.
 - Owners publish a rental from **Properties** (public description, optional realtor,
   and a published checkbox). Published homes appear at `/listings`.
-- Owners, assigned realtors, and admins create **30-minute viewing slots** (US Eastern).
+- Owners, assigned realtors, and admins create **30-minute showing slots** (US Eastern).
   Visitors book with their email; the confirmation email contains a manage link to
   reschedule or cancel. New bookers receive a setup link to choose a password.
-- Tenants can apply for an available unit from a listing. The application collects
+- Tenants can apply for an available rental from a listing. The application collects
   income/employer details and uploads a pay stub, government ID, and credit report.
   Documents go to a private S3/R2 bucket (or `./.uploads` locally).
 - Owners review applications under **Applications**; approving one creates a tenant
-  record and a **draft lease** for the unit, and emails the applicant.
+  record and a **draft lease** for the property, and emails the applicant.
 - **Messages** gives owners, tenants, and vendors a shared email thread. Every message
   is emailed to all participants (To/CC) with a stable subject; replies use the
   `reply+<token>@INBOUND_DOMAIN` address, so Reply All keeps everyone — including the

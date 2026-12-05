@@ -33,7 +33,7 @@ export default async function ManageAppointmentPage({
     return (
       <Card title="Appointment not found">
         <p className="text-sm text-slate-600">
-          This link is not valid. <Link href="/listings">Browse rentals</Link> to book a new viewing.
+          This link is not valid. <Link href="/listings">Browse rentals</Link> to book a new showing.
         </p>
       </Card>
     );
@@ -49,7 +49,7 @@ export default async function ManageAppointmentPage({
   return (
     <>
       <PageHeader
-        title="Your viewing"
+        title="Your showing"
         subtitle={`${appointment.property.name} · ${appointment.property.addressLine1}, ${appointment.property.city}`}
         actions={
           <Link href="/listings" className={secondaryButtonClass}>
@@ -108,7 +108,7 @@ export default async function ManageAppointmentPage({
                   </select>
                 </Field>
                 <SubmitButton className={buttonClass} pendingLabel="Rescheduling…">
-                  Reschedule viewing
+                  Reschedule showing
                 </SubmitButton>
               </form>
             )}
@@ -122,9 +122,9 @@ export default async function ManageAppointmentPage({
               <input type="hidden" name="token" value={token} />
               <SubmitButton
                 className="text-sm text-rose-700 underline"
-                confirm="Cancel this viewing?"
+                confirm="Cancel this showing?"
               >
-                Cancel viewing
+                Cancel showing
               </SubmitButton>
             </form>
           </Card>

@@ -10,7 +10,7 @@ export default async function ListingsPage() {
     <>
       <PageHeader
         title="Available rentals"
-        subtitle="Browse homes, book a 30-minute viewing, and apply online."
+        subtitle="Browse homes, book a 30-minute showing, and apply online."
       />
 
       <div className="grid gap-4">
@@ -39,7 +39,7 @@ export default async function ListingsPage() {
                   <p className="mt-2 line-clamp-3 text-sm text-slate-600">{property.description}</p>
                 ) : null}
                 <p className="mt-2 text-sm text-slate-600">
-                  Next viewing:{' '}
+                  Next showing:{' '}
                   {property.viewings[0] ? formatSlotLabel(property.viewings[0].startsAt) : 'none scheduled'}
                 </p>
                 <div className="mt-4 flex flex-wrap gap-3">
@@ -48,7 +48,7 @@ export default async function ListingsPage() {
                   </Link>
                   {property.viewings[0] ? (
                     <Link href={`/book/${property.viewings[0].id}`} className={secondaryButtonClass}>
-                      Book a viewing
+                      Book a showing
                     </Link>
                   ) : null}
                 </div>

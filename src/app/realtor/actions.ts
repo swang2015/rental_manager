@@ -26,5 +26,5 @@ export async function createSlotsAction(form: FormData): Promise<void> {
   }
 
   revalidatePath('/realtor');
-  succeed('/realtor', `${count} viewing slot${count === 1 ? '' : 's'} added.`);
+  succeed('/realtor', `${count} showing slot${count === 1 ? '' : 's'} added.`);
 }

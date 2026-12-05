@@ -22,6 +22,21 @@ import {
   succeed,
 } from '@/lib/actions/helpers';
 
+function listingFields(form: FormData) {
+  return {
+    bedrooms: formNumber(form, 'bedrooms'),
+    bathrooms: formNumber(form, 'bathrooms'),
+    rentAmountCents: formMoneyCents(form, 'rentAmount'),
+    petsAllowed: formValue(form, 'petsAllowed') === 'true',
+    photoUrls: formValue(form, 'photoUrls')
+      .split(/\r?\n/)
+      .map((url) => url.trim())
+      .filter(Boolean)
+      .slice(0, 20),
+    videoUrl: formOptionalValue(form, 'videoUrl'),
+  };
+}
+
 export async function createPropertyAction(form: FormData): Promise<void> {
   const { db, ownerUserId } = await requireManager();
   try {
@@ -33,6 +48,7 @@ export async function createPropertyAction(form: FormData): Promise<void> {
       region: formValue(form, 'region'),
       postalCode: formValue(form, 'postalCode'),
       notes: alias || null,
+      ...listingFields(form),
     });
   } catch (error) {
     fail('/properties', error);
@@ -56,6 +72,7 @@ export async function updatePropertyAction(form: FormData): Promise<void> {
       region: formValue(form, 'region'),
       postalCode: formValue(form, 'postalCode'),
       notes: alias || null,
+      ...listingFields(form),
     });
   } catch (error) {
     fail(`/properties/${propertyId}`, error);

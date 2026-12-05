@@ -258,6 +258,12 @@ model Property {
   postalCode    String
   notes         String?
   description   String?
+  bedrooms      Int          @default(1)
+  bathrooms     Float        @default(1)
+  rentAmountCents Int        @default(0)
+  petsAllowed   Boolean      @default(false)
+  photoUrls     String[]     @default([])
+  videoUrl      String?
   published     Boolean      @default(false)
   realtorUserId String?
   verification  PropertyVerificationStatus @default(PENDING)

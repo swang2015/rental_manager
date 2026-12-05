@@ -20,7 +20,7 @@ export default async function SetupAccountPage({
     return (
       <Card title="Setup link unavailable">
         <p className="text-sm text-slate-600">
-          This link has expired or was already used. Book a viewing again or{' '}
+          This link has expired or was already used. Book a showing again or{' '}
           <Link href="/check-email">request a new link</Link>.
         </p>
       </Card>
@@ -31,7 +31,7 @@ export default async function SetupAccountPage({
     <>
       <h1 className="mb-1 text-xl font-semibold">Set up your account</h1>
       <p className="mb-4 text-sm text-slate-600">
-        Choose a password for {user.email}. You can then sign in to see your viewings and applications.
+        Choose a password for {user.email}. You can then sign in to see your showings and applications.
       </p>
       <Alert error={searchParam(query, 'error')} />
       <Card>

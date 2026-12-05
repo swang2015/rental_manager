@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { selectByText, signIn, signOut } from './helpers';
 
-test('a visitor books a viewing and can cancel it', async ({ page }) => {
+test('a visitor books a showing and can cancel it', async ({ page }) => {
   await page.goto('/listings');
   await expect(page.getByRole('heading', { name: 'Available rentals' })).toBeVisible();
   await expect(page.getByText('Maple Court').first()).toBeVisible();
@@ -10,20 +10,20 @@ test('a visitor books a viewing and can cancel it', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Maple Court' })).toBeVisible();
 
   await page.locator('a[href^="/book/"]').first().click();
-  await expect(page.getByRole('heading', { name: 'Book a viewing' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Book a showing' })).toBeVisible();
 
   await page.getByLabel('Your name').fill('Visitor One');
   await page.getByLabel('Email').fill('visitor.one@e2e.test');
   await page.getByLabel('Phone (optional)').fill('+1 212 555 0199');
-  await page.getByRole('button', { name: 'Confirm 30-minute viewing' }).click();
+  await page.getByRole('button', { name: 'Confirm 30-minute showing' }).click();
 
   await page.waitForURL(/\/appointments\/[^/]+$/);
-  await expect(page.getByRole('heading', { name: 'Your viewing' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your showing' })).toBeVisible();
   await expect(page.getByText('Confirmed')).toBeVisible();
 
   page.on('dialog', (dialog) => dialog.accept());
-  await page.getByRole('button', { name: 'Cancel viewing' }).click();
-  await expect(page.getByText('Your viewing has been cancelled. Check your email.')).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel showing' }).click();
+  await expect(page.getByText('Your showing has been cancelled. Check your email.')).toBeVisible();
 });
 
 test('a tenant applies and the owner approves, creating a draft lease', async ({ page }) => {
@@ -35,7 +35,6 @@ test('a tenant applies and the owner approves, creating a draft lease', async ({
   await page.getByRole('link', { name: 'Apply' }).first().click();
   await page.waitForURL(/\/apply\/.+/);
 
-  await page.getByLabel('Unit').selectOption({ index: 0 });
   await page.getByLabel('First name').fill('Alice');
   await page.getByLabel('Last name').fill('Applicant');
   await page.getByLabel('Phone').fill('+1 212 555 0123');
@@ -85,7 +84,7 @@ test('a realtor manages slots only for assigned properties', async ({ page }) =>
   await page.getByLabel('From', { exact: true }).fill('14:00');
   await page.getByLabel('To', { exact: true }).fill('15:00');
   await page.getByRole('button', { name: 'Create 30-minute slots' }).click();
-  await expect(page.getByText(/viewing slot\(s\) added|viewing slots added/)).toBeVisible();
+  await expect(page.getByText(/showing slot\(s\) added|showing slots added/)).toBeVisible();
 });
 
 test('an admin can open the platform console', async ({ page }) => {

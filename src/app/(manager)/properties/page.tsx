@@ -59,8 +59,7 @@ export default async function PropertiesPage({
       </Card>
 
       <Card title={archived ? 'Archived properties' : 'Active properties'} className="mb-6">
-        {' '}
-        <Table head={['Property', 'Status', 'Address', 'Units', 'Occupied', '']}>
+        <Table head={['Property', 'Verified', 'Address', 'Rent', 'Status', '']}>
           {properties.length === 0 ? (
             <EmptyRow colSpan={6}>No properties match this view yet.</EmptyRow>
           ) : (
@@ -85,8 +84,14 @@ export default async function PropertiesPage({
                 <td className="px-2 py-2 text-slate-600">
                   {property.addressLine1}, {property.city} {property.postalCode}
                 </td>
-                <td className="px-2 py-2">{property._count.units}</td>
-                <td className="px-2 py-2">{property.occupiedUnits}</td>
+                <td className="px-2 py-2">
+                  {property.rentAmountCents > 0 ? formatMoney(property.rentAmountCents) : '—'}
+                </td>
+                <td className="px-2 py-2">
+                  <Badge tone={property.occupiedUnits > 0 ? 'green' : 'blue'}>
+                    {property.occupiedUnits > 0 ? 'Occupied' : 'Available'}
+                  </Badge>
+                </td>
                 <td className="px-2 py-2 text-right">
                   <Link href={`/properties/${property.id}`} className="text-sm">
                     Open
@@ -158,6 +163,43 @@ export default async function PropertiesPage({
               className="sm:col-span-2"
             >
               <input name="alias" maxLength={80} className={inputClass} />
+            </Field>
+            <Field label="Bedrooms">
+              <input
+                name="bedrooms"
+                type="number"
+                min="0"
+                defaultValue={1}
+                required
+                className={inputClass}
+              />
+            </Field>
+            <Field label="Bathrooms">
+              <input
+                name="bathrooms"
+                type="number"
+                min="0"
+                step="0.5"
+                defaultValue={1}
+                required
+                className={inputClass}
+              />
+            </Field>
+            <Field label="Monthly rent">
+              <input name="rentAmount" required placeholder="3200.00" className={inputClass} />
+            </Field>
+            <label className="flex items-center gap-2 pb-2 text-sm">
+              <input type="checkbox" name="petsAllowed" value="true" />
+              Pets allowed
+            </label>
+            <Field label="Description" className="sm:col-span-2">
+              <textarea name="description" rows={4} className={inputClass} />
+            </Field>
+            <Field label="Photo URLs" hint="One image URL per line." className="sm:col-span-2">
+              <textarea name="photoUrls" rows={3} className={inputClass} />
+            </Field>
+            <Field label="Video URL" className="sm:col-span-2">
+              <input name="videoUrl" className={inputClass} />
             </Field>
             <div className="sm:col-span-2">
               <SubmitButton className={buttonClass} pendingLabel="Creating…">

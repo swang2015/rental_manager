@@ -6,6 +6,12 @@ export type PropertyInput = {
   description?: string | null;
   published?: boolean;
   realtorUserId?: string | null;
+  bedrooms?: number;
+  bathrooms?: number;
+  rentAmountCents?: number;
+  petsAllowed?: boolean;
+  photoUrls?: string[];
+  videoUrl?: string | null;
   name: string;
   addressLine1: string;
   city: string;
@@ -78,7 +84,10 @@ export async function getProperty(db: ScopedDb, propertyId: string) {
 }
 
 function propertyLabel(input: PropertyInput): string {
-  const label = input.name.trim() || input.addressLine1.trim() || 'Rental property';
+  const label =
+    input.name.trim() ||
+    [input.addressLine1.trim(), input.city.trim()].filter(Boolean).join(', ') ||
+    'Rental property';
   assertCondition(label.length <= 80, 'Keep the property alias under 80 characters.');
   return label;
 }
@@ -86,20 +95,46 @@ function propertyLabel(input: PropertyInput): string {
 export async function createProperty(db: ScopedDb, ownerUserId: string, input: PropertyInput) {
   assertCondition(input.addressLine1.trim().length > 0, 'Street address is required.');
   const label = propertyLabel(input);
-  return db.property.create({
-    data: {
-      ownerUserId,
-      type: 'RENTAL',
-      description: input.description?.trim() || null,
-      published: input.published ?? false,
-      realtorUserId: input.realtorUserId || null,
-      name: label,
-      addressLine1: input.addressLine1.trim(),
-      city: input.city.trim(),
-      region: input.region.trim(),
-      postalCode: input.postalCode.trim(),
-      notes: label,
-    },
+  const bedrooms = Math.max(0, Math.trunc(input.bedrooms ?? 1));
+  const bathrooms = Math.max(0, input.bathrooms ?? 1);
+  const rentAmountCents = Math.max(0, Math.trunc(input.rentAmountCents ?? 0));
+
+  return db.$transaction(async (tx) => {
+    const property = await tx.property.create({
+      data: {
+        ownerUserId,
+        type: 'RENTAL',
+        description: input.description?.trim() || null,
+        bedrooms,
+        bathrooms,
+        rentAmountCents,
+        petsAllowed: input.petsAllowed ?? false,
+        photoUrls: input.photoUrls ?? [],
+        videoUrl: input.videoUrl?.trim() || null,
+        published: input.published ?? false,
+        realtorUserId: input.realtorUserId || null,
+        name: label,
+        addressLine1: input.addressLine1.trim(),
+        city: input.city.trim(),
+        region: input.region.trim(),
+        postalCode: input.postalCode.trim(),
+        notes: label,
+      },
+    });
+
+    await tx.unit.create({
+      data: {
+        ownerUserId,
+        propertyId: property.id,
+        label: 'Main',
+        bedrooms,
+        bathrooms,
+        rentAmountCents,
+        status: 'AVAILABLE',
+      },
+    });
+
+    return property;
   });
 }
 
@@ -122,15 +157,31 @@ export async function updateProperty(db: ScopedDb, propertyId: string, input: Pr
       'invalid_state',
     );
     const units = await db.unit.count({ where: { propertyId, archivedAt: null } });
-    assertCondition(units > 0, 'Add at least one unit before publishing this listing.', 'invalid_state');
+    assertCondition(
+      units > 0,
+      'Add at least one unit before publishing this listing.',
+      'invalid_state',
+    );
   }
   const label = propertyLabel(input);
   const result = await db.property.updateMany({
     where: { id: propertyId },
     data: {
-      ...(input.description !== undefined ? { description: input.description?.trim() || null } : {}),
+      ...(input.description !== undefined
+        ? { description: input.description?.trim() || null }
+        : {}),
       ...(input.published !== undefined ? { published: input.published } : {}),
       ...(input.realtorUserId !== undefined ? { realtorUserId: input.realtorUserId || null } : {}),
+      ...(input.bedrooms !== undefined
+        ? { bedrooms: Math.max(0, Math.trunc(input.bedrooms)) }
+        : {}),
+      ...(input.bathrooms !== undefined ? { bathrooms: Math.max(0, input.bathrooms) } : {}),
+      ...(input.rentAmountCents !== undefined
+        ? { rentAmountCents: Math.max(0, Math.trunc(input.rentAmountCents)) }
+        : {}),
+      ...(input.petsAllowed !== undefined ? { petsAllowed: input.petsAllowed } : {}),
+      ...(input.photoUrls !== undefined ? { photoUrls: input.photoUrls } : {}),
+      ...(input.videoUrl !== undefined ? { videoUrl: input.videoUrl?.trim() || null } : {}),
       name: label,
       addressLine1: input.addressLine1.trim(),
       city: input.city.trim(),
@@ -140,6 +191,33 @@ export async function updateProperty(db: ScopedDb, propertyId: string, input: Pr
     },
   });
   assertCondition(result.count === 1, 'Property not found.', 'not_found');
+
+  const unit = await db.unit.findFirst({
+    where: { propertyId },
+    orderBy: { createdAt: 'asc' },
+  });
+  const unitData = {
+    ...(input.bedrooms !== undefined ? { bedrooms: Math.max(0, Math.trunc(input.bedrooms)) } : {}),
+    ...(input.bathrooms !== undefined ? { bathrooms: Math.max(0, input.bathrooms) } : {}),
+    ...(input.rentAmountCents !== undefined
+      ? { rentAmountCents: Math.max(0, Math.trunc(input.rentAmountCents)) }
+      : {}),
+  };
+  if (unit) {
+    await db.unit.updateMany({ where: { id: unit.id }, data: unitData });
+  } else {
+    await db.unit.create({
+      data: {
+        ownerUserId: property.ownerUserId,
+        propertyId,
+        label: 'Main',
+        bedrooms: input.bedrooms ?? property.bedrooms,
+        bathrooms: input.bathrooms ?? property.bathrooms,
+        rentAmountCents: input.rentAmountCents ?? property.rentAmountCents,
+        status: 'AVAILABLE',
+      },
+    });
+  }
 }
 
 export async function archiveProperty(db: ScopedDb, propertyId: string) {

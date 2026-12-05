@@ -13,7 +13,7 @@ export async function createSlotsAction(form: FormData): Promise<void> {
   try {
     const property = await db.property.findFirst({ where: { id: propertyId } });
     if (!property) throw new Error('Property not found.');
-    if (property.type !== 'RENTAL') throw new Error('Only rental properties can host viewings.');
+    if (property.type !== 'RENTAL') throw new Error('Only rental properties can host showings.');
 
     count = await createViewingSlots({
       propertyId,
@@ -23,9 +23,9 @@ export async function createSlotsAction(form: FormData): Promise<void> {
       createdByUserId: user.id,
     });
   } catch (error) {
-    fail('/viewings', error);
+    fail('/showings', error);
   }
 
-  revalidatePath('/viewings');
-  succeed('/viewings', `${count} viewing slot${count === 1 ? '' : 's'} added.`);
+  revalidatePath('/showings');
+  succeed('/showings', `${count} showing slot${count === 1 ? '' : 's'} added.`);
 }

@@ -14,12 +14,12 @@ export default async function MyAppointmentsPage() {
     <>
       <PageHeader
         title="My appointments"
-        subtitle="Upcoming and past viewings booked with your email."
+        subtitle="Upcoming and past showings booked with your email."
       />
-      <Card title="Viewings">
+      <Card title="Showings">
         {appointments.length === 0 ? (
           <p className="text-sm text-slate-600">
-            No appointments yet. <Link href="/listings">Browse rentals</Link> to book one.
+            No appointments yet. <Link href="/listings">Browse rentals</Link> to book a showing.
           </p>
         ) : (
           <div className="divide-y divide-slate-100">
@@ -44,7 +44,7 @@ export default async function MyAppointmentsPage() {
         )}
       </Card>
       <p className="mt-4 text-sm text-slate-500">
-        To change or cancel a viewing, use the link in your confirmation email.
+        To change or cancel a showing, use the link in your confirmation email.
       </p>
     </>
   );

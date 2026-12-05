@@ -118,10 +118,10 @@ export function buildAppointmentEmail(input: {
     : '';
 
   return {
-    subject: `Viewing ${action}: ${input.propertyName}`,
+    subject: `Showing ${action}: ${input.propertyName}`,
     text: `Hi ${input.name},
 
-Your viewing is ${action}.
+Your showing is ${action}.
 
 Property: ${input.propertyName}
 Address: ${input.address}
@@ -131,7 +131,7 @@ Manage or change this appointment: ${input.manageUrl}
 ${input.setupUrl ? `\nCreate your password: ${input.setupUrl}\n` : ''}
 You can cancel or pick another 30-minute slot from the link above.`,
     html: `<p>Hi ${escapeHtml(input.name)},</p>
-<p>Your viewing is <strong>${action}</strong>.</p>
+<p>Your showing is <strong>${action}</strong>.</p>
 <p><strong>${escapeHtml(input.propertyName)}</strong><br>${escapeHtml(input.address)}<br>${escapeHtml(when)}</p>
 <p><a href="${link}">Manage or change this appointment</a></p>
 ${setup}
@@ -146,14 +146,14 @@ export function buildAppointmentCancelledEmail(input: {
 }): Omit<EmailMessage, 'to'> {
   const when = formatSlot(input.startsAt);
   return {
-    subject: `Viewing cancelled: ${input.propertyName}`,
+    subject: `Showing cancelled: ${input.propertyName}`,
     text: `Hi ${input.name},
 
-Your viewing at ${input.propertyName} on ${when} has been cancelled.
+Your showing at ${input.propertyName} on ${when} has been cancelled.
 
 You can book another time from the property page.`,
     html: `<p>Hi ${escapeHtml(input.name)},</p>
-<p>Your viewing at <strong>${escapeHtml(input.propertyName)}</strong> on ${escapeHtml(
+<p>Your showing at <strong>${escapeHtml(input.propertyName)}</strong> on ${escapeHtml(
       when,
     )} has been cancelled.</p>
 <p>You can book another time from the property page.</p>`,

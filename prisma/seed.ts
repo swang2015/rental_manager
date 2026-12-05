@@ -201,6 +201,14 @@ async function main() {
   const unitA = await unit(maple.id, '1A', 2, 1, 320_000, 'OCCUPIED');
   await unit(maple.id, '1B', 1, 1, 240_000, 'AVAILABLE');
   await unit(harbor.id, '5C', 3, 2, 480_000, 'AVAILABLE');
+  await prisma.property.update({
+    where: { id: maple.id },
+    data: { bedrooms: 2, bathrooms: 1, rentAmountCents: 320_000 },
+  });
+  await prisma.property.update({
+    where: { id: harbor.id },
+    data: { bedrooms: 3, bathrooms: 2, rentAmountCents: 480_000 },
+  });
 
   const leaseStart = monthStart(-3);
   const leaseEnd = monthStart(9);

@@ -8,8 +8,8 @@ import { scopedDb } from '@/lib/db/scoped';
 const SESSION_COOKIE = 'rm_session';
 /** Owner whose portfolio a superadmin is currently working inside. */
 export const ACTIVE_OWNER_COOKIE = 'rm_owner';
-const SESSION_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
-const ACTIVE_OWNER_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
+const SESSION_MAX_AGE_MS = 12 * 60 * 60 * 1000;
+const ACTIVE_OWNER_MAX_AGE_SECONDS = 12 * 60 * 60;
 
 export function hashToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');

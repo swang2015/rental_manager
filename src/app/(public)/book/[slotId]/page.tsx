@@ -32,7 +32,7 @@ export default async function BookViewingPage({
   return (
     <>
       <PageHeader
-        title="Book a viewing"
+        title="Book a showing"
         subtitle={`${slot.property.name} · ${slot.property.addressLine1}, ${slot.property.city}`}
         actions={
           <Link href={`/listings/${slot.propertyId}`} className={secondaryButtonClass}>
@@ -65,7 +65,7 @@ export default async function BookViewingPage({
           </Field>
           <div className="sm:col-span-2">
             <SubmitButton className={buttonClass} pendingLabel="Booking…">
-              Confirm 30-minute viewing
+              Confirm 30-minute showing
             </SubmitButton>
           </div>
         </form>

@@ -5,7 +5,7 @@ import {
   listAppointmentsForProperties,
   listSlots,
 } from '@/lib/domain/viewings';
-import { createSlotsAction } from '../viewings-actions';
+import { createSlotsAction } from '../showings-actions';
 import { searchParam } from '@/lib/actions/helpers';
 import {
   Alert,
@@ -38,12 +38,12 @@ export default async function ViewingsPage({
   return (
     <>
       <PageHeader
-        title="Viewings"
-        subtitle="Publish 30-minute viewing slots for your rental listings and track appointments."
+        title="Showings"
+        subtitle="Publish 30-minute showing slots for your rental listings and track appointments."
       />
       <Alert error={searchParam(params, 'error')} ok={searchParam(params, 'ok')} />
 
-      <Card title="Add viewing slots" className="mb-6">
+      <Card title="Add showing slots" className="mb-6">
         {properties.length === 0 ? (
           <p className="text-sm text-slate-600">
             Add a rental property first from <TextLink href="/properties">Properties</TextLink>.

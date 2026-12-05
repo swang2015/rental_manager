@@ -81,7 +81,7 @@ New properties start as `PENDING`. Only the platform console (`/admin`) can mark
 property `VERIFIED` or `REJECTED`. Publishing, leasing, viewing slots, and rental
 applications all require a verified property. Until an owner owns at least one
 verified property, `requireVerifiedOwner()` locks tenants, leases, rent, maintenance,
-viewings, applications, messages, and vendors. Self-occupied properties are not part
+showings, applications, messages, and vendors. Self-occupied properties are not part
 of RentEase.
 
 ## Sessions
@@ -90,7 +90,7 @@ Sessions are database-backed and custom (no Auth.js):
 
 - Sign-in creates a random 32-byte token. Only its SHA-256 hash is stored in
   `Session.tokenHash`; the raw token goes into the `rm_session` cookie.
-- The cookie is `HttpOnly`, `SameSite=Lax`, `Path=/`, valid for 30 days, and marked
+- The cookie is `HttpOnly`, `SameSite=Lax`, `Path=/`, valid for 12 hours, and marked
   `Secure` when `SESSION_COOKIE_SECURE=true`.
 - `getSessionUser()` returns the user with roles, tenant records, and vendor records.
   Disabled accounts and expired sessions get no user.

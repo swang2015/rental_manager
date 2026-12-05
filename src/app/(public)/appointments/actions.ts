@@ -17,7 +17,7 @@ export async function rescheduleAction(form: FormData): Promise<void> {
     fail(`/appointments/${token}`, error);
   }
 
-  succeed(`/appointments/${token}`, 'Your viewing has been rescheduled. Check your email.');
+  succeed(`/appointments/${token}`, 'Your showing has been rescheduled. Check your email.');
 }
 
 export async function cancelAction(form: FormData): Promise<void> {
@@ -28,5 +28,5 @@ export async function cancelAction(form: FormData): Promise<void> {
     fail(`/appointments/${token}`, error);
   }
 
-  succeed(`/appointments/${token}`, 'Your viewing has been cancelled. Check your email.');
+  succeed(`/appointments/${token}`, 'Your showing has been cancelled. Check your email.');
 }

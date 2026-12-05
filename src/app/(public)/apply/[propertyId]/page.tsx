@@ -49,14 +49,19 @@ export default async function ApplyPage({
       <Card title="Rental application">
         <form action={submitApplicationAction} className="grid gap-4 sm:grid-cols-2" encType="multipart/form-data">
           <input type="hidden" name="propertyId" value={property.id} />
-          <Field label="Unit">
-            <select name="unitId" required defaultValue={presetUnit} className={inputClass}>
-              {available.map((unit) => (
-                <option key={unit.id} value={unit.id}>
-                  {unit.label} · {formatMoney(unit.rentAmountCents)}/mo
-                </option>
-              ))}
-            </select>
+          <input type="hidden" name="unitId" value={presetUnit} />
+          <Field label="Rent">
+            <input
+              value={
+                available[0]
+                  ? `${available[0].bedrooms} bd · ${available[0].bathrooms} ba · ${formatMoney(
+                      available[0].rentAmountCents,
+                    )}/mo`
+                  : '—'
+              }
+              readOnly
+              className={inputClass}
+            />
           </Field>
           <Field label="Move-in date">
             <input

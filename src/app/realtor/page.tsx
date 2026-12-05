@@ -38,11 +38,11 @@ export default async function RealtorPage({
     <>
       <PageHeader
         title="Assigned properties"
-        subtitle="Manage 30-minute viewing slots for the owners who assigned you."
+        subtitle="Manage 30-minute showing slots for the owners who assigned you."
       />
       <Alert error={searchParam(params, 'error')} ok={searchParam(params, 'ok')} />
 
-      <Card title="Add viewing slots" className="mb-6">
+      <Card title="Add showing slots" className="mb-6">
         {properties.length === 0 ? (
           <p className="text-sm text-slate-600">
             No properties are assigned to you yet. An owner can assign you from the property page.
