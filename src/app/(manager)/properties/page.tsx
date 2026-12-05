@@ -157,6 +157,13 @@ export default async function PropertiesPage({
             <Field label="Postal code">
               <input name="postalCode" required className={inputClass} />
             </Field>
+            <Field
+              label="Alias / note (optional)"
+              hint="Defaults to street + city. Up to 80 characters."
+              className="sm:col-span-2"
+            >
+              <input name="alias" maxLength={80} className={inputClass} />
+            </Field>
             <div className="sm:col-span-2">
               <SubmitButton className={buttonClass} pendingLabel="Creating…">
                 Add property
