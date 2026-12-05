@@ -74,7 +74,7 @@ export PATH="/opt/homebrew/opt/postgresql@17/bin:$PATH"
 | `CRON_SECRET`           | Bearer token for `/api/cron/generate-charges`             |
 | `SESSION_COOKIE_SECURE` | Set `true` behind HTTPS so the session cookie is `Secure` |
 | `RESEND_API_KEY` | Resend API key used to send verification emails; required in production |
-| `EMAIL_FROM` | Verified sender, e.g. `RentEase <noreply@yourdomain.com>` |
+| `EMAIL_FROM` | Verified sender, e.g. `CasaSettle.com <noreply@yourdomain.com>` |
 | `EMAIL_DELIVERY` | Optional. Set `console` to log emails instead of sending (development/tests) |
 | `S3_BUCKET` / `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | Private bucket for application documents (R2/S3) |
 | `S3_ENDPOINT` / `S3_REGION` / `S3_FORCE_PATH_STYLE` | Endpoint settings; R2 needs `S3_ENDPOINT` and `S3_FORCE_PATH_STYLE=true` |
@@ -91,12 +91,12 @@ deployment:
 
 ```bash
 RESEND_API_KEY=...
-EMAIL_FROM="RentEase <noreply@yourdomain.com>"
+EMAIL_FROM="CasaSettle.com <noreply@yourdomain.com>"
 APP_URL=https://<your-domain>
 
 # Shared inbox copied on every owner/tenant/vendor conversation.
 SUPPORT_EMAIL=support@yourdomain.com
-SUPPORT_NAME="RentEase Support"
+SUPPORT_NAME="CasaSettle.com Support"
 
 # Resend receiving (so email replies are archived in the app).
 INBOUND_DOMAIN=reply.yourdomain.com
@@ -410,7 +410,7 @@ reads `DATABASE_URL` directly, and migrations run as the pre-deploy command.
 | `SESSION_COOKIE_SECURE` | `true`                                                        |
 | `CRON_SECRET`           | long random string, e.g. `openssl rand -hex 32`               |
 | `RESEND_API_KEY`        | Resend API key (verify your sending domain in Resend first)   |
-| `EMAIL_FROM`            | Verified sender, e.g. `RentEase <noreply@yourdomain.com>`      |
+| `EMAIL_FROM`            | Verified sender, e.g. `CasaSettle.com <noreply@yourdomain.com>`      |
 | `S3_BUCKET`             | Private bucket for application documents (R2 or S3)           |
 | `S3_ACCESS_KEY_ID`      | Bucket access key                                             |
 | `S3_SECRET_ACCESS_KEY`  | Bucket secret key                                             |

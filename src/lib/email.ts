@@ -1,4 +1,13 @@
 const RESEND_ENDPOINT = 'https://api.resend.com/emails';
+const EMAIL_BRAND = 'CasaSettle.com';
+
+function fromAddress(): string {
+  const configured = process.env.EMAIL_FROM?.trim();
+  if (!configured) return `${EMAIL_BRAND} <onboarding@resend.dev>`;
+  const match = configured.match(/<([^>]+)>/);
+  const email = (match ? match[1] : configured).trim();
+  return `${EMAIL_BRAND} <${email}>`;
+}
 
 export type EmailMessage = {
   to: string;
@@ -41,7 +50,7 @@ export async function sendEmail(message: EmailMessage): Promise<void> {
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      from: process.env.EMAIL_FROM ?? 'Notifications <onboarding@resend.dev>',
+      from: fromAddress(),
       to: [message.to],
       ...(message.cc && message.cc.length > 0 ? { cc: message.cc } : {}),
       ...(message.replyTo ? { reply_to: message.replyTo } : {}),
@@ -72,7 +81,7 @@ export function buildVerificationEmail(name: string, link: string): Omit<EmailMe
   const safeLink = escapeHtml(link);
 
   return {
-    subject: 'Verify your email',
+    subject: `${EMAIL_BRAND}: verify your email`,
     text: `Hi ${name},
 
 Confirm your email address to activate your account:
@@ -118,7 +127,7 @@ export function buildAppointmentEmail(input: {
     : '';
 
   return {
-    subject: `Showing ${action}: ${input.propertyName}`,
+    subject: `${EMAIL_BRAND}: showing ${action} · ${input.propertyName}`,
     text: `Hi ${input.name},
 
 Your showing is ${action}.
@@ -146,7 +155,7 @@ export function buildAppointmentCancelledEmail(input: {
 }): Omit<EmailMessage, 'to'> {
   const when = formatSlot(input.startsAt);
   return {
-    subject: `Showing cancelled: ${input.propertyName}`,
+    subject: `${EMAIL_BRAND}: showing cancelled · ${input.propertyName}`,
     text: `Hi ${input.name},
 
 Your showing at ${input.propertyName} on ${when} has been cancelled.
@@ -163,7 +172,7 @@ You can book another time from the property page.`,
 export function buildAccountSetupEmail(name: string, link: string): Omit<EmailMessage, 'to'> {
   const safeLink = escapeHtml(link);
   return {
-    subject: 'Finish setting up your account',
+    subject: `${EMAIL_BRAND}: finish setting up your account`,
     text: `Hi ${name},
 
 Create a password to finish setting up your account:
@@ -190,7 +199,7 @@ export function buildApplicationDecisionEmail(input: {
   const note = input.note ? `\n\nNote from the owner: ${input.note}` : '';
 
   return {
-    subject: `Application ${input.approved ? 'approved' : 'update'}: ${input.propertyName}`,
+    subject: `${EMAIL_BRAND}: application ${input.approved ? 'approved' : 'update'} · ${input.propertyName}`,
     text: `Hi ${input.name},\n\n${body}${note}`,
     html: `<p>Hi ${escapeHtml(input.name)},</p><p>${escapeHtml(body)}</p>${
       input.note ? `<p>Note from the owner: ${escapeHtml(input.note)}</p>` : ''
@@ -203,7 +212,7 @@ export function buildThreadEmail(input: {
   senderName: string;
   body: string;
 }): Omit<EmailMessage, 'to' | 'cc'> {
-  const subject = `[Message] ${input.subject}`;
+  const subject = `[${EMAIL_BRAND}] ${input.subject}`;
   const body = escapeHtml(input.body).replaceAll('\n', '<br>');
   return {
     subject,
@@ -228,7 +237,7 @@ export function buildInvitationEmail(input: {
   const role = INVITATION_ROLE_LABEL[input.role] ?? 'member';
   const safeLink = escapeHtml(input.link);
   return {
-    subject: 'You have been invited',
+    subject: `${EMAIL_BRAND} invitation`,
     text: `${input.invitedBy ? `${input.invitedBy} invited you` : 'You have been invited'} to join as a ${role}.
 
 Accept the invitation:

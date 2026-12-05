@@ -6,14 +6,31 @@ import { buildVerificationEmail, emailMode, sendEmail } from '@/lib/email';
 
 const VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000;
 
+function isLocalUrl(value: string): boolean {
+  try {
+    const host = new URL(value).hostname;
+    return ['localhost', '127.0.0.1', '0.0.0.0', '::1'].includes(host);
+  } catch {
+    return false;
+  }
+}
+
 export async function appUrl(): Promise<string> {
+  const production = process.env.NODE_ENV === 'production';
   const configured = process.env.APP_URL?.trim().replace(/\/+$/, '');
-  if (configured) return configured;
+
+  // Ignore a localhost APP_URL in production; it would put localhost in emails.
+  if (configured && !(production && isLocalUrl(configured))) return configured;
+
+  const railwayDomain = process.env.RAILWAY_PUBLIC_DOMAIN?.trim();
+  if (railwayDomain) {
+    return `https://${railwayDomain.replace(/^https?:\/\//, '').replace(/\/+$/, '')}`;
+  }
 
   const headerStore = await headers();
   const host = headerStore.get('x-forwarded-host') ?? headerStore.get('host') ?? 'localhost:3000';
-  const protocol =
-    headerStore.get('x-forwarded-proto') ?? (host.startsWith('localhost') ? 'http' : 'https');
+  const localHost = isLocalUrl(`http://${host}`);
+  const protocol = headerStore.get('x-forwarded-proto') ?? (localHost ? 'http' : 'https');
   return `${protocol}://${host}`;
 }
 
