@@ -71,6 +71,8 @@ describe('rent billing', () => {
   it('records partial then full payments and rejects overpayment', async () => {
     const { org, user, db } = await fixture();
     await ensureChargesForPeriod(db, org.id, { year: 2026, month: 12 });
+    // Keep the due date in the future so the partial charge is not "overdue".
+    await db.rentCharge.updateMany({ data: { dueDate: new Date('2027-12-05T00:00:00.000Z') } });
     const charge = await db.rentCharge.findFirstOrThrow();
 
     await recordPayment(db, org.id, charge.id, {

@@ -88,8 +88,20 @@ export default async function PropertiesPage({
                   {property.rentAmountCents > 0 ? formatMoney(property.rentAmountCents) : '—'}
                 </td>
                 <td className="px-2 py-2">
-                  <Badge tone={property.occupiedUnits > 0 ? 'green' : 'blue'}>
-                    {property.occupiedUnits > 0 ? 'Occupied' : 'Available'}
+                  <Badge
+                    tone={
+                      property.verification !== 'VERIFIED'
+                        ? 'amber'
+                        : property.occupiedUnits > 0
+                          ? 'green'
+                          : 'blue'
+                    }
+                  >
+                    {property.verification !== 'VERIFIED'
+                      ? 'Not rentable'
+                      : property.occupiedUnits > 0
+                        ? 'Occupied'
+                        : 'Available'}
                   </Badge>
                 </td>
                 <td className="px-2 py-2 text-right">

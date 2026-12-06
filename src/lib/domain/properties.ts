@@ -389,7 +389,12 @@ export async function removeUnit(db: ScopedDb, unitId: string) {
 
 export async function listAvailableUnits(db: ScopedDb) {
   return db.unit.findMany({
-    where: { archivedAt: null, status: 'AVAILABLE', leases: { none: { status: 'ACTIVE' } } },
+    where: {
+      archivedAt: null,
+      status: 'AVAILABLE',
+      leases: { none: { status: 'ACTIVE' } },
+      property: { verification: 'VERIFIED', type: 'RENTAL', archivedAt: null },
+    },
     include: { property: true },
     orderBy: [{ property: { name: 'asc' } }, { label: 'asc' }],
   });

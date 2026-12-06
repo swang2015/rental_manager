@@ -28,7 +28,9 @@ export default async function ViewingsPage({
 }) {
   const context = await requireVerifiedOwner();
   const params = await searchParams;
-  const properties = await listProperties(context.db, { type: 'RENTAL' });
+  const properties = (await listProperties(context.db, { type: 'RENTAL' })).filter(
+    (property) => property.verification === 'VERIFIED',
+  );
   const ids = properties.map((property) => property.id);
   const [slots, appointments] = await Promise.all([
     listSlots(ids),

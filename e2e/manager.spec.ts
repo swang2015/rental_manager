@@ -19,7 +19,7 @@ test('owner adds a rental property', async ({ page }) => {
 
   await page.goto('/properties');
   await page.getByLabel('Street address').fill('1 Test Way');
-  await page.getByLabel('City').fill('Shanghai');
+  await page.getByLabel('City', { exact: true }).fill('Shanghai');
   await page.getByLabel('Region / state').fill('Shanghai');
   await page.getByLabel('Postal code').fill('200000');
   await page.getByRole('button', { name: 'Add property' }).click();

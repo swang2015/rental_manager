@@ -295,68 +295,77 @@ export default async function PropertyDetailPage({
         )}
       </Card>
 
-      <Card title="Publish" className="mb-6 bg-sky-50">
-        <form action={publishPropertyAction} className="grid gap-4">
-          <input type="hidden" name="propertyId" value={property.id} />
-          <div className="flex flex-wrap gap-4">
-            {PUBLISH_PLATFORMS.map((platform) => (
-              <label key={platform.value} className="flex items-center gap-2 text-sm">
-                <input type="checkbox" name="platforms" value={platform.value} defaultChecked />
-                {platform.label}
-              </label>
-            ))}
-          </div>
-          <div>
-            <SubmitButton className={buttonClass} pendingLabel="Publishing…">
-              Publish to selected platforms
-            </SubmitButton>
-          </div>
-          <p className="text-xs text-slate-600">
-            RentEase publishes instantly. External platforms need `PUBLISH_WEBHOOK_URL` configured
-            and appear as pending until the integration returns a link. Click again to refresh.
-          </p>
-        </form>
-
-        <div className="mt-4 border-t border-sky-200 pt-4">
-          <p className="text-sm font-medium text-slate-700">Published</p>
-          {publications.length === 0 ? (
-            <p className="mt-1 text-sm text-slate-600">Not published yet.</p>
-          ) : (
-            <ul className="mt-2 space-y-1 text-sm text-slate-700">
-              {publications.map((publication) => (
-                <li key={publication.id} className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium">
-                    {PUBLISH_PLATFORMS.find((item) => item.value === publication.platform)?.label ??
-                      publication.platform}
-                  </span>
-                  <Badge tone={publication.status === 'PUBLISHED' ? 'green' : 'amber'}>
-                    {publication.status.toLowerCase()}
-                  </Badge>
-                  <span className="text-slate-500">
-                    {publication.publishedAt.toISOString().slice(0, 10)}
-                  </span>
-                  {publication.url ? (
-                    publication.url.startsWith('/') ? (
-                      <Link href={publication.url} className="underline">
-                        Open
-                      </Link>
-                    ) : (
-                      <a
-                        href={publication.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="underline"
-                      >
-                        Open
-                      </a>
-                    )
-                  ) : null}
-                </li>
+      {property.verification === 'VERIFIED' ? (
+        <Card title="Publish" className="mb-6 bg-sky-50">
+          <form action={publishPropertyAction} className="grid gap-4">
+            <input type="hidden" name="propertyId" value={property.id} />
+            <div className="flex flex-wrap gap-4">
+              {PUBLISH_PLATFORMS.map((platform) => (
+                <label key={platform.value} className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" name="platforms" value={platform.value} defaultChecked />
+                  {platform.label}
+                </label>
               ))}
-            </ul>
-          )}
-        </div>
-      </Card>
+            </div>
+            <div>
+              <SubmitButton className={buttonClass} pendingLabel="Publishing…">
+                Publish to selected platforms
+              </SubmitButton>
+            </div>
+            <p className="text-xs text-slate-600">
+              RentEase publishes instantly. External platforms need `PUBLISH_WEBHOOK_URL` configured
+              and appear as pending until the integration returns a link. Click again to refresh.
+            </p>
+          </form>
+
+          <div className="mt-4 border-t border-sky-200 pt-4">
+            <p className="text-sm font-medium text-slate-700">Published</p>
+            {publications.length === 0 ? (
+              <p className="mt-1 text-sm text-slate-600">Not published yet.</p>
+            ) : (
+              <ul className="mt-2 space-y-1 text-sm text-slate-700">
+                {publications.map((publication) => (
+                  <li key={publication.id} className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium">
+                      {PUBLISH_PLATFORMS.find((item) => item.value === publication.platform)
+                        ?.label ?? publication.platform}
+                    </span>
+                    <Badge tone={publication.status === 'PUBLISHED' ? 'green' : 'amber'}>
+                      {publication.status.toLowerCase()}
+                    </Badge>
+                    <span className="text-slate-500">
+                      {publication.publishedAt.toISOString().slice(0, 10)}
+                    </span>
+                    {publication.url ? (
+                      publication.url.startsWith('/') ? (
+                        <Link href={publication.url} className="underline">
+                          Open
+                        </Link>
+                      ) : (
+                        <a
+                          href={publication.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="underline"
+                        >
+                          Open
+                        </a>
+                      )
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </Card>
+      ) : (
+        <Card title="Publish" className="mb-6 bg-amber-50">
+          <p className="text-sm text-slate-700">
+            Publishing is locked until an administrator verifies this property. Pending properties
+            cannot be published, leased, or booked for showings.
+          </p>
+        </Card>
+      )}
 
       <Card title="Status" className="mb-6 bg-emerald-50">
         <div className="flex flex-wrap items-center gap-3 text-sm">
@@ -371,8 +380,14 @@ export default async function PropertyDetailPage({
           >
             {VERIFICATION_LABEL[property.verification] ?? property.verification}
           </Badge>
-          <Badge tone={activeLease ? 'green' : 'blue'}>
-            {activeLease ? 'Rented' : 'Available'}
+          <Badge
+            tone={property.verification !== 'VERIFIED' ? 'amber' : activeLease ? 'green' : 'blue'}
+          >
+            {property.verification !== 'VERIFIED'
+              ? 'Not rentable'
+              : activeLease
+                ? 'Rented'
+                : 'Available'}
           </Badge>
           <Badge tone={property.published ? 'green' : 'gray'}>
             {property.published ? 'Published' : 'Not published'}

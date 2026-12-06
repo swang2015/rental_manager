@@ -169,6 +169,11 @@ export async function decideApplication(input: {
   assertCondition(application.status === 'SUBMITTED', 'This application was already decided.', 'invalid_state');
 
   if (input.approved) {
+    assertCondition(
+      application.property.verification === 'VERIFIED',
+      'Verify this property before approving an application.',
+      'invalid_state',
+    );
     const unit = assertFound(
       application.unitId
         ? await prisma.unit.findFirst({

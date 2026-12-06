@@ -115,7 +115,11 @@ export async function getPublishedProperty(propertyId: string) {
 
 export async function getSlotForBooking(slotId: string) {
   return prisma.viewingSlot.findFirst({
-    where: { id: slotId, ...OPEN_SLOT },
+    where: {
+      id: slotId,
+      ...OPEN_SLOT,
+      property: { verification: 'VERIFIED', published: true },
+    },
     include: {
       property: { include: { owner: { select: { name: true } } } },
     },
@@ -286,7 +290,12 @@ export async function bookViewing(input: {
   const appointment = await prisma.$transaction(async (tx) => {
     const slot = assertFound(
       await tx.viewingSlot.findFirst({
-        where: { id: input.slotId, status: 'OPEN', startsAt: { gt: new Date() } },
+        where: {
+          id: input.slotId,
+          status: 'OPEN',
+          startsAt: { gt: new Date() },
+          property: { verification: 'VERIFIED', published: true },
+        },
         include: { property: true },
       }),
       'That viewing time is no longer available.',
@@ -356,6 +365,7 @@ export async function rescheduleAppointment(token: string, newSlotId: string) {
           propertyId: appointment.propertyId,
           status: 'OPEN',
           startsAt: { gt: new Date() },
+          property: { verification: 'VERIFIED', published: true },
         },
       }),
       'That viewing time is no longer available.',
@@ -456,7 +466,7 @@ export async function listOpenSlotsForProperty(propertyId: string) {
 
 export async function listRealtorProperties(realtorUserId: string) {
   return prisma.property.findMany({
-    where: { realtorUserId, archivedAt: null },
+    where: { realtorUserId, archivedAt: null, verification: 'VERIFIED' },
     include: { owner: { select: { name: true } } },
     orderBy: { name: 'asc' },
   });
