@@ -67,7 +67,13 @@ export async function getSessionUser() {
   });
 
   if (!session) return null;
-  if (session.expiresAt.getTime() <= Date.now()) {
+
+  // Enforce an absolute 12-hour lifetime even for sessions created before this
+  // limit existed (their stored expiresAt may still be 30 days out).
+  if (
+    session.createdAt.getTime() + SESSION_MAX_AGE_MS <= Date.now() ||
+    session.expiresAt.getTime() <= Date.now()
+  ) {
     await prisma.session.deleteMany({ where: { id: session.id } });
     return null;
   }
