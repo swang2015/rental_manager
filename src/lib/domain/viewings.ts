@@ -3,13 +3,12 @@ import type { SessionUser } from '@/lib/auth/session';
 import { hashToken } from '@/lib/auth/session';
 import { prisma } from '@/lib/db';
 import { hashPassword } from '@/lib/auth/password';
-import { appUrl } from '@/lib/auth/verification';
+import { appUrl, sendVerificationEmail } from '@/lib/auth/verification';
 import { buildAppointmentEmail, buildAppointmentCancelledEmail, sendEmail } from '@/lib/email';
 import { assertCondition, assertFound } from '@/lib/domain/errors';
 
 const TIME_ZONE = 'America/New_York';
 const SLOT_MINUTES = 30;
-const SETUP_TTL_MS = 24 * 60 * 60 * 1000;
 
 function partsInZone(date: Date) {
   const parts = new Intl.DateTimeFormat('en-US', {
@@ -84,7 +83,7 @@ const OPEN_SLOT = {
 
 export async function listPublishedProperties() {
   return prisma.property.findMany({
-    where: { published: true, archivedAt: null, type: 'RENTAL', verification: 'VERIFIED' },
+    where: { archivedAt: null, type: 'RENTAL', verification: 'VERIFIED' },
     include: {
       owner: { select: { name: true } },
       units: { where: { archivedAt: null }, orderBy: { label: 'asc' } },
@@ -100,7 +99,7 @@ export async function listPublishedProperties() {
 
 export async function getPublishedProperty(propertyId: string) {
   return prisma.property.findFirst({
-    where: { id: propertyId, published: true, archivedAt: null, verification: 'VERIFIED' },
+    where: { id: propertyId, archivedAt: null, verification: 'VERIFIED' },
     include: {
       owner: { select: { name: true, email: true } },
       units: { where: { archivedAt: null }, orderBy: { label: 'asc' } },
@@ -118,7 +117,7 @@ export async function getSlotForBooking(slotId: string) {
     where: {
       id: slotId,
       ...OPEN_SLOT,
-      property: { verification: 'VERIFIED', published: true },
+      property: { verification: 'VERIFIED' },
     },
     include: {
       property: { include: { owner: { select: { name: true } } } },
@@ -240,22 +239,12 @@ function newManageToken(): { token: string; hash: string } {
   return { token, hash: hashToken(token) };
 }
 
-async function setupTokenFor(userId: string): Promise<string> {
-  const token = randomBytes(24).toString('base64url');
-  await prisma.accountSetupToken.updateMany({
-    where: { userId, usedAt: null },
-    data: { usedAt: new Date() },
-  });
-  await prisma.accountSetupToken.create({
-    data: { userId, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + SETUP_TTL_MS) },
-  });
-  return token;
-}
 
 export async function bookViewing(input: {
   slotId: string;
   name: string;
   email: string;
+  password?: string;
   phone?: string | null;
   notes?: string | null;
   userId?: string | null;
@@ -268,21 +257,21 @@ export async function bookViewing(input: {
     ? await prisma.user.findUnique({ where: { id: input.userId } })
     : await prisma.user.findUnique({ where: { email } });
 
-  let setupToken: string | null = null;
   if (!user) {
+    assertCondition(
+      (input.password ?? '').length >= 8,
+      'Choose a password with at least 8 characters.',
+    );
     user = await prisma.user.create({
       data: {
         email,
         name: input.name.trim(),
         phone: input.phone?.trim() || null,
-        passwordHash: await hashPassword(randomBytes(24).toString('base64url')),
+        passwordHash: await hashPassword(input.password!),
         status: 'PENDING',
         roles: { create: { role: 'TENANT' } },
       },
     });
-  }
-  if (!user.emailVerifiedAt) {
-    setupToken = await setupTokenFor(user.id);
   }
 
   const manage = newManageToken();
@@ -294,7 +283,7 @@ export async function bookViewing(input: {
           id: input.slotId,
           status: 'OPEN',
           startsAt: { gt: new Date() },
-          property: { verification: 'VERIFIED', published: true },
+          property: { verification: 'VERIFIED' },
         },
         include: { property: true },
       }),
@@ -326,7 +315,6 @@ export async function bookViewing(input: {
 
   const base = await appUrl();
   const manageUrl = `${base}/appointments/${manage.token}`;
-  const setupUrl = setupToken ? `${base}/setup-account/${setupToken}` : undefined;
 
   await sendEmail({
     to: email,
@@ -336,9 +324,16 @@ export async function bookViewing(input: {
       address: appointment.propertyAddress,
       startsAt: appointment.startsAt,
       manageUrl,
-      setupUrl,
     }),
   });
+
+  if (!user.emailVerifiedAt) {
+    try {
+      await sendVerificationEmail({ id: user.id, email: user.email, name: user.name });
+    } catch (error) {
+      console.error('[verification email] failed', error);
+    }
+  }
 
   return { manageToken: manage.token, appointmentId: appointment.appointment.id };
 }
@@ -365,7 +360,7 @@ export async function rescheduleAppointment(token: string, newSlotId: string) {
           propertyId: appointment.propertyId,
           status: 'OPEN',
           startsAt: { gt: new Date() },
-          property: { verification: 'VERIFIED', published: true },
+          property: { verification: 'VERIFIED' },
         },
       }),
       'That viewing time is no longer available.',
@@ -478,4 +473,24 @@ export async function listRealtors() {
     select: { id: true, name: true, email: true },
     orderBy: { name: 'asc' },
   });
+}
+
+export async function listCalendarSlots(year: number, month: number) {
+  const start = easternToUtc(`${year}-${String(month).padStart(2, '0')}-01`, '00:00');
+  const nextMonth = month === 12 ? `${year + 1}-01-01` : `${year}-${String(month + 1).padStart(2, '0')}-01`;
+  const end = easternToUtc(nextMonth, '00:00');
+
+  return prisma.viewingSlot.findMany({
+    where: {
+      status: 'OPEN',
+      startsAt: { gte: start, lt: end },
+      property: { verification: 'VERIFIED', archivedAt: null, type: 'RENTAL' },
+    },
+    include: { property: { select: { id: true, name: true } } },
+    orderBy: { startsAt: 'asc' },
+  });
+}
+
+export function easternDateKey(date: Date): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE }).format(date);
 }

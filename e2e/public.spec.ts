@@ -2,18 +2,15 @@ import { expect, test } from '@playwright/test';
 import { selectByText, signIn, signOut } from './helpers';
 
 test('a visitor books a showing and can cancel it', async ({ page }) => {
-  await page.goto('/listings');
-  await expect(page.getByRole('heading', { name: 'Available rentals' })).toBeVisible();
-  await expect(page.getByText('Maple Court').first()).toBeVisible();
-
-  await page.getByRole('link', { name: 'View details' }).first().click();
-  await expect(page.getByRole('heading', { name: 'Maple Court' })).toBeVisible();
+  await page.goto('/calendar');
+  await expect(page.getByRole('heading', { name: 'Showing calendar' })).toBeVisible();
 
   await page.locator('a[href^="/book/"]').first().click();
   await expect(page.getByRole('heading', { name: 'Book a showing' })).toBeVisible();
 
   await page.getByLabel('Your name').fill('Visitor One');
   await page.getByLabel('Email').fill('visitor.one@e2e.test');
+  await page.getByLabel('Password (for new accounts)').fill('password123');
   await page.getByLabel('Phone (optional)').fill('+1 212 555 0199');
   await page.getByRole('button', { name: 'Confirm 30-minute showing' }).click();
 
@@ -31,7 +28,11 @@ test('a tenant applies and the owner approves, creating a draft lease', async ({
   await page.waitForURL('**/portal');
 
   await page.goto('/listings');
-  await page.getByRole('link', { name: 'View details' }).first().click();
+  await page
+    .locator('section')
+    .filter({ hasText: 'Maple Court' })
+    .getByRole('link', { name: 'View details' })
+    .click();
   await page.getByRole('link', { name: 'Apply' }).first().click();
   await page.waitForURL(/\/apply\/.+/);
 

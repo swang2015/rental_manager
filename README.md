@@ -142,9 +142,10 @@ queue has an example.
    (`isSuperAdmin`).
 2. After that, every `/sign-up` creates a **tenant account** with no role picker.
    The account is `PENDING` until the user clicks the link in the verification
-   email; clicking it activates the account and signs them in. New accounts use US
-   Eastern time by default. The link lasts 24 hours and can be resent from
-   `/check-email`.
+   email. Unverified users can still sign in to view their appointments, but every
+   other workspace redirects them back to `/appointments` until they verify. New
+   accounts use US Eastern time by default; the link lasts 24 hours and can be
+   resent from `/check-email`.
 3. The administrator invites a user from **/admin → Invite user** by email and role.
    The invitation email is sent automatically and expires after 3 days. Pending
    invitations are listed and can be deleted; re-sending the same invitation expires
@@ -230,14 +231,14 @@ docs/                   authorization, invitations, billing
   owner chooses to change them.
 - Photos and videos upload to the private R2/S3 bucket under `properties/<id>/` and
   are served from `/media/...`; application documents stay private.
-- **Publish** is a separate section: pick one or more platforms and publish in one
-  click. RentEase publishes immediately; external platforms return a link from the
-  optional `PUBLISH_WEBHOOK_URL`, otherwise they stay `pending`.
-- Owners publish a rental from **Properties** (public description, optional realtor,
-  and a published checkbox). Published homes appear at `/listings`.
+- **Publish** only controls external rental platforms. Pick one or more platforms and
+  publish in one click; external platforms return a link from the optional
+  `PUBLISH_WEBHOOK_URL`, otherwise they stay `pending`. Internal `/listings` show
+  verified rentals independently of external publishing.
 - Owners, assigned realtors, and admins create **30-minute showing slots** (US Eastern).
-  Visitors book with their email; the confirmation email contains a manage link to
-  reschedule or cancel. New bookers receive a setup link to choose a password.
+  A public **Showing calendar** at `/calendar` lets anyone pick a slot without an
+  account. Booking asks for name, email, and a password; the confirmation/reminder
+  email contains a manage link to reschedule or cancel.
 - Tenants can apply for an available rental from a listing. The application collects
   income/employer details and uploads a pay stub, government ID, and credit report.
   Documents go to a private S3/R2 bucket (or `./.uploads` locally).

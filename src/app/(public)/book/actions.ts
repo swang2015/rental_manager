@@ -14,6 +14,7 @@ export async function bookSlotAction(form: FormData): Promise<void> {
     const result = await bookViewing({
       slotId,
       name: formValue(form, 'name'),
+      password: formValue(form, 'password') || undefined,
       email: formValue(form, 'email'),
       phone: formValue(form, 'phone') || null,
       notes: formValue(form, 'notes') || null,

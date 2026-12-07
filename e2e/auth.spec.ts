@@ -129,7 +129,7 @@ test('a new account starts as a tenant and waits for an invitation', async ({ pa
   await expect(page.getByRole('heading', { name: 'Waiting for an invitation' })).toBeVisible();
 });
 
-test('an unverified account cannot sign in', async ({ page }) => {
+test('an unverified account can sign in but only reach appointments', async ({ page }) => {
   await page.goto('/sign-up');
   await page.getByLabel('Your name').fill('Unverified User');
   await page.getByLabel('Email').fill('unverified@e2e.test');
@@ -142,7 +142,11 @@ test('an unverified account cannot sign in', async ({ page }) => {
   await page.getByLabel('Email').fill('unverified@e2e.test');
   await page.getByLabel('Password').fill('password123');
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByText('Verify your email address before signing in')).toBeVisible();
+  await page.waitForURL('**/appointments');
+  await expect(page.getByText('Your account is not verified yet')).toBeVisible();
+
+  await page.goto('/portal');
+  await expect(page).toHaveURL(/\/appointments$/);
 });
 
 test('the administrator can change an account to an owner', async ({ page }) => {

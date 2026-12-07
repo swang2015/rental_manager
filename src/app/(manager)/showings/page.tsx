@@ -56,7 +56,7 @@ export default async function ViewingsPage({
               <select name="propertyId" required className={inputClass}>
                 {properties.map((property) => (
                   <option key={property.id} value={property.id}>
-                    {property.name} {property.published ? '· published' : '· not published'}
+                    {property.name}
                   </option>
                 ))}
               </select>

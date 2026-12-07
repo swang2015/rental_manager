@@ -389,8 +389,10 @@ export default async function PropertyDetailPage({
                 ? 'Rented'
                 : 'Available'}
           </Badge>
-          <Badge tone={property.published ? 'green' : 'gray'}>
-            {property.published ? 'Published' : 'Not published'}
+          <Badge tone={publications.some((item) => item.status === 'PUBLISHED') ? 'green' : 'gray'}>
+            {publications.some((item) => item.status === 'PUBLISHED')
+              ? 'Published externally'
+              : 'Not published externally'}
           </Badge>
         </div>
 

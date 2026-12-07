@@ -116,16 +116,6 @@ export async function signInAction(form: FormData): Promise<void> {
     return await fail('/sign-in', new Error('The email or password is incorrect.'), { returnTo });
   }
 
-  if (!user.emailVerifiedAt) {
-    return await fail(
-      '/sign-in',
-      new Error(
-        'Verify your email address before signing in. Use the link we sent, or request a new one.',
-      ),
-      { returnTo },
-    );
-  }
-
   clearLoginFailures(email);
   await createSession(user.id);
 

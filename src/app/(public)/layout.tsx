@@ -16,6 +16,12 @@ export default async function PublicLayout({ children }: { children: React.React
               Browse rentals
             </Link>
             <Link
+              href="/calendar"
+              className="text-sm text-slate-700 no-underline hover:underline"
+            >
+              Showing calendar
+            </Link>
+            <Link
               href="/appointments"
               className="text-sm text-slate-700 no-underline hover:underline"
             >

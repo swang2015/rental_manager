@@ -88,6 +88,7 @@ export function hasRole(user: SessionUser, role: UserRoleType): boolean {
 }
 
 export function homePathForUser(user: SessionUser): string {
+  if (!user.emailVerifiedAt) return '/appointments';
   if (user.isSuperAdmin || hasRole(user, 'ADMIN')) return '/admin';
   if (hasRole(user, 'OWNER')) return '/dashboard';
   if (hasRole(user, 'REALTOR')) return '/realtor';
@@ -140,6 +141,7 @@ export async function setActiveOwnerCookie(ownerUserId: string): Promise<void> {
 export async function requireManager() {
   const user = await getSessionUser();
   if (!user) redirect('/sign-in');
+  if (!user.emailVerifiedAt) redirect('/appointments');
 
   if (user.isSuperAdmin || hasRole(user, 'ADMIN')) {
     const owner = await selectedOwnerForSuperAdmin();
@@ -174,6 +176,7 @@ export async function requireVerifiedOwner() {
 export async function requireTenant() {
   const user = await getSessionUser();
   if (!user) redirect('/sign-in');
+  if (!user.emailVerifiedAt) redirect('/appointments');
 
   if (!hasRole(user, 'TENANT') || user.tenancies.length === 0) {
     if (user.isSuperAdmin || hasRole(user, 'ADMIN')) redirect('/admin');
@@ -197,6 +200,7 @@ export async function requireTenant() {
 export async function requireVendor() {
   const user = await getSessionUser();
   if (!user) redirect('/sign-in');
+  if (!user.emailVerifiedAt) redirect('/appointments');
 
   if (!hasRole(user, 'VENDOR') || user.vendors.length === 0) {
     if (user.isSuperAdmin || hasRole(user, 'ADMIN')) redirect('/admin');
@@ -227,6 +231,7 @@ export async function requireSuperAdmin(): Promise<SessionUser> {
 export async function requireAdmin(): Promise<SessionUser> {
   const user = await getSessionUser();
   if (!user) redirect('/sign-in');
+  if (!user.emailVerifiedAt) redirect('/appointments');
   if (!user.isSuperAdmin && !hasRole(user, 'ADMIN')) {
     redirect(homePathForUser(user));
   }
@@ -237,6 +242,7 @@ export async function requireAdmin(): Promise<SessionUser> {
 export async function requireApplicant(): Promise<SessionUser> {
   const user = await getSessionUser();
   if (!user) redirect('/sign-in');
+  if (!user.emailVerifiedAt) redirect('/appointments');
   if (!hasRole(user, 'TENANT') && !user.isSuperAdmin && !hasRole(user, 'ADMIN')) {
     redirect(homePathForUser(user));
   }
@@ -246,6 +252,7 @@ export async function requireApplicant(): Promise<SessionUser> {
 export async function requireRealtor(): Promise<SessionUser> {
   const user = await getSessionUser();
   if (!user) redirect('/sign-in');
+  if (!user.emailVerifiedAt) redirect('/appointments');
   if (!user.isSuperAdmin && !hasRole(user, 'ADMIN') && !hasRole(user, 'REALTOR')) {
     redirect(homePathForUser(user));
   }

@@ -60,6 +60,14 @@ export default async function BookViewingPage({
           <Field label="Phone (optional)">
             <input name="phone" defaultValue={user?.phone ?? ''} className={inputClass} />
           </Field>
+          {!user || !user.emailVerifiedAt ? (
+            <Field
+              label="Password (for new accounts)"
+              hint="At least 8 characters. You can sign in to see this appointment."
+            >
+              <input name="password" type="password" autoComplete="new-password" className={inputClass} />
+            </Field>
+          ) : null}
           <Field label="Notes (optional)">
             <input name="notes" className={inputClass} />
           </Field>

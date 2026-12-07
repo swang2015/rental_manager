@@ -16,6 +16,15 @@ export default async function MyAppointmentsPage() {
         title="My appointments"
         subtitle="Upcoming and past showings booked with your email."
       />
+      {!user.emailVerifiedAt ? (
+        <div className="mb-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          Your account is not verified yet. You can view appointments, but other features unlock
+          after you click the verification link sent to your email.{' '}
+          <a href="/check-email" className="font-medium underline">
+            Resend verification
+          </a>
+        </div>
+      ) : null}
       <Card title="Showings">
         {appointments.length === 0 ? (
           <p className="text-sm text-slate-600">

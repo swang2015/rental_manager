@@ -2,7 +2,6 @@ import { prisma } from '@/lib/db';
 import { assertCondition, assertFound } from '@/lib/domain/errors';
 
 export const PUBLISH_PLATFORMS = [
-  { value: 'RENTEASE', label: 'RentEase listings' },
   { value: 'ZILLOW', label: 'Zillow' },
   { value: 'APARTMENTS', label: 'Apartments.com' },
   { value: 'FACEBOOK', label: 'Facebook Marketplace' },
@@ -34,10 +33,7 @@ export async function publishListing(
     let url: string | null = null;
     let status = 'PENDING';
 
-    if (platform === 'RENTEASE') {
-      url = listingUrl;
-      status = 'PUBLISHED';
-    } else if (webhook) {
+    if (webhook) {
       try {
         const response = await fetch(webhook, {
           method: 'POST',
@@ -88,9 +84,6 @@ export async function publishListing(
     });
   }
 
-  if (platforms.includes('RENTEASE')) {
-    await prisma.property.update({ where: { id: property.id }, data: { published: true } });
-  }
 
   return prisma.listingPublication.findMany({
     where: { propertyId: property.id },
