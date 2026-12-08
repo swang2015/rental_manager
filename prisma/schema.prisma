@@ -133,6 +133,7 @@ model User {
   accountSetupTokens  AccountSetupToken[]
   realtorProperties   Property[]           @relation("PropertyRealtor")
   slotsCreated        ViewingSlot[]        @relation("SlotCreator")
+  showingBlocks       ShowingBlock[]       @relation("ShowingBlockCreator")
   appointments        ViewingAppointment[]
   applications        Application[]
   conversations       Conversation[]  @relation("ConversationOwner")
@@ -265,6 +266,7 @@ model Property {
   photoUrls     String[]     @default([])
   videoUrl      String?
   published     Boolean      @default(false)
+  showingsEnabled Boolean    @default(false)
   realtorUserId String?
   verification  PropertyVerificationStatus @default(PENDING)
   verifiedAt    DateTime?
@@ -279,6 +281,7 @@ model Property {
   units        Unit[]
   requests     MaintenanceRequest[]
   viewings     ViewingSlot[]
+  showingBlocks ShowingBlock[]
   appointments ViewingAppointment[]
   applications Application[]
   publications ListingPublication[]
@@ -502,6 +505,23 @@ model ViewingSlot {
   appointments ViewingAppointment[]
 
   @@unique([propertyId, startsAt])
+  @@index([ownerUserId, startsAt])
+  @@index([propertyId, startsAt])
+}
+
+model ShowingBlock {
+  id              String   @id @default(cuid())
+  ownerUserId     String
+  propertyId      String
+  createdByUserId String
+  startsAt        DateTime
+  endsAt          DateTime
+  note            String?
+  createdAt       DateTime @default(now())
+
+  property  Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  createdBy User     @relation("ShowingBlockCreator", fields: [createdByUserId], references: [id], onDelete: Cascade)
+
   @@index([ownerUserId, startsAt])
   @@index([propertyId, startsAt])
 }

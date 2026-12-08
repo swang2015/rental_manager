@@ -48,13 +48,16 @@ export async function submitApplication(input: {
         archivedAt: null,
         type: 'RENTAL',
         verification: 'VERIFIED',
+        showingsEnabled: true,
       },
       include: { units: true },
     }),
     'This listing is not available.',
   );
   const unit = assertFound(
-    property.units.find((candidate) => candidate.id === input.unitId && candidate.archivedAt === null),
+    property.units.find(
+      (candidate) => candidate.id === input.unitId && candidate.archivedAt === null,
+    ),
     'Choose an available unit.',
   );
 
@@ -165,7 +168,11 @@ export async function decideApplication(input: {
     }),
     'Application not found.',
   );
-  assertCondition(application.status === 'SUBMITTED', 'This application was already decided.', 'invalid_state');
+  assertCondition(
+    application.status === 'SUBMITTED',
+    'This application was already decided.',
+    'invalid_state',
+  );
 
   if (input.approved) {
     assertCondition(
@@ -185,7 +192,9 @@ export async function decideApplication(input: {
     assertCondition(activeLease === 0, 'That unit already has an active lease.', 'conflict');
 
     const start = application.moveInDate;
-    const end = new Date(Date.UTC(start.getUTCFullYear() + 1, start.getUTCMonth(), start.getUTCDate()));
+    const end = new Date(
+      Date.UTC(start.getUTCFullYear() + 1, start.getUTCMonth(), start.getUTCDate()),
+    );
 
     await prisma.$transaction(async (tx) => {
       const tenant = await tx.tenant.upsert({
@@ -276,7 +285,12 @@ export async function getDocumentForDownload(applicationId: string, documentId: 
 
 export async function getPublicApplicationContext(propertyId: string) {
   const property = await prisma.property.findFirst({
-    where: { id: propertyId, archivedAt: null, verification: 'VERIFIED' },
+    where: {
+      id: propertyId,
+      archivedAt: null,
+      verification: 'VERIFIED',
+      showingsEnabled: true,
+    },
     include: {
       units: { where: { archivedAt: null }, orderBy: { label: 'asc' } },
     },
@@ -284,4 +298,3 @@ export async function getPublicApplicationContext(propertyId: string) {
   if (!property) return null;
   return property;
 }
-

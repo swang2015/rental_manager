@@ -9,6 +9,7 @@ import {
   createProperty,
   createUnit,
   removeUnit,
+  setShowingsEnabled,
   setUnitAvailable,
   setUnitOffMarket,
   updateProperty,
@@ -81,6 +82,39 @@ export async function updatePropertyAction(form: FormData): Promise<void> {
   }
   revalidatePath(`/properties/${propertyId}`);
   return await succeed(`/properties/${propertyId}`, 'Property updated.');
+}
+
+export async function setShowingsPublicAction(form: FormData): Promise<void> {
+  const { db } = await requireManager();
+  const propertyId = formValue(form, 'propertyId');
+  const enabled = formValue(form, 'enabled') === 'true';
+  const requested = formValue(form, 'returnTo');
+  const returnTo =
+    requested === '/showings' ||
+    requested === '/properties' ||
+    /^\/showings\/[a-zA-Z0-9]+$/.test(requested)
+      ? requested
+      : `/properties/${propertyId}`;
+
+  try {
+    await setShowingsEnabled(db, propertyId, enabled);
+  } catch (error) {
+    return await fail(returnTo, error);
+  }
+
+  revalidatePath('/listings');
+  revalidatePath('/calendar');
+  revalidatePath(`/calendar/${propertyId}`);
+  revalidatePath('/properties');
+  revalidatePath('/showings');
+  revalidatePath(`/showings/${propertyId}`);
+  revalidatePath(`/properties/${propertyId}`);
+  return await succeed(
+    returnTo,
+    enabled
+      ? 'This property is now listed publicly with its own showing calendar.'
+      : 'This property is no longer publicly listed.',
+  );
 }
 
 export async function archivePropertyAction(form: FormData): Promise<void> {
@@ -287,5 +321,8 @@ export async function publishPropertyAction(form: FormData): Promise<void> {
   }
 
   revalidatePath(`/properties/${propertyId}`);
-  return await succeed(`/properties/${propertyId}`, 'Listing published. You can publish again to refresh it.');
+  return await succeed(
+    `/properties/${propertyId}`,
+    'Listing published. You can publish again to refresh it.',
+  );
 }

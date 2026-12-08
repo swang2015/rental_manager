@@ -40,17 +40,17 @@ export default async function ListingsPage() {
                 ) : null}
                 <p className="mt-2 text-sm text-slate-600">
                   Next showing:{' '}
-                  {property.viewings[0] ? formatSlotLabel(property.viewings[0].startsAt) : 'none scheduled'}
+                  {property.viewings[0]
+                    ? formatSlotLabel(property.viewings[0].startsAt)
+                    : 'none scheduled'}
                 </p>
                 <div className="mt-4 flex flex-wrap gap-3">
                   <Link href={`/listings/${property.id}`} className={secondaryButtonClass}>
                     View details
                   </Link>
-                  {property.viewings[0] ? (
-                    <Link href={`/book/${property.viewings[0].id}`} className={secondaryButtonClass}>
-                      Book a showing
-                    </Link>
-                  ) : null}
+                  <Link href={`/calendar/${property.id}`} className={secondaryButtonClass}>
+                    Showing calendar
+                  </Link>
                 </div>
               </Card>
             );

@@ -162,6 +162,7 @@ async function main() {
     data: {
       published: true,
       verification: 'VERIFIED',
+      showingsEnabled: true,
       verifiedAt: new Date(),
       description:
         'Bright two-bedroom home near the river, with an updated kitchen, in-unit laundry, and a small balcony. Walk to transit and groceries.',

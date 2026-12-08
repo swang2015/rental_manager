@@ -222,6 +222,27 @@ export async function updateProperty(db: ScopedDb, propertyId: string, input: Pr
   }
 }
 
+export async function setShowingsEnabled(db: ScopedDb, propertyId: string, enabled: boolean) {
+  const property = assertFound(await getProperty(db, propertyId), 'Property not found.');
+  assertCondition(
+    property.archivedAt === null,
+    'Archived properties cannot be changed.',
+    'invalid_state',
+  );
+  if (enabled) {
+    assertCondition(
+      property.verification === 'VERIFIED',
+      'This property must be verified before its showing calendar can be made public.',
+      'invalid_state',
+    );
+  }
+  const result = await db.property.updateMany({
+    where: { id: propertyId },
+    data: { showingsEnabled: enabled },
+  });
+  assertCondition(result.count === 1, 'Property not found.', 'not_found');
+}
+
 export async function archiveProperty(db: ScopedDb, propertyId: string) {
   const activeLeases = await db.lease.count({
     where: { unit: { propertyId }, status: 'ACTIVE' },
@@ -393,7 +414,11 @@ export async function listAvailableUnits(db: ScopedDb) {
       archivedAt: null,
       status: 'AVAILABLE',
       leases: { none: { status: 'ACTIVE' } },
-      property: { verification: 'VERIFIED', type: 'RENTAL', archivedAt: null },
+      property: {
+        verification: 'VERIFIED',
+        type: 'RENTAL',
+        archivedAt: null,
+      },
     },
     include: { property: true },
     orderBy: [{ property: { name: 'asc' } }, { label: 'asc' }],

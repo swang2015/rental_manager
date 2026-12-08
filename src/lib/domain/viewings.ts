@@ -83,7 +83,12 @@ const OPEN_SLOT = {
 
 export async function listPublishedProperties() {
   return prisma.property.findMany({
-    where: { archivedAt: null, type: 'RENTAL', verification: 'VERIFIED' },
+    where: {
+      archivedAt: null,
+      type: 'RENTAL',
+      verification: 'VERIFIED',
+      showingsEnabled: true,
+    },
     include: {
       owner: { select: { name: true } },
       units: { where: { archivedAt: null }, orderBy: { label: 'asc' } },
@@ -99,7 +104,12 @@ export async function listPublishedProperties() {
 
 export async function getPublishedProperty(propertyId: string) {
   return prisma.property.findFirst({
-    where: { id: propertyId, archivedAt: null, verification: 'VERIFIED' },
+    where: {
+      id: propertyId,
+      archivedAt: null,
+      verification: 'VERIFIED',
+      showingsEnabled: true,
+    },
     include: {
       owner: { select: { name: true, email: true } },
       units: { where: { archivedAt: null }, orderBy: { label: 'asc' } },
@@ -117,7 +127,7 @@ export async function getSlotForBooking(slotId: string) {
     where: {
       id: slotId,
       ...OPEN_SLOT,
-      property: { verification: 'VERIFIED' },
+      property: { verification: 'VERIFIED', showingsEnabled: true },
     },
     include: {
       property: { include: { owner: { select: { name: true } } } },
@@ -172,25 +182,176 @@ export async function createViewingSlots(input: {
     'Use 30-minute increments.',
   );
 
-  const rows: { ownerUserId: string; propertyId: string; createdByUserId: string; startsAt: Date; endsAt: Date }[] = [];
+  const rows: {
+    ownerUserId: string;
+    propertyId: string;
+    createdByUserId: string;
+    startsAt: Date;
+    endsAt: Date;
+  }[] = [];
+  const blocks = await prisma.showingBlock.findMany({
+    where: {
+      propertyId: property.id,
+      startsAt: { lt: end },
+      endsAt: { gt: start },
+    },
+    select: { startsAt: true, endsAt: true },
+  });
   for (let at = start.getTime(); at < end.getTime(); at += SLOT_MINUTES * 60_000) {
+    const slotEnd = at + SLOT_MINUTES * 60_000;
+    const blocked = blocks.some(
+      (block) => at < block.endsAt.getTime() && slotEnd > block.startsAt.getTime(),
+    );
+    if (blocked) continue;
     rows.push({
       ownerUserId: property.ownerUserId,
       propertyId: property.id,
       createdByUserId: input.createdByUserId,
       startsAt: new Date(at),
-      endsAt: new Date(at + SLOT_MINUTES * 60_000),
+      endsAt: new Date(slotEnd),
     });
   }
 
+  if (rows.length === 0) return 0;
   const result = await prisma.viewingSlot.createMany({ data: rows, skipDuplicates: true });
   return result.count;
+}
+
+export async function removeOpenSlot(propertyId: string, slotId: string): Promise<void> {
+  const result = await prisma.viewingSlot.deleteMany({
+    where: { id: slotId, propertyId, status: 'OPEN' },
+  });
+  assertCondition(
+    result.count === 1,
+    'This slot cannot be removed. Booked showings must be cancelled first.',
+    'invalid_state',
+  );
+}
+
+export async function listSlotsInRange(propertyId: string, start: Date, end: Date) {
+  return prisma.viewingSlot.findMany({
+    where: {
+      propertyId,
+      startsAt: { gte: start, lt: end },
+      status: { in: ['OPEN', 'BOOKED'] },
+    },
+    include: {
+      appointments: {
+        where: { status: 'BOOKED' },
+        select: { id: true, name: true, email: true },
+        take: 1,
+      },
+    },
+    orderBy: { startsAt: 'asc' },
+  });
+}
+
+export async function listShowingBlocks(propertyId: string, start: Date, end: Date) {
+  return prisma.showingBlock.findMany({
+    where: {
+      propertyId,
+      startsAt: { lt: end },
+      endsAt: { gt: start },
+    },
+    orderBy: { startsAt: 'asc' },
+  });
+}
+
+export async function createShowingBlock(input: {
+  propertyId: string;
+  createdByUserId: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  note?: string | null;
+}) {
+  assertCondition(/^\d{4}-\d{2}-\d{2}$/.test(input.date), 'Choose a date.');
+  assertCondition(/^\d{2}:\d{2}$/.test(input.startTime), 'Choose a start time.');
+  assertCondition(/^\d{2}:\d{2}$/.test(input.endTime), 'Choose an end time.');
+  assertCondition(
+    [input.startTime, input.endTime].every((time) => ['00', '30'].includes(time.split(':')[1])),
+    'Blocked times must start on the hour or half hour.',
+  );
+
+  const property = assertFound(
+    await prisma.property.findUnique({ where: { id: input.propertyId } }),
+    'Property not found.',
+  );
+  assertCondition(
+    property.verification === 'VERIFIED',
+    'This property must be verified before showings can be blocked.',
+    'invalid_state',
+  );
+
+  const start = easternToUtc(input.date, input.startTime);
+  const end = easternToUtc(input.date, input.endTime);
+  assertCondition(end.getTime() > start.getTime(), 'The end time must be after the start time.');
+
+  const booked = await prisma.viewingSlot.findFirst({
+    where: {
+      propertyId: input.propertyId,
+      status: 'BOOKED',
+      startsAt: { lt: end },
+      endsAt: { gt: start },
+    },
+    include: {
+      appointments: { where: { status: 'BOOKED' }, select: { name: true }, take: 1 },
+    },
+  });
+  assertCondition(
+    !booked,
+    booked?.appointments[0]
+      ? `Cancel ${booked.appointments[0].name}'s showing before blocking this time.`
+      : 'A booked showing is inside this time. Cancel it before blocking.',
+    'invalid_state',
+  );
+
+  const overlapping = await prisma.showingBlock.findFirst({
+    where: {
+      propertyId: input.propertyId,
+      startsAt: { lt: end },
+      endsAt: { gt: start },
+    },
+  });
+  assertCondition(!overlapping, 'Part of this time is already blocked.', 'conflict');
+
+  return prisma.$transaction(async (tx) => {
+    await tx.viewingSlot.deleteMany({
+      where: {
+        propertyId: input.propertyId,
+        status: 'OPEN',
+        startsAt: { lt: end },
+        endsAt: { gt: start },
+      },
+    });
+    return tx.showingBlock.create({
+      data: {
+        ownerUserId: property.ownerUserId,
+        propertyId: input.propertyId,
+        createdByUserId: input.createdByUserId,
+        startsAt: start,
+        endsAt: end,
+        note: input.note?.trim() || null,
+      },
+    });
+  });
+}
+
+export async function removeShowingBlock(propertyId: string, blockId: string): Promise<void> {
+  const result = await prisma.showingBlock.deleteMany({
+    where: { id: blockId, propertyId },
+  });
+  assertCondition(result.count === 1, 'Blocked time not found.', 'not_found');
 }
 
 export async function listSlots(propertyIds: string[]) {
   if (propertyIds.length === 0) return [];
   return prisma.viewingSlot.findMany({
-    where: { propertyId: { in: propertyIds }, startsAt: { gt: new Date() }, status: { not: 'CANCELLED' } },
+    where: {
+      propertyId: { in: propertyIds },
+      startsAt: { gt: new Date() },
+      status: { not: 'CANCELLED' },
+    },
     include: {
       property: { select: { id: true, name: true, addressLine1: true } },
       appointments: {
@@ -207,7 +368,11 @@ export async function listSlots(propertyIds: string[]) {
 export async function listAppointmentsForProperties(propertyIds: string[]) {
   if (propertyIds.length === 0) return [];
   return prisma.viewingAppointment.findMany({
-    where: { propertyId: { in: propertyIds }, status: 'BOOKED', slot: { startsAt: { gt: new Date() } } },
+    where: {
+      propertyId: { in: propertyIds },
+      status: 'BOOKED',
+      slot: { startsAt: { gt: new Date() } },
+    },
     include: {
       property: { select: { id: true, name: true } },
       slot: true,
@@ -219,7 +384,10 @@ export async function listAppointmentsForProperties(propertyIds: string[]) {
 export async function listAppointmentsForUser(userId: string) {
   return prisma.viewingAppointment.findMany({
     where: { userId },
-    include: { property: { select: { id: true, name: true, addressLine1: true, city: true } }, slot: true },
+    include: {
+      property: { select: { id: true, name: true, addressLine1: true, city: true } },
+      slot: true,
+    },
     orderBy: { slot: { startsAt: 'asc' } },
   });
 }
@@ -238,7 +406,6 @@ function newManageToken(): { token: string; hash: string } {
   const token = randomBytes(24).toString('base64url');
   return { token, hash: hashToken(token) };
 }
-
 
 export async function bookViewing(input: {
   slotId: string;
@@ -276,42 +443,45 @@ export async function bookViewing(input: {
 
   const manage = newManageToken();
 
-  const appointment = await prisma.$transaction(async (tx) => {
-    const slot = assertFound(
-      await tx.viewingSlot.findFirst({
-        where: {
-          id: input.slotId,
-          status: 'OPEN',
-          startsAt: { gt: new Date() },
-          property: { verification: 'VERIFIED' },
-        },
-        include: { property: true },
-      }),
-      'That viewing time is no longer available.',
-    );
+  const appointment = await prisma.$transaction(
+    async (tx) => {
+      const slot = assertFound(
+        await tx.viewingSlot.findFirst({
+          where: {
+            id: input.slotId,
+            status: 'OPEN',
+            startsAt: { gt: new Date() },
+            property: { verification: 'VERIFIED', showingsEnabled: true },
+          },
+          include: { property: true },
+        }),
+        'That viewing time is no longer available.',
+      );
 
-    const created = await tx.viewingAppointment.create({
-      data: {
-        ownerUserId: slot.ownerUserId,
+      const created = await tx.viewingAppointment.create({
+        data: {
+          ownerUserId: slot.ownerUserId,
+          propertyId: slot.propertyId,
+          slotId: slot.id,
+          userId: user!.id,
+          name: input.name.trim(),
+          email,
+          phone: input.phone?.trim() || null,
+          notes: input.notes?.trim() || null,
+          manageTokenHash: manage.hash,
+        },
+      });
+      await tx.viewingSlot.update({ where: { id: slot.id }, data: { status: 'BOOKED' } });
+      return {
+        appointment: created,
+        propertyName: slot.property.name,
+        propertyAddress: slot.property.addressLine1,
         propertyId: slot.propertyId,
-        slotId: slot.id,
-        userId: user!.id,
-        name: input.name.trim(),
-        email,
-        phone: input.phone?.trim() || null,
-        notes: input.notes?.trim() || null,
-        manageTokenHash: manage.hash,
-      },
-    });
-    await tx.viewingSlot.update({ where: { id: slot.id }, data: { status: 'BOOKED' } });
-    return {
-      appointment: created,
-      propertyName: slot.property.name,
-      propertyAddress: slot.property.addressLine1,
-      propertyId: slot.propertyId,
-      startsAt: slot.startsAt,
-    };
-  }, { isolationLevel: 'Serializable' });
+        startsAt: slot.startsAt,
+      };
+    },
+    { isolationLevel: 'Serializable' },
+  );
 
   const base = await appUrl();
   const manageUrl = `${base}/appointments/${manage.token}`;
@@ -350,7 +520,11 @@ export async function rescheduleAppointment(token: string, newSlotId: string) {
     await getAppointmentBySlotToken(token),
     'This appointment link is not valid.',
   );
-  assertCondition(appointment.status === 'BOOKED', 'This appointment is no longer active.', 'invalid_state');
+  assertCondition(
+    appointment.status === 'BOOKED',
+    'This appointment is no longer active.',
+    'invalid_state',
+  );
 
   const result = await prisma.$transaction(async (tx) => {
     const slot = assertFound(
@@ -360,7 +534,7 @@ export async function rescheduleAppointment(token: string, newSlotId: string) {
           propertyId: appointment.propertyId,
           status: 'OPEN',
           startsAt: { gt: new Date() },
-          property: { verification: 'VERIFIED' },
+          property: { verification: 'VERIFIED', showingsEnabled: true },
         },
       }),
       'That viewing time is no longer available.',
@@ -396,10 +570,17 @@ export async function cancelAppointment(token: string) {
     await getAppointmentBySlotToken(token),
     'This appointment link is not valid.',
   );
-  assertCondition(appointment.status === 'BOOKED', 'This appointment is no longer active.', 'invalid_state');
+  assertCondition(
+    appointment.status === 'BOOKED',
+    'This appointment is no longer active.',
+    'invalid_state',
+  );
 
   await prisma.$transaction([
-    prisma.viewingAppointment.update({ where: { id: appointment.id }, data: { status: 'CANCELLED' } }),
+    prisma.viewingAppointment.update({
+      where: { id: appointment.id },
+      data: { status: 'CANCELLED' },
+    }),
     prisma.viewingSlot.update({ where: { id: appointment.slotId }, data: { status: 'OPEN' } }),
   ]);
 
@@ -423,7 +604,11 @@ export async function completeAccountSetup(token: string, password: string): Pro
     'This setup link is not valid.',
   );
   assertCondition(!record.usedAt, 'This setup link was already used.', 'invalid_state');
-  assertCondition(record.expiresAt.getTime() > Date.now(), 'This setup link has expired.', 'invalid_state');
+  assertCondition(
+    record.expiresAt.getTime() > Date.now(),
+    'This setup link has expired.',
+    'invalid_state',
+  );
 
   const userId = record.userId;
   await prisma.$transaction([
@@ -450,10 +635,13 @@ export async function getSetupUser(token: string) {
   return record.user;
 }
 
-
 export async function listOpenSlotsForProperty(propertyId: string) {
   return prisma.viewingSlot.findMany({
-    where: { propertyId, ...OPEN_SLOT },
+    where: {
+      propertyId,
+      ...OPEN_SLOT,
+      property: { verification: 'VERIFIED', showingsEnabled: true },
+    },
     orderBy: { startsAt: 'asc' },
     take: 50,
   });
@@ -475,16 +663,23 @@ export async function listRealtors() {
   });
 }
 
-export async function listCalendarSlots(year: number, month: number) {
+export async function listCalendarSlots(propertyId: string, year: number, month: number) {
   const start = easternToUtc(`${year}-${String(month).padStart(2, '0')}-01`, '00:00');
-  const nextMonth = month === 12 ? `${year + 1}-01-01` : `${year}-${String(month + 1).padStart(2, '0')}-01`;
+  const nextMonth =
+    month === 12 ? `${year + 1}-01-01` : `${year}-${String(month + 1).padStart(2, '0')}-01`;
   const end = easternToUtc(nextMonth, '00:00');
 
   return prisma.viewingSlot.findMany({
     where: {
+      propertyId,
       status: 'OPEN',
       startsAt: { gte: start, lt: end },
-      property: { verification: 'VERIFIED', archivedAt: null, type: 'RENTAL' },
+      property: {
+        verification: 'VERIFIED',
+        showingsEnabled: true,
+        archivedAt: null,
+        type: 'RENTAL',
+      },
     },
     include: { property: { select: { id: true, name: true } } },
     orderBy: { startsAt: 'asc' },
@@ -493,4 +688,14 @@ export async function listCalendarSlots(year: number, month: number) {
 
 export function easternDateKey(date: Date): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE }).format(date);
+}
+
+/** Hour and minute in US Eastern, as HH:MM. */
+export function easternTimeKey(date: Date): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: TIME_ZONE,
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(date);
 }

@@ -1,24 +1,10 @@
+import Link from 'next/link';
 import { requireVerifiedOwner } from '@/lib/auth/session';
 import { listProperties } from '@/lib/domain/properties';
-import {
-  formatSlotLabel,
-  listAppointmentsForProperties,
-  listSlots,
-} from '@/lib/domain/viewings';
-import { createSlotsAction } from '../showings-actions';
+import { formatSlotLabel, listAppointmentsForProperties, listSlots } from '@/lib/domain/viewings';
+import { setShowingsPublicAction } from '../property-actions';
 import { searchParam } from '@/lib/actions/helpers';
-import {
-  Alert,
-  Badge,
-  Card,
-  EmptyRow,
-  Field,
-  PageHeader,
-  Table,
-  TextLink,
-  buttonClass,
-  inputClass,
-} from '@/components/ui';
+import { Alert, Badge, Card, EmptyRow, PageHeader, Table } from '@/components/ui';
 import { SubmitButton } from '@/components/submit-button';
 
 export default async function ViewingsPage({
@@ -41,44 +27,61 @@ export default async function ViewingsPage({
     <>
       <PageHeader
         title="Showings"
-        subtitle="Publish 30-minute showing slots for your rental listings and track appointments."
+        subtitle="Pick a property to open its calendar, add 30-minute times by clicking, and block dates you cannot show."
       />
       <Alert error={searchParam(params, 'error')} ok={searchParam(params, 'ok')} />
 
-      <Card title="Add showing slots" className="mb-6">
+      <Card title="Showing calendars" className="mb-6">
         {properties.length === 0 ? (
           <p className="text-sm text-slate-600">
-            Add a rental property first from <TextLink href="/properties">Properties</TextLink>.
+            Verify a rental property before opening its showing calendar.
           </p>
         ) : (
-          <form action={createSlotsAction} className="grid gap-4 sm:grid-cols-5">
-            <Field label="Property" className="sm:col-span-2">
-              <select name="propertyId" required className={inputClass}>
-                {properties.map((property) => (
-                  <option key={property.id} value={property.id}>
-                    {property.name}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Date">
-              <input name="date" type="date" required className={inputClass} />
-            </Field>
-            <Field label="From">
-              <input name="startTime" type="time" step={1800} required className={inputClass} />
-            </Field>
-            <Field label="To">
-              <input name="endTime" type="time" step={1800} required className={inputClass} />
-            </Field>
-            <div className="sm:col-span-5">
-              <SubmitButton className={buttonClass} pendingLabel="Creating…">
-                Create 30-minute slots
-              </SubmitButton>
-            </div>
-            <p className="text-xs text-slate-500 sm:col-span-5">
-              Times are US Eastern. Overlapping slots are skipped.
+          <>
+            <Table head={['Property', 'Visibility', 'Calendar', '']}>
+              {properties.map((property) => (
+                <tr key={property.id}>
+                  <td className="px-2 py-2">{property.name}</td>
+                  <td className="px-2 py-2">
+                    <Badge tone={property.showingsEnabled ? 'green' : 'gray'}>
+                      {property.showingsEnabled ? 'Public' : 'Private'}
+                    </Badge>
+                  </td>
+                  <td className="px-2 py-2 text-slate-600">
+                    <Link href={`/showings/${property.id}`} className="underline">
+                      Manage calendar
+                    </Link>
+                    {property.showingsEnabled ? (
+                      <>
+                        {' · '}
+                        <Link href={`/calendar/${property.id}`} className="underline">
+                          Public view
+                        </Link>
+                      </>
+                    ) : null}
+                  </td>
+                  <td className="px-2 py-2 text-right">
+                    <form action={setShowingsPublicAction}>
+                      <input type="hidden" name="propertyId" value={property.id} />
+                      <input
+                        type="hidden"
+                        name="enabled"
+                        value={property.showingsEnabled ? 'false' : 'true'}
+                      />
+                      <input type="hidden" name="returnTo" value="/showings" />
+                      <SubmitButton className="text-sm underline">
+                        {property.showingsEnabled ? 'Make private' : 'Open to public'}
+                      </SubmitButton>
+                    </form>
+                  </td>
+                </tr>
+              ))}
+            </Table>
+            <p className="mt-3 text-xs text-slate-500">
+              Only properties opened here appear on the public listings and showing calendars. You
+              can still prepare slots while a property stays private.
             </p>
-          </form>
+          </>
         )}
       </Card>
 
@@ -97,7 +100,9 @@ export default async function ViewingsPage({
                   </Badge>
                 </td>
                 <td className="px-2 py-2 text-slate-600">
-                  {slot.appointments[0] ? `${slot.appointments[0].name} · ${slot.appointments[0].email}` : '—'}
+                  {slot.appointments[0]
+                    ? `${slot.appointments[0].name} · ${slot.appointments[0].email}`
+                    : '—'}
                 </td>
               </tr>
             ))

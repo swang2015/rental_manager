@@ -88,7 +88,14 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
           </Card>
         </div>
 
-        <Card title="Book a showing">
+        <Card
+          title="Book a showing"
+          actions={
+            <Link href={`/calendar/${property.id}`} className="text-sm underline">
+              Full calendar
+            </Link>
+          }
+        >
           {property.viewings.length === 0 ? (
             <p className="text-sm text-slate-600">
               No showing times are available yet. Check back soon.

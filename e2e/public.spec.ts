@@ -3,7 +3,9 @@ import { selectByText, signIn, signOut } from './helpers';
 
 test('a visitor books a showing and can cancel it', async ({ page }) => {
   await page.goto('/calendar');
-  await expect(page.getByRole('heading', { name: 'Showing calendar' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Showing calendars' })).toBeVisible();
+  await page.getByRole('link', { name: 'Open showing calendar' }).first().click();
+  await expect(page.getByRole('heading', { name: 'Showing calendar', exact: true })).toBeVisible();
 
   await page.locator('a[href^="/book/"]').first().click();
   await expect(page.getByRole('heading', { name: 'Book a showing' })).toBeVisible();

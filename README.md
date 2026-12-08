@@ -67,21 +67,21 @@ export PATH="/opt/homebrew/opt/postgresql@17/bin:$PATH"
 
 ### Environment variables
 
-| Variable                | Purpose                                                   |
-| ----------------------- | --------------------------------------------------------- |
-| `DATABASE_URL`          | PostgreSQL connection string                              |
-| `APP_URL`               | Public base URL, used for links                           |
-| `CRON_SECRET`           | Bearer token for `/api/cron/generate-charges`             |
-| `SESSION_COOKIE_SECURE` | Set `true` behind HTTPS so the session cookie is `Secure` |
-| `RESEND_API_KEY` | Resend API key used to send verification emails; required in production |
-| `EMAIL_FROM` | Verified sender, e.g. `CasaSettle.com <noreply@yourdomain.com>` |
-| `EMAIL_DELIVERY` | Optional. Set `console` to log emails instead of sending (development/tests) |
-| `S3_BUCKET` / `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | Private bucket for application documents (R2/S3) |
-| `S3_ENDPOINT` / `S3_REGION` / `S3_FORCE_PATH_STYLE` | Endpoint settings; R2 needs `S3_ENDPOINT` and `S3_FORCE_PATH_STYLE=true` |
-| `SUPPORT_EMAIL` / `SUPPORT_NAME` | Shared support mailbox copied on every message thread |
-| `INBOUND_DOMAIN` | Subdomain with Resend receiving MX records, e.g. `reply.yourdomain.com` |
-| `RESEND_WEBHOOK_SECRET` | Signing secret of the `email.received` webhook |
-| `PUBLISH_WEBHOOK_URL` / `PUBLISH_WEBHOOK_TOKEN` | Optional: external listing-publishing webhook; respond with `{ "url": "..." }` |
+| Variable                                                  | Purpose                                                                        |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `DATABASE_URL`                                            | PostgreSQL connection string                                                   |
+| `APP_URL`                                                 | Public base URL, used for links                                                |
+| `CRON_SECRET`                                             | Bearer token for `/api/cron/generate-charges`                                  |
+| `SESSION_COOKIE_SECURE`                                   | Set `true` behind HTTPS so the session cookie is `Secure`                      |
+| `RESEND_API_KEY`                                          | Resend API key used to send verification emails; required in production        |
+| `EMAIL_FROM`                                              | Verified sender, e.g. `CasaSettle.com <noreply@yourdomain.com>`                |
+| `EMAIL_DELIVERY`                                          | Optional. Set `console` to log emails instead of sending (development/tests)   |
+| `S3_BUCKET` / `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | Private bucket for application documents (R2/S3)                               |
+| `S3_ENDPOINT` / `S3_REGION` / `S3_FORCE_PATH_STYLE`       | Endpoint settings; R2 needs `S3_ENDPOINT` and `S3_FORCE_PATH_STYLE=true`       |
+| `SUPPORT_EMAIL` / `SUPPORT_NAME`                          | Shared support mailbox copied on every message thread                          |
+| `INBOUND_DOMAIN`                                          | Subdomain with Resend receiving MX records, e.g. `reply.yourdomain.com`        |
+| `RESEND_WEBHOOK_SECRET`                                   | Signing secret of the `email.received` webhook                                 |
+| `PUBLISH_WEBHOOK_URL` / `PUBLISH_WEBHOOK_TOKEN`           | Optional: external listing-publishing webhook; respond with `{ "url": "..." }` |
 
 ### Required production variables
 
@@ -123,14 +123,14 @@ S3_FORCE_PATH_STYLE=true
 
 `pnpm db:seed` is idempotent. All demo accounts use the password `password123`.
 
-| Account              | Role                                               |
-| -------------------- | -------------------------------------------------- |
-| `admin@rental.test`  | Platform administrator (superadmin)                |
-| `owner@rental.test`  | Owner of Maple Court and Harbor View               |
-| `tenant@rental.test` | Tenant in Maple Court 1A                           |
-| `vendor@rental.test` | Vendor (Vic Plumbing Co.), assigned one work order |
-| `realtor@rental.test` | Realtor, assigned Maple Court showings |
-| `admin2@rental.test` | Admin (same console access as the superadmin) |
+| Account               | Role                                               |
+| --------------------- | -------------------------------------------------- |
+| `admin@rental.test`   | Platform administrator (superadmin)                |
+| `owner@rental.test`   | Owner of Maple Court and Harbor View               |
+| `tenant@rental.test`  | Tenant in Maple Court 1A                           |
+| `vendor@rental.test`  | Vendor (Vic Plumbing Co.), assigned one work order |
+| `realtor@rental.test` | Realtor, assigned Maple Court showings             |
+| `admin2@rental.test`  | Admin (same console access as the superadmin)      |
 
 The seed creates overdue, partially paid, and paid charges, an in-progress rental
 maintenance request, and a `Pending Duplex` property so the admin verification
@@ -180,7 +180,9 @@ Properties are the unit of trust on RentEase:
 4. Rejected properties can be edited and **resubmitted** from the property page.
 
 Public listings, leases, showing slots, and rental applications all require
-`verification = VERIFIED`.
+`verification = VERIFIED`. A property is only visible on the public site — and only
+accepts showing bookings — after the owner opens its showing calendar
+(`showingsEnabled = true`).
 
 ## Scripts
 
@@ -234,11 +236,19 @@ docs/                   authorization, invitations, billing
 - **Publish** only controls external rental platforms. Pick one or more platforms and
   publish in one click; external platforms return a link from the optional
   `PUBLISH_WEBHOOK_URL`, otherwise they stay `pending`. Internal `/listings` show
-  verified rentals independently of external publishing.
-- Owners, assigned realtors, and admins create **30-minute showing slots** (US Eastern).
-  A public **Showing calendar** at `/calendar` lets anyone pick a slot without an
-  account. Booking asks for name, email, and a password; the confirmation/reminder
-  email contains a manage link to reschedule or cancel.
+  verified rentals whose owner has opened the property's showing calendar.
+- Owners may have several properties, and only the ones they open are public. Open a
+  property from **Showings** or the property page to list it publicly; closing it
+  hides the listing and its calendar without deleting existing slots or appointments.
+- Owners and assigned realtors create **30-minute showing slots** (US Eastern). Owners
+  work from a per-property calendar at `/showings/<propertyId>`: pick a date, click empty
+  times to add slots, and click an open slot to remove it. The owner can also **block**
+  a date range when the property cannot host showings; open slots in that range are
+  removed and new slots cannot be added there.
+- Every property has its own public **showing calendar** at `/calendar/<propertyId>`,
+  and `/calendar` lists the properties currently open to the public. Booking asks for
+  name, email, and a password; the confirmation/reminder email contains a manage link
+  to reschedule or cancel.
 - Tenants can apply for an available rental from a listing. The application collects
   income/employer details and uploads a pay stub, government ID, and credit report.
   Documents go to a private S3/R2 bucket (or `./.uploads` locally).
@@ -406,20 +416,20 @@ reads `DATABASE_URL` directly, and migrations run as the pre-deploy command.
 
 **2. Set the app service variables**
 
-| Variable                | Value                                                         |
-| ----------------------- | ------------------------------------------------------------- |
-| `DATABASE_URL`          | `${{Postgres.DATABASE_URL}}` (reference the Postgres service) |
-| `APP_URL`               | `https://<your-domain>` — set it after step 3, then redeploy  |
-| `SESSION_COOKIE_SECURE` | `true`                                                        |
-| `CRON_SECRET`           | long random string, e.g. `openssl rand -hex 32`               |
-| `RESEND_API_KEY`        | Resend API key (verify your sending domain in Resend first)   |
-| `EMAIL_FROM`            | Verified sender, e.g. `CasaSettle.com <noreply@yourdomain.com>`      |
-| `S3_BUCKET`             | Private bucket for application documents (R2 or S3)           |
-| `S3_ACCESS_KEY_ID`      | Bucket access key                                             |
-| `S3_SECRET_ACCESS_KEY`  | Bucket secret key                                             |
-| `S3_ENDPOINT`           | R2 endpoint, e.g. `https://<account>.r2.cloudflarestorage.com` |
-| `S3_REGION`             | `auto` for R2                                                 |
-| `S3_FORCE_PATH_STYLE`   | `true` for R2/MinIO                                           |
+| Variable                | Value                                                           |
+| ----------------------- | --------------------------------------------------------------- |
+| `DATABASE_URL`          | `${{Postgres.DATABASE_URL}}` (reference the Postgres service)   |
+| `APP_URL`               | `https://<your-domain>` — set it after step 3, then redeploy    |
+| `SESSION_COOKIE_SECURE` | `true`                                                          |
+| `CRON_SECRET`           | long random string, e.g. `openssl rand -hex 32`                 |
+| `RESEND_API_KEY`        | Resend API key (verify your sending domain in Resend first)     |
+| `EMAIL_FROM`            | Verified sender, e.g. `CasaSettle.com <noreply@yourdomain.com>` |
+| `S3_BUCKET`             | Private bucket for application documents (R2 or S3)             |
+| `S3_ACCESS_KEY_ID`      | Bucket access key                                               |
+| `S3_SECRET_ACCESS_KEY`  | Bucket secret key                                               |
+| `S3_ENDPOINT`           | R2 endpoint, e.g. `https://<account>.r2.cloudflarestorage.com`  |
+| `S3_REGION`             | `auto` for R2                                                   |
+| `S3_FORCE_PATH_STYLE`   | `true` for R2/MinIO                                             |
 
 Verification email uses [Resend](https://resend.com) over HTTPS. Add your domain in
 Resend and set `EMAIL_FROM` to an address on it; until a domain is verified you can

@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { requireManager } from '@/lib/auth/session';
 import { listProperties, listUnits } from '@/lib/domain/properties';
 import { formatMoney } from '@/lib/domain/dates';
-import { createPropertyAction } from '../property-actions';
+import { createPropertyAction, setShowingsPublicAction } from '../property-actions';
 import { searchParam } from '@/lib/actions/helpers';
 import {
   Alert,
@@ -59,9 +59,9 @@ export default async function PropertiesPage({
       </Card>
 
       <Card title={archived ? 'Archived properties' : 'Active properties'} className="mb-6">
-        <Table head={['Property', 'Verified', 'Address', 'Rent', 'Status', '']}>
+        <Table head={['Property', 'Verified', 'Address', 'Rent', 'Status', 'Showings', '']}>
           {properties.length === 0 ? (
-            <EmptyRow colSpan={6}>No properties match this view yet.</EmptyRow>
+            <EmptyRow colSpan={7}>No properties match this view yet.</EmptyRow>
           ) : (
             properties.map((property) => (
               <tr key={property.id}>
@@ -103,6 +103,30 @@ export default async function PropertiesPage({
                         ? 'Occupied'
                         : 'Available'}
                   </Badge>
+                </td>
+                <td className="px-2 py-2">
+                  {property.verification === 'VERIFIED' ? (
+                    <form
+                      action={setShowingsPublicAction}
+                      className="flex flex-wrap items-center gap-2"
+                    >
+                      <input type="hidden" name="propertyId" value={property.id} />
+                      <input
+                        type="hidden"
+                        name="enabled"
+                        value={property.showingsEnabled ? 'false' : 'true'}
+                      />
+                      <input type="hidden" name="returnTo" value="/properties" />
+                      <Badge tone={property.showingsEnabled ? 'green' : 'gray'}>
+                        {property.showingsEnabled ? 'Public' : 'Private'}
+                      </Badge>
+                      <SubmitButton className="text-xs text-slate-700 underline">
+                        {property.showingsEnabled ? 'Turn off' : 'Turn on'}
+                      </SubmitButton>
+                    </form>
+                  ) : (
+                    <span className="text-xs text-slate-400">Locked</span>
+                  )}
                 </td>
                 <td className="px-2 py-2 text-right">
                   <Link href={`/properties/${property.id}`} className="text-sm">

@@ -9,6 +9,7 @@ import {
   archivePropertyAction,
   publishPropertyAction,
   resubmitPropertyAction,
+  setShowingsPublicAction,
   updatePropertyAddressAction,
   updatePropertyListingAction,
 } from '../../property-actions';
@@ -473,11 +474,48 @@ export default async function PropertyDetailPage({
         title={`Showings (${slots.length} upcoming)`}
         className="mb-6 bg-slate-50"
         actions={
-          <Link href="/showings" className={secondaryButtonClass}>
-            Manage showings
-          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            {property.showingsEnabled ? (
+              <Link href={`/calendar/${property.id}`} className="text-sm underline">
+                Public calendar
+              </Link>
+            ) : null}
+            <Link href="/showings" className={secondaryButtonClass}>
+              Manage showings
+            </Link>
+          </div>
         }
       >
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-slate-200 bg-white px-3 py-2">
+          <div>
+            <p className="text-sm font-medium text-slate-700">Public showing calendar</p>
+            <p className="mt-0.5 text-xs text-slate-500">
+              {property.showingsEnabled
+                ? 'This property is listed publicly and accepts showing bookings.'
+                : 'Only properties with a public calendar appear on the public site.'}
+            </p>
+          </div>
+          <div className="flex items-center gap-3">
+            <Badge tone={property.showingsEnabled ? 'green' : 'gray'}>
+              {property.showingsEnabled ? 'Public' : 'Private'}
+            </Badge>
+            <form action={setShowingsPublicAction}>
+              <input type="hidden" name="propertyId" value={property.id} />
+              <input
+                type="hidden"
+                name="enabled"
+                value={property.showingsEnabled ? 'false' : 'true'}
+              />
+              <input type="hidden" name="returnTo" value={`/properties/${property.id}`} />
+              <SubmitButton
+                className={secondaryButtonClass}
+                disabled={!property.showingsEnabled && property.verification !== 'VERIFIED'}
+              >
+                {property.showingsEnabled ? 'Make private' : 'Open to public'}
+              </SubmitButton>
+            </form>
+          </div>
+        </div>
         <Table head={['When', 'Status', 'Booked by']}>
           {slots.length === 0 ? (
             <EmptyRow colSpan={3}>No upcoming showing slots.</EmptyRow>
