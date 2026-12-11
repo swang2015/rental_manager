@@ -1,7 +1,8 @@
-import Link from 'next/link';
 import { hasRole, requireManager } from '@/lib/auth/session';
 import { signOutAction } from '../session-actions';
 import { SubmitButton } from '@/components/submit-button';
+import { BrandMark } from '@/components/brand';
+import { NavLink } from '@/components/nav-link';
 
 const NAV = [
   { href: '/dashboard', label: 'Dashboard' },
@@ -22,19 +23,22 @@ export default async function ManagerLayout({ children }: { children: React.Reac
   const verifiedProperties = await context.db.property.count({
     where: { verification: 'VERIFIED', archivedAt: null },
   });
-  const locked =
-    !context.isSuperAdmin && !hasRole(user, 'ADMIN') && verifiedProperties === 0;
+  const locked = !context.isSuperAdmin && !hasRole(user, 'ADMIN') && verifiedProperties === 0;
   const nav = locked ? NAV.filter((item) => item.href === '/properties') : NAV;
 
   return (
     <div className="min-h-screen">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div>
-            <p className="text-sm font-semibold">{context.owner.name}</p>
-            <p className="text-xs text-slate-500">
-              {user.name} · {context.isSuperAdmin ? 'Superadmin' : hasRole(user, 'ADMIN') ? 'Admin' : 'Owner'}
-            </p>
+          <div className="flex items-center gap-3">
+            <BrandMark />
+            <div>
+              <p className="font-serif text-base font-semibold text-slate-900">RentEase</p>
+              <p className="text-xs text-slate-500">
+                {context.owner.name} ·{' '}
+                {context.isSuperAdmin ? 'Superadmin' : hasRole(user, 'ADMIN') ? 'Admin' : 'Owner'}
+              </p>
+            </div>
           </div>
           <form action={signOutAction}>
             <SubmitButton className="text-sm text-slate-600 underline">Sign out</SubmitButton>
@@ -42,45 +46,24 @@ export default async function ManagerLayout({ children }: { children: React.Reac
         </div>
         <nav className="mx-auto flex max-w-6xl flex-wrap gap-1 px-4 pb-2">
           {nav.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="rounded-md px-3 py-1.5 text-sm text-slate-700 no-underline hover:bg-slate-100"
-            >
-              {item.label}
-            </Link>
+            <NavLink key={item.href} href={item.href} label={item.label} />
           ))}
           {hasRole(user, 'TENANT') && user.tenancies.length > 0 ? (
-            <Link
-              href="/portal"
-              className="rounded-md px-3 py-1.5 text-sm text-emerald-800 no-underline hover:bg-emerald-50"
-            >
-              Tenant portal
-            </Link>
+            <NavLink href="/portal" label="Tenant portal" />
           ) : null}
           {hasRole(user, 'VENDOR') && user.vendors.length > 0 ? (
-            <Link
-              href="/vendor"
-              className="rounded-md px-3 py-1.5 text-sm text-amber-800 no-underline hover:bg-amber-50"
-            >
-              Vendor portal
-            </Link>
+            <NavLink href="/vendor" label="Vendor portal" />
           ) : null}
           {context.isSuperAdmin || hasRole(user, 'ADMIN') ? (
-            <Link
-              href="/admin"
-              className="rounded-md px-3 py-1.5 text-sm text-sky-800 no-underline hover:bg-sky-50"
-            >
-              Platform admin
-            </Link>
+            <NavLink href="/admin" label="Platform admin" />
           ) : null}
         </nav>
       </header>
       {locked ? (
         <div className="border-b border-amber-200 bg-amber-50">
           <div className="mx-auto max-w-6xl px-4 py-2 text-sm text-amber-900">
-            Your owner workspace is locked until an administrator verifies your first property. Add a
-            property under <strong>Properties</strong> and wait for approval.
+            Your owner workspace is locked until an administrator verifies your first property. Add
+            a property under <strong>Properties</strong> and wait for approval.
           </div>
         </div>
       ) : null}

@@ -66,9 +66,7 @@ export default async function DashboardPage({
         </form>
       </Card>
 
-      <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">
-        Occupancy
-      </h2>
+      <h2 className="mb-3 font-serif text-xl font-semibold text-slate-900">Occupancy</h2>
       <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <Stat
           label="Occupancy"
@@ -81,9 +79,7 @@ export default async function DashboardPage({
         <Stat label="Total units" value={occupancy.total} href="/properties" />
       </div>
 
-      <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">
-        Rent · {monthValue}
-      </h2>
+      <h2 className="mb-3 font-serif text-xl font-semibold text-slate-900">Rent · {monthValue}</h2>
       <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Billed" value={formatMoney(rent.billedCents)} />
         <Stat label="Collected" value={formatMoney(rent.collectedCents)} />
@@ -95,9 +91,7 @@ export default async function DashboardPage({
         />
       </div>
 
-      <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">
-        Maintenance
-      </h2>
+      <h2 className="mb-3 font-serif text-xl font-semibold text-slate-900">Maintenance</h2>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <Stat
           label="Open requests"

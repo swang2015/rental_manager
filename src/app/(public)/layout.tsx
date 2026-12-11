@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { getSessionUser, homePathForUser } from '@/lib/auth/session';
+import { Brand } from '@/components/brand';
+import { NavLink } from '@/components/nav-link';
 
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
   const user = await getSessionUser();
@@ -8,30 +10,14 @@ export default async function PublicLayout({ children }: { children: React.React
     <div className="min-h-screen">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div className="flex items-center gap-4">
-            <Link href="/listings" className="text-sm font-semibold no-underline">
-              Rental Management
-            </Link>
-            <Link href="/listings" className="text-sm text-slate-700 no-underline hover:underline">
-              Browse rentals
-            </Link>
-            <Link href="/calendar" className="text-sm text-slate-700 no-underline hover:underline">
-              Showing calendars
-            </Link>
-            <Link
-              href="/appointments"
-              className="text-sm text-slate-700 no-underline hover:underline"
-            >
-              My appointments
-            </Link>
-            {user ? (
-              <Link
-                href="/my-applications"
-                className="text-sm text-slate-700 no-underline hover:underline"
-              >
-                My applications
-              </Link>
-            ) : null}
+          <div className="flex flex-wrap items-center gap-4">
+            <Brand href="/listings" />
+            <nav className="flex flex-wrap gap-1">
+              <NavLink href="/listings" label="Browse rentals" />
+              <NavLink href="/calendar" label="Showing calendars" />
+              <NavLink href="/appointments" label="My appointments" />
+              {user ? <NavLink href="/my-applications" label="My applications" /> : null}
+            </nav>
           </div>
           {user ? (
             <Link

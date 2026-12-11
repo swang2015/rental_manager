@@ -1,7 +1,8 @@
-import Link from 'next/link';
 import { requireTenant } from '@/lib/auth/session';
 import { signOutAction } from '../session-actions';
 import { SubmitButton } from '@/components/submit-button';
+import { BrandMark } from '@/components/brand';
+import { NavLink } from '@/components/nav-link';
 
 const NAV = [
   { href: '/portal', label: 'Home' },
@@ -19,9 +20,14 @@ export default async function PortalLayout({ children }: { children: React.React
     <div className="min-h-screen">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div>
-            <p className="text-sm font-semibold">{context.owner.name} · Tenant portal</p>
-            <p className="text-xs text-slate-500">{context.tenant.name}</p>
+          <div className="flex items-center gap-3">
+            <BrandMark />
+            <div>
+              <p className="font-serif text-base font-semibold text-slate-900">
+                {context.owner.name} · Tenant portal
+              </p>
+              <p className="text-xs text-slate-500">{context.tenant.name}</p>
+            </div>
           </div>
           <form action={signOutAction}>
             <SubmitButton className="text-sm text-slate-600 underline">Sign out</SubmitButton>
@@ -29,13 +35,7 @@ export default async function PortalLayout({ children }: { children: React.React
         </div>
         <nav className="mx-auto flex max-w-4xl flex-wrap gap-1 px-4 pb-2">
           {NAV.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="rounded-md px-3 py-1.5 text-sm text-slate-700 no-underline hover:bg-slate-100"
-            >
-              {item.label}
-            </Link>
+            <NavLink key={item.href} href={item.href} label={item.label} />
           ))}
         </nav>
       </header>

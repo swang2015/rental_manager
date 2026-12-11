@@ -1,13 +1,91 @@
 @import 'tailwindcss';
 
+@theme {
+  /* Warm neutral surfaces inspired by the reference dashboard. */
+  --color-slate-50: #f7f4ee;
+  --color-slate-100: #f0ece4;
+  --color-slate-200: #e4ded3;
+  --color-slate-300: #d2c9ba;
+  --color-slate-400: #a99e8d;
+  --color-slate-500: #807565;
+  --color-slate-600: #62584a;
+  --color-slate-700: #4a4237;
+  --color-slate-800: #332d25;
+  --color-slate-900: #211d18;
+  --color-slate-950: #15120e;
+
+  /* Deep indigo accent for primary actions and active navigation. */
+  --color-sky-50: #eef1fb;
+  --color-sky-100: #e1e6f8;
+  --color-sky-200: #c8d0ef;
+  --color-sky-300: #a5b3e4;
+  --color-sky-400: #7f90d5;
+  --color-sky-500: #5d6ec4;
+  --color-sky-600: #4554a8;
+  --color-sky-700: #36448b;
+  --color-sky-800: #26356f;
+  --color-sky-900: #1d2a58;
+  --color-sky-950: #141d3e;
+
+  /* Teal for paid / collected / healthy states. */
+  --color-emerald-50: #e9f6f0;
+  --color-emerald-100: #d7f0e6;
+  --color-emerald-200: #b3e2d3;
+  --color-emerald-300: #86cfba;
+  --color-emerald-400: #56b79d;
+  --color-emerald-500: #369b81;
+  --color-emerald-600: #297e69;
+  --color-emerald-700: #226555;
+  --color-emerald-800: #1d5246;
+  --color-emerald-900: #184339;
+
+  /* Warm amber for vacancies, scheduled work, and warnings. */
+  --color-amber-50: #fdf7e8;
+  --color-amber-100: #fbefcf;
+  --color-amber-200: #f6dfa5;
+  --color-amber-300: #efc96e;
+  --color-amber-400: #e5ae3f;
+  --color-amber-500: #d09126;
+  --color-amber-600: #b3731d;
+  --color-amber-700: #905919;
+  --color-amber-800: #764818;
+  --color-amber-900: #633d17;
+
+  /* Soft rose for overdue balances and urgent work. */
+  --color-rose-50: #fdf1ef;
+  --color-rose-100: #fbe3df;
+  --color-rose-200: #f7cbc4;
+  --color-rose-300: #efa9a0;
+  --color-rose-400: #e17e73;
+  --color-rose-500: #cf5c51;
+  --color-rose-600: #b7443c;
+  --color-rose-700: #983731;
+  --color-rose-800: #7e302c;
+  --color-rose-900: #692b28;
+
+  --font-serif: ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif;
+}
+
 :root {
   color-scheme: light;
 }
 
 body {
   @apply bg-slate-50 text-slate-900 antialiased;
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-serif);
+  letter-spacing: -0.015em;
 }
 
 a {
   @apply underline-offset-4;
+}
+
+::selection {
+  @apply bg-sky-100 text-sky-900;
 }

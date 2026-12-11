@@ -1,7 +1,8 @@
-import Link from 'next/link';
 import { hasRole, requireVendor } from '@/lib/auth/session';
 import { signOutAction } from '../session-actions';
 import { SubmitButton } from '@/components/submit-button';
+import { BrandMark } from '@/components/brand';
+import { NavLink } from '@/components/nav-link';
 
 export default async function VendorLayout({ children }: { children: React.ReactNode }) {
   const context = await requireVendor();
@@ -11,44 +12,25 @@ export default async function VendorLayout({ children }: { children: React.React
     <div className="min-h-screen">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div>
-            <p className="text-sm font-semibold">
-              {context.vendor.company ?? context.vendor.name} · Vendor portal
-            </p>
-            <p className="text-xs text-slate-500">{user.email}</p>
+          <div className="flex items-center gap-3">
+            <BrandMark />
+            <div>
+              <p className="font-serif text-base font-semibold text-slate-900">
+                {context.vendor.company ?? context.vendor.name} · Vendor portal
+              </p>
+              <p className="text-xs text-slate-500">{user.email}</p>
+            </div>
           </div>
           <form action={signOutAction}>
             <SubmitButton className="text-sm text-slate-600 underline">Sign out</SubmitButton>
           </form>
         </div>
         <nav className="mx-auto flex max-w-4xl flex-wrap gap-1 px-4 pb-2">
-          <Link
-            href="/vendor"
-            className="rounded-md px-3 py-1.5 text-sm text-slate-700 no-underline hover:bg-slate-100"
-          >
-            Work orders
-          </Link>
-          <Link
-            href="/vendor/messages"
-            className="rounded-md px-3 py-1.5 text-sm text-slate-700 no-underline hover:bg-slate-100"
-          >
-            Messages
-          </Link>
-          {hasRole(user, 'OWNER') ? (
-            <Link
-              href="/dashboard"
-              className="rounded-md px-3 py-1.5 text-sm text-sky-800 no-underline hover:bg-sky-50"
-            >
-              My properties
-            </Link>
-          ) : null}
+          <NavLink href="/vendor" label="Work orders" />
+          <NavLink href="/vendor/messages" label="Messages" />
+          {hasRole(user, 'OWNER') ? <NavLink href="/dashboard" label="My properties" /> : null}
           {hasRole(user, 'TENANT') && user.tenancies.length > 0 ? (
-            <Link
-              href="/portal"
-              className="rounded-md px-3 py-1.5 text-sm text-emerald-800 no-underline hover:bg-emerald-50"
-            >
-              Tenant portal
-            </Link>
+            <NavLink href="/portal" label="Tenant portal" />
           ) : null}
         </nav>
       </header>
