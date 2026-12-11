@@ -17,6 +17,7 @@ export default defineConfig({
   globalSetup: './e2e/global-setup.ts',
   use: {
     baseURL,
+    viewport: { width: 1440, height: 900 },
     // Uses the locally installed Google Chrome instead of downloading a browser.
     channel: 'chrome',
     trace: 'retain-on-failure',

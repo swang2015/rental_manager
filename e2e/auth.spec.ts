@@ -40,7 +40,7 @@ test('a vendor lands on the work order queue', async ({ page }) => {
   await page.waitForURL('**/vendor');
 
   await expect(page.getByRole('heading', { name: 'Assigned work orders' })).toBeVisible();
-  await expect(page.getByText('Vic Plumbing Co.', { exact: false })).toBeVisible();
+  await expect(page.getByText('Vic Plumbing Co.', { exact: false }).first()).toBeVisible();
 });
 
 test('the platform administrator opens the console and any owner workspace', async ({ page }) => {
@@ -144,6 +144,13 @@ test('an unverified account can sign in but only reach appointments', async ({ p
   await page.getByRole('button', { name: 'Sign in' }).click();
   await page.waitForURL('**/appointments');
   await expect(page.getByText('Your account is not verified yet')).toBeVisible();
+  const nav = page.getByRole('navigation');
+  await expect(nav.getByRole('link', { name: 'Browse rentals' })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Showing calendars' })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'My appointments' })).toBeVisible();
+  await expect(
+    nav.locator('[aria-disabled="true"]').filter({ hasText: 'My applications' }),
+  ).toBeVisible();
 
   await page.goto('/portal');
   await expect(page).toHaveURL(/\/appointments$/);

@@ -46,7 +46,9 @@ export function PageHeader({
   return (
     <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
       <div>
-        <h1 className="text-3xl font-semibold tracking-tight text-slate-900">{title}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
+          {title}
+        </h1>
         {subtitle ? <p className="mt-1 text-sm text-slate-500">{subtitle}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
@@ -132,7 +134,7 @@ export function Stat({
   const inner = (
     <>
       <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
-      <p className="mt-2 font-serif text-3xl font-semibold tracking-tight text-slate-900">
+      <p className="mt-2 font-serif text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
         {value}
       </p>
       {hint ? <p className="mt-1.5 text-xs text-slate-500">{hint}</p> : null}

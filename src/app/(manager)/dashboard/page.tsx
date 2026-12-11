@@ -67,7 +67,7 @@ export default async function DashboardPage({
       </Card>
 
       <h2 className="mb-3 font-serif text-xl font-semibold text-slate-900">Occupancy</h2>
-      <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Stat
           label="Occupancy"
           value={`${occupancy.occupancyRate}%`}
@@ -80,7 +80,7 @@ export default async function DashboardPage({
       </div>
 
       <h2 className="mb-3 font-serif text-xl font-semibold text-slate-900">Rent · {monthValue}</h2>
-      <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Billed" value={formatMoney(rent.billedCents)} />
         <Stat label="Collected" value={formatMoney(rent.collectedCents)} />
         <Stat label="Outstanding" value={formatMoney(rent.outstandingCents)} />
@@ -92,7 +92,7 @@ export default async function DashboardPage({
       </div>
 
       <h2 className="mb-3 font-serif text-xl font-semibold text-slate-900">Maintenance</h2>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Stat
           label="Open requests"
           value={maintenance.open}
