@@ -3,6 +3,7 @@ import { signOutAction } from '../session-actions';
 import { SubmitButton } from '@/components/submit-button';
 import { BrandMark } from '@/components/brand';
 import { NavLink } from '@/components/nav-link';
+import { UserAvatar } from '@/components/user-avatar';
 
 export default async function VendorLayout({ children }: { children: React.ReactNode }) {
   const context = await requireVendor();
@@ -21,9 +22,12 @@ export default async function VendorLayout({ children }: { children: React.React
               <p className="text-xs text-slate-500">{user.email}</p>
             </div>
           </div>
-          <form action={signOutAction}>
-            <SubmitButton className="text-sm text-slate-600 underline">Sign out</SubmitButton>
-          </form>
+          <div className="flex items-center gap-4">
+            <form action={signOutAction}>
+              <SubmitButton className="text-sm text-slate-600 underline">Sign out</SubmitButton>
+            </form>
+            <UserAvatar name={user.name} />
+          </div>
         </div>
         <nav className="mx-auto flex max-w-4xl flex-wrap gap-1 px-4 pb-2">
           <NavLink href="/vendor" label="Work orders" />

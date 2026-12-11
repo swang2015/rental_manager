@@ -1,4 +1,4 @@
-# RentEase
+# CasaSettle
 
 A rental property management platform that connects property owners, tenants,
 and vendors:
@@ -167,7 +167,7 @@ deploying, the first sign-up creates the new administrator.
 
 ### Property verification
 
-Properties are the unit of trust on RentEase:
+Properties are the unit of trust on CasaSettle:
 
 1. Every property an owner adds starts as `PENDING`. Each property is one rental home;
    there is no separate unit entry. Owners can edit the listing but cannot publish,
@@ -225,7 +225,7 @@ docs/                   authorization, invitations, billing
 
 ## Listings, showings, and applications
 
-- RentEase manages **rental properties only**: everything added under **Properties**
+- CasaSettle manages **rental properties only**: everything added under **Properties**
   is a rental. Self-occupied homes live in a separate product and are not shown or
   managed here.
 - **Properties → Add** collects only the address. The property page uses an **Edit**

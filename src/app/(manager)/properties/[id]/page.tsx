@@ -314,7 +314,7 @@ export default async function PropertyDetailPage({
               </SubmitButton>
             </div>
             <p className="text-xs text-slate-600">
-              RentEase publishes instantly. External platforms need `PUBLISH_WEBHOOK_URL` configured
+              CasaSettle publishes instantly. External platforms need `PUBLISH_WEBHOOK_URL` configured
               and appear as pending until the integration returns a link. Click again to refresh.
             </p>
           </form>

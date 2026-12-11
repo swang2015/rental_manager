@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { getSessionUser, homePathForUser } from '@/lib/auth/session';
 import { Brand } from '@/components/brand';
 import { NavLink } from '@/components/nav-link';
+import { UserAvatar } from '@/components/user-avatar';
+import { secondaryButtonClass } from '@/components/ui';
 
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
   const user = await getSessionUser();
@@ -20,14 +22,17 @@ export default async function PublicLayout({ children }: { children: React.React
             </nav>
           </div>
           {user ? (
-            <Link
-              href={homePathForUser(user)}
-              className="text-sm font-medium text-slate-900 no-underline"
-            >
-              {user.name}
-            </Link>
+            <div className="flex items-center gap-3">
+              <Link
+                href={homePathForUser(user)}
+                className="text-sm font-medium text-slate-800 no-underline hover:text-slate-950"
+              >
+                {user.name}
+              </Link>
+              <UserAvatar name={user.name} />
+            </div>
           ) : (
-            <Link href="/sign-in" className="text-sm font-medium text-slate-900 no-underline">
+            <Link href="/sign-in" className={`${secondaryButtonClass} px-4 py-1.5`}>
               Sign in
             </Link>
           )}

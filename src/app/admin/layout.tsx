@@ -3,6 +3,7 @@ import { signOutAction } from '../session-actions';
 import { SubmitButton } from '@/components/submit-button';
 import { BrandMark } from '@/components/brand';
 import { NavLink } from '@/components/nav-link';
+import { UserAvatar } from '@/components/user-avatar';
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const user = await requireAdmin();
@@ -26,6 +27,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <form action={signOutAction}>
               <SubmitButton className="text-sm text-slate-600 underline">Sign out</SubmitButton>
             </form>
+            <UserAvatar name={user.name} />
           </div>
         </div>
       </header>

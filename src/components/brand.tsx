@@ -23,7 +23,7 @@ export function BrandMark({ className = '' }: { className?: string }) {
 
 export function Brand({
   href = '/',
-  label = 'RentEase',
+  label = 'CasaSettle',
   className = '',
 }: {
   href?: string;

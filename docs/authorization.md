@@ -82,7 +82,7 @@ property `VERIFIED` or `REJECTED`. Publishing, leasing, viewing slots, and renta
 applications all require a verified property. Until an owner owns at least one
 verified property, `requireVerifiedOwner()` locks tenants, leases, rent, maintenance,
 showings, applications, messages, and vendors. Self-occupied properties are not part
-of RentEase.
+of CasaSettle.
 
 ## Sessions
 

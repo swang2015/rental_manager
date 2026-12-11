@@ -48,7 +48,7 @@ test('a tenant applies and the owner approves, creating a draft lease', async ({
   const pdf = {
     name: 'document.pdf',
     mimeType: 'application/pdf',
-    buffer: Buffer.from('%PDF-1.4 RentEase test document'),
+    buffer: Buffer.from('%PDF-1.4 CasaSettle test document'),
   };
   await page.getByLabel('Pay stub').setInputFiles(pdf);
   await page.getByLabel('Government ID').setInputFiles(pdf);

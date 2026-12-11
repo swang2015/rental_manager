@@ -10,7 +10,7 @@ CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE="postgresql://USER:PASS
 
 # Verification email (Resend). Without a key, links are logged locally.
 RESEND_API_KEY=""
-EMAIL_FROM="RentEase <noreply@yourdomain.com>"
+EMAIL_FROM="CasaSettle <noreply@yourdomain.com>"
 
 # Application document storage (S3/R2).
 S3_ENDPOINT=""

@@ -210,3 +210,17 @@ test('the administrator invites a user by email and can delete the pending invit
   await item.getByRole('button', { name: 'Delete' }).click();
   await expect(page.getByText('Invitation deleted.')).toBeVisible();
 });
+
+test('a signed-in user edits their account from the avatar', async ({ page }) => {
+  await signIn(page, 'owner@rental.test');
+  await page.waitForURL('**/dashboard');
+
+  await page.getByRole('link', { name: 'Edit your account' }).click();
+  await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'CasaSettle' })).toBeVisible();
+
+  await page.getByLabel('Phone').fill('+1 212 555 0110');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByText('Your account was updated.')).toBeVisible();
+  await expect(page.getByLabel('Phone')).toHaveValue('+1 212 555 0110');
+});

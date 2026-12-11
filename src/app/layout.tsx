@@ -4,7 +4,7 @@ import { getFlash } from '@/lib/notifications';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'RentEase',
+  title: 'CasaSettle',
   description: 'Multi-tenant rental management for landlords, managers, and tenants.',
 };
 

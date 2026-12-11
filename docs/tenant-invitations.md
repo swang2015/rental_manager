@@ -1,6 +1,6 @@
 # Invitations and account approval
 
-RentEase has no email delivery.
+CasaSettle has no email delivery.
 
 1. **Self sign-up** — every `/sign-up` creates a **tenant** account. There is no
    role picker and the timezone defaults to US Eastern. The account stays `PENDING`
@@ -18,7 +18,7 @@ administrator immediately.
 ## Owner invitations (administrator)
 
 1. Open `/admin`, enter the user's email under **Invite user**, and choose a role.
-2. RentEase emails the one-time invitation link automatically.
+2. CasaSettle emails the one-time invitation link automatically.
 3. When the user accepts, the role is added to their account and they land on the
    matching workspace.
 

@@ -178,7 +178,7 @@ export default async function PropertiesPage({
         <Card title="Add a rental property" className="bg-sky-50">
           <p className="mb-4 text-sm text-slate-600">
             Add a property with its address. You can fill in the rental listing, photos, and pricing
-            after RentEase verifies it.
+            after CasaSettle verifies it.
           </p>
           <form action={createPropertyAction} className="grid gap-4 sm:grid-cols-6">
             <Field label="Street address" className="sm:col-span-6">
