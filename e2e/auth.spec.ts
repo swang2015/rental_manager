@@ -18,7 +18,8 @@ test('an owner can switch to the tenant portal and back', async ({ page }) => {
   await page.locator('summary').filter({ hasText: 'Portals' }).click();
   await page.getByRole('link', { name: 'Tenant portal' }).click();
   await page.waitForURL('**/portal');
-  await expect(page.getByRole('heading', { name: /Hello, Alice Chen/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Hello, Olivia Owner' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Available rentals' })).toBeVisible();
 
   await page.locator('summary').filter({ hasText: 'Portals' }).click();
   await page.getByRole('link', { name: 'Owner workspace' }).click();
@@ -128,18 +129,19 @@ async function createAccount(page: Page, name: string, email: string): Promise<v
   await page.getByRole('button', { name: 'Create account' }).click();
   await page.waitForURL(/\/check-email/);
   await page.getByRole('link', { name: 'Open the verification link' }).click();
-  await page.waitForURL('**/listings');
+  await page.waitForURL('**/portal');
 }
 
 test('a new verified account is a standard user who can browse rentals', async ({ page }) => {
   await createAccount(page, 'Default Tenant', 'default.tenant@e2e.test');
 
+  await expect(page.getByRole('heading', { name: 'Hello, Default Tenant' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Available rentals' })).toBeVisible();
 
   await signOut(page);
   await signIn(page, 'default.tenant@e2e.test');
-  await page.waitForURL('**/listings');
-  await expect(page.getByRole('heading', { name: 'Available rentals' })).toBeVisible();
+  await page.waitForURL('**/portal');
+  await expect(page.getByRole('heading', { name: 'Hello, Default Tenant' })).toBeVisible();
 });
 
 test('an unverified account can sign in but only reach appointments', async ({ page }) => {

@@ -1,12 +1,12 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { requireTenant } from '@/lib/auth/session';
+import { requireTenantWithLease } from '@/lib/auth/session';
 import { createRequest } from '@/lib/domain/maintenance';
 import { fail, formValue, succeed } from '@/lib/actions/helpers';
 
 export async function submitRequestAction(form: FormData): Promise<void> {
-  const { db, ownerUserId, tenant, user } = await requireTenant();
+  const { db, ownerUserId, tenant, user } = await requireTenantWithLease();
 
   let requestId: string;
   try {
@@ -33,7 +33,7 @@ export async function submitRequestAction(form: FormData): Promise<void> {
 }
 
 export async function updatePhoneAction(form: FormData): Promise<void> {
-  const { db, tenant } = await requireTenant();
+  const { db, tenant } = await requireTenantWithLease();
   try {
     await db.tenant.updateMany({
       where: { id: tenant.id },

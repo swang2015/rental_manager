@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { requireTenant } from '@/lib/auth/session';
+import { requireTenantWithLease } from '@/lib/auth/session';
 import { listConversationsForUser } from '@/lib/domain/messages';
 import { createConversationAction } from '../message-actions';
 import { searchParam } from '@/lib/actions/helpers';
@@ -21,7 +21,7 @@ export default async function PortalMessagesPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const context = await requireTenant();
+  const context = await requireTenantWithLease();
   const params = await searchParams;
   const conversations = await listConversationsForUser(context.user);
 

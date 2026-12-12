@@ -6,10 +6,6 @@ export type PortalOption = {
   label: string;
 };
 
-function canPreviewTenant(user: SessionUser): boolean {
-  return user.isSuperAdmin || hasRole(user, 'ADMIN') || hasRole(user, 'OWNER');
-}
-
 /** Portals the signed-in account can enter. */
 export function portalOptionsForUser(user: SessionUser): PortalOption[] {
   if (!user.emailVerifiedAt) return [];
@@ -27,8 +23,7 @@ export function portalOptionsForUser(user: SessionUser): PortalOption[] {
   if (hasRole(user, 'VENDOR') && user.vendors.length > 0) {
     options.push({ href: '/vendor', label: 'Vendor portal' });
   }
-  if (user.tenancies.length > 0 || canPreviewTenant(user)) {
-    options.push({ href: '/portal', label: 'Tenant portal' });
-  }
+  // Tenant access is standard for every verified account.
+  options.push({ href: '/portal', label: 'Tenant portal' });
   return options;
 }

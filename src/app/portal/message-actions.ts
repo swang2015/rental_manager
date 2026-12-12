@@ -1,12 +1,12 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { requireTenant } from '@/lib/auth/session';
+import { requireTenantWithLease } from '@/lib/auth/session';
 import { createConversation, sendMessage } from '@/lib/domain/messages';
 import { fail, formValue, succeed } from '@/lib/actions/helpers';
 
 export async function createConversationAction(form: FormData): Promise<void> {
-  const context = await requireTenant();
+  const context = await requireTenantWithLease();
   let conversationId = '';
 
   try {
@@ -28,7 +28,7 @@ export async function createConversationAction(form: FormData): Promise<void> {
 }
 
 export async function replyMessageAction(form: FormData): Promise<void> {
-  const context = await requireTenant();
+  const context = await requireTenantWithLease();
   const conversationId = formValue(form, 'conversationId');
 
   try {

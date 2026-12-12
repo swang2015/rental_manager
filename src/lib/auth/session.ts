@@ -87,42 +87,13 @@ export function hasRole(user: SessionUser, role: UserRoleType): boolean {
   return user.roles.some((entry) => entry.role === role);
 }
 
-/**
- * The tenant profile an owner or admin can open from the portal switcher.
- * Owners preview a tenant in their own portfolio; admins preview a tenant in
- * the owner workspace they have opened.
- */
-export async function previewTenantForUser(user: SessionUser) {
-  const canPreview = user.isSuperAdmin || hasRole(user, 'ADMIN') || hasRole(user, 'OWNER');
-  if (!canPreview) return null;
-
-  if (user.isSuperAdmin || hasRole(user, 'ADMIN')) {
-    const owner = await selectedOwnerForSuperAdmin();
-    if (!owner) return null;
-    return prisma.tenant.findFirst({
-      where: { ownerUserId: owner.id, status: 'ACTIVE' },
-      include: { owner: true },
-      orderBy: { createdAt: 'asc' },
-    });
-  }
-
-  if (!hasRole(user, 'OWNER')) return null;
-
-  return prisma.tenant.findFirst({
-    where: { ownerUserId: user.id, status: 'ACTIVE' },
-    include: { owner: true },
-    orderBy: { createdAt: 'asc' },
-  });
-}
-
 export function homePathForUser(user: SessionUser): string {
   if (!user.emailVerifiedAt) return '/appointments';
   if (user.isSuperAdmin || hasRole(user, 'ADMIN')) return '/admin';
   if (hasRole(user, 'OWNER')) return '/dashboard';
   if (hasRole(user, 'REALTOR')) return '/realtor';
   if (hasRole(user, 'VENDOR')) return '/vendor';
-  if (user.tenancies.length > 0) return '/portal';
-  return '/listings';
+  return '/portal';
 }
 
 async function selectedOwnerForSuperAdmin() {
@@ -204,27 +175,26 @@ export async function requireTenant() {
   if (!user) redirect('/sign-in');
   if (!user.emailVerifiedAt) redirect('/appointments');
 
-  let tenant = user.tenancies.length > 0 ? user.tenancies[0] : null;
-  if (!tenant) {
-    tenant = await previewTenantForUser(user);
-  }
-
-  if (!tenant) {
-    if (user.isSuperAdmin || hasRole(user, 'ADMIN') || hasRole(user, 'OWNER')) {
-      redirect('/tenant-preview');
-    }
-    if (hasRole(user, 'REALTOR')) redirect('/realtor');
-    if (hasRole(user, 'VENDOR') && user.vendors.length > 0) redirect('/vendor');
-    redirect('/listings');
-  }
+  const tenant = user.tenancies.length > 0 ? user.tenancies[0] : null;
 
   return {
     user,
     tenant,
-    owner: tenant.owner,
-    ownerUserId: tenant.ownerUserId,
-    timezone: tenant.owner.timezone,
-    db: scopedDb(tenant.ownerUserId),
+    owner: tenant?.owner ?? null,
+    ownerUserId: tenant?.ownerUserId ?? user.id,
+    timezone: tenant?.owner.timezone ?? user.timezone,
+    db: scopedDb(tenant?.ownerUserId ?? user.id),
+  };
+}
+
+/** Portal pages that only make sense once the account has a lease. */
+export async function requireTenantWithLease() {
+  const context = await requireTenant();
+  if (!context.tenant) redirect('/portal');
+  return {
+    ...context,
+    tenant: context.tenant,
+    owner: context.tenant.owner,
   };
 }
 

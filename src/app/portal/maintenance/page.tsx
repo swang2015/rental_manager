@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { requireTenant } from '@/lib/auth/session';
+import { requireTenantWithLease } from '@/lib/auth/session';
 import { getTenantLeases, listTenantRequests } from '@/lib/domain/portal';
 import { submitRequestAction } from '../actions';
 import { searchParam } from '@/lib/actions/helpers';
@@ -38,7 +38,7 @@ export default async function PortalMaintenancePage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const context = await requireTenant();
+  const context = await requireTenantWithLease();
   const params = await searchParams;
   const [leases, requests] = await Promise.all([
     getTenantLeases(context.db, context.tenant.id),

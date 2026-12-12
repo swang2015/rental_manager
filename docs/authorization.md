@@ -5,13 +5,13 @@ hold several of them at once.
 
 ## Roles
 
-| Role                   | Stored as                                       | Home                     |
-| ---------------------- | ----------------------------------------------- | ------------------------ |
-| Platform administrator | `User.isSuperAdmin = true` or `UserRole(ADMIN)` | `/admin`                 |
-| Owner                  | `UserRole(role = OWNER)`                        | `/dashboard`             |
-| Realtor                | `UserRole(role = REALTOR)`                      | `/realtor`               |
-| Vendor                 | `UserRole(role = VENDOR)` + a `Vendor` record   | `/vendor`                |
-| Standard user          | a verified account with no extra role           | `/listings` or `/portal` |
+| Role                   | Stored as                                       | Home         |
+| ---------------------- | ----------------------------------------------- | ------------ |
+| Platform administrator | `User.isSuperAdmin = true` or `UserRole(ADMIN)` | `/admin`     |
+| Owner                  | `UserRole(role = OWNER)`                        | `/dashboard` |
+| Realtor                | `UserRole(role = REALTOR)`                      | `/realtor`   |
+| Vendor                 | `UserRole(role = VENDOR)` + a `Vendor` record   | `/vendor`    |
+| Standard user          | a verified account with no extra role           | `/portal`    |
 
 Every verified account is a **standard user** and can browse rentals, apply for a
 home, and use the tenant portal once it has an active lease. Tenant access is not a
@@ -21,8 +21,7 @@ link; unverified users can sign in but only reach `/appointments`.
 A platform administrator can grant or remove OWNER/VENDOR/ADMIN/REALTOR roles from
 `/admin`; clearing every checkbox leaves a standard user. The superadmin row is
 protected. `homePathForUser` picks the first available surface in this order:
-superadmin/admin, owner, realtor, vendor, an active lease (`/portal`), then
-`/listings`.
+superadmin/admin, owner, realtor, vendor, then `/portal` for every standard user.
 
 Owners are platform-level. A property belongs to exactly one owner through
 `Property.ownerUserId`; there is no organization or membership layer.

@@ -1,13 +1,21 @@
 import { requireTenant } from '@/lib/auth/session';
 import { SiteHeader } from '@/components/site-header';
 
-const NAV = [
+const TENANT_NAV = [
   { href: '/portal', label: 'Home' },
   { href: '/portal/lease', label: 'Lease' },
   { href: '/portal/rent', label: 'Rent' },
   { href: '/portal/maintenance', label: 'Maintenance' },
   { href: '/portal/messages', label: 'Messages' },
   { href: '/portal/contact', label: 'Contact' },
+];
+
+const SEARCH_NAV = [
+  { href: '/portal', label: 'Home' },
+  { href: '/listings', label: 'Browse rentals' },
+  { href: '/calendar', label: 'Showings' },
+  { href: '/my-applications', label: 'My applications' },
+  { href: '/appointments', label: 'My appointments' },
 ];
 
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
@@ -17,8 +25,8 @@ export default async function PortalLayout({ children }: { children: React.React
     <div className="min-h-screen">
       <SiteHeader
         brandHref="/portal"
-        context={context.tenant.name}
-        links={NAV}
+        context={context.tenant?.name ?? context.user.name}
+        links={context.tenant ? TENANT_NAV : SEARCH_NAV}
         user={context.user}
         showSignOut
         maxWidth="max-w-4xl"

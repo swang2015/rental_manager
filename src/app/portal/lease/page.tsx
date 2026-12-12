@@ -1,23 +1,20 @@
-import { requireTenant } from '@/lib/auth/session';
+import { requireTenantWithLease } from '@/lib/auth/session';
 import { getTenantLeases } from '@/lib/domain/portal';
 import { formatDate, formatMoney } from '@/lib/domain/dates';
-import {
-  Badge,
-  Card,
-  EmptyRow,
-  PageHeader,
-  Table,
-} from '@/components/ui';
+import { Badge, Card, EmptyRow, PageHeader, Table } from '@/components/ui';
 import { LEASE_STATUS_LABEL, leaseStatusTone } from '@/lib/labels';
 
 export default async function PortalLeasePage() {
-  const context = await requireTenant();
+  const context = await requireTenantWithLease();
   const leases = await getTenantLeases(context.db, context.tenant.id);
   const active = leases.find((lease) => lease.status === 'ACTIVE') ?? null;
 
   return (
     <>
-      <PageHeader title="Your lease" subtitle={active ? `Current tenancy in ${active.unit.property.name}` : 'Lease history'} />
+      <PageHeader
+        title="Your lease"
+        subtitle={active ? `Current tenancy in ${active.unit.property.name}` : 'Lease history'}
+      />
 
       {active ? (
         <Card title="Current lease" className="mb-6">

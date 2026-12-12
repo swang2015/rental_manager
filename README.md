@@ -5,7 +5,8 @@ and vendors:
 
 - **Owner workspace** — rental properties, tenants, leases, rent
   ledger, maintenance, vendors, and the operations dashboard.
-- **Tenant portal** — lease summary and history, rent and payment history,
+- **Tenant portal** — available rentals, showings, and applications before a
+  lease; after signing, lease summary and history, rent and payment history,
   maintenance requests, and contact details.
 - **Vendor portal** — work orders assigned to the vendor, with status updates and
   a job history.

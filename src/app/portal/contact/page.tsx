@@ -1,4 +1,4 @@
-import { requireTenant } from '@/lib/auth/session';
+import { requireTenantWithLease } from '@/lib/auth/session';
 import { updatePhoneAction } from '../actions';
 import { searchParam } from '@/lib/actions/helpers';
 import { Alert, Card, Field, PageHeader, buttonClass, inputClass } from '@/components/ui';
@@ -9,7 +9,7 @@ export default async function PortalContactPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const context = await requireTenant();
+  const context = await requireTenantWithLease();
   const params = await searchParams;
 
   return (
