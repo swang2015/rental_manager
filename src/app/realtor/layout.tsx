@@ -17,9 +17,9 @@ export default async function RealtorLayout({ children }: { children: React.Reac
         links={links}
         user={user}
         showSignOut
-        maxWidth="max-w-5xl"
+        maxWidth="max-w-[1400px]"
       />
-      <main className="mx-auto max-w-5xl px-4 py-6">{children}</main>
+      <main className="mx-auto max-w-[1400px] px-4 py-6">{children}</main>
     </div>
   );
 }

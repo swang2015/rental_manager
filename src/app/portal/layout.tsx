@@ -1,4 +1,5 @@
 import { requireTenant } from '@/lib/auth/session';
+import { identityLabelForUser } from '@/lib/auth/identity';
 import { SiteHeader } from '@/components/site-header';
 
 const TENANT_NAV = [
@@ -13,7 +14,6 @@ const TENANT_NAV = [
 const SEARCH_NAV = [
   { href: '/portal', label: 'Home' },
   { href: '/listings', label: 'Browse rentals' },
-  { href: '/calendar', label: 'Showings' },
   { href: '/my-applications', label: 'My applications' },
   { href: '/appointments', label: 'My appointments' },
 ];
@@ -23,7 +23,7 @@ export default async function PortalLayout({ children }: { children: React.React
   const portalUserName = context.tenant?.name ?? context.portalUser.name;
   const contextLabel = context.isImpersonating
     ? `${portalUserName} · ${context.tenant ? 'Tenant' : 'Standard user'}`
-    : portalUserName;
+    : identityLabelForUser(context.user);
 
   return (
     <div className="min-h-screen">

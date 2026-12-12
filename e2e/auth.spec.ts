@@ -232,8 +232,8 @@ test('an unverified account can sign in but only reach appointments', async ({ p
   await page.waitForURL('**/appointments');
   await expect(page.getByText('Your account is not verified yet')).toBeVisible();
   const nav = page.getByRole('navigation');
+  await expect(nav.getByRole('link', { name: 'Home' })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'Browse rentals' })).toBeVisible();
-  await expect(nav.getByRole('link', { name: 'Showing calendars' })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'My appointments' })).toBeVisible();
   await expect(
     nav.locator('[aria-disabled="true"]').filter({ hasText: 'My applications' }),

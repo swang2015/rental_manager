@@ -15,13 +15,13 @@ export default async function VendorLayout({ children }: { children: React.React
     <div className="min-h-screen">
       <SiteHeader
         brandHref="/vendor"
-        context={context.vendor.company ?? context.vendor.name}
+        context={`${context.vendor.company ?? context.vendor.name} · Vendor`}
         links={links}
         user={user}
         showSignOut
-        maxWidth="max-w-4xl"
+        maxWidth="max-w-[1400px]"
       />
-      <main className="mx-auto max-w-4xl px-4 py-6">{children}</main>
+      <main className="mx-auto max-w-[1400px] px-4 py-6">{children}</main>
     </div>
   );
 }

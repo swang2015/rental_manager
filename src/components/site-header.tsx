@@ -21,6 +21,7 @@ export function SiteHeader({
   links = [],
   user,
   showSignOut = false,
+  showBrand = true,
   maxWidth = 'max-w-6xl',
 }: {
   brandHref?: string;
@@ -28,6 +29,7 @@ export function SiteHeader({
   links?: HeaderLink[];
   user: SessionUser | null;
   showSignOut?: boolean;
+  showBrand?: boolean;
   maxWidth?: string;
 }) {
   const portals = user ? portalOptionsForUser(user) : [];
@@ -35,7 +37,9 @@ export function SiteHeader({
     <header className="border-b border-slate-200 bg-white">
       <div className={`mx-auto flex ${maxWidth} items-center justify-between gap-3 px-4 py-3`}>
         <div className="flex min-w-0 items-center gap-5">
-          <Brand href={brandHref} subtitle={context} subtitleClassName="hidden sm:block" />
+          {showBrand ? (
+            <Brand href={brandHref} subtitle={context} subtitleClassName="hidden sm:block" />
+          ) : null}
 
           <nav className="hidden items-center gap-0.5 xl:flex">
             {links.map((link) => (
