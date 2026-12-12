@@ -3,7 +3,7 @@ import Link from 'next/link';
 export function BrandMark({ className = '' }: { className?: string }) {
   return (
     <span
-      className={`inline-flex h-8 w-8 items-center justify-center rounded-lg bg-sky-800 text-white shadow-sm ${className}`}
+      className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-800 text-white shadow-sm ${className}`}
       aria-hidden="true"
     >
       <svg
@@ -24,10 +24,14 @@ export function BrandMark({ className = '' }: { className?: string }) {
 export function Brand({
   href = '/',
   label = 'CasaSettle',
+  subtitle,
+  subtitleClassName = '',
   className = '',
 }: {
   href?: string;
   label?: string;
+  subtitle?: string;
+  subtitleClassName?: string;
   className?: string;
 }) {
   return (
@@ -36,7 +40,16 @@ export function Brand({
       className={`inline-flex items-center gap-2 font-serif text-lg font-semibold text-slate-900 no-underline ${className}`}
     >
       <BrandMark />
-      {label}
+      <span className="flex min-w-0 flex-col">
+        <span>{label}</span>
+        {subtitle ? (
+          <span
+            className={`truncate font-sans text-xs font-normal text-slate-500 ${subtitleClassName}`}
+          >
+            {subtitle}
+          </span>
+        ) : null}
+      </span>
     </Link>
   );
 }

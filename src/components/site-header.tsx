@@ -33,14 +33,7 @@ export function SiteHeader({
     <header className="border-b border-slate-200 bg-white">
       <div className={`mx-auto flex ${maxWidth} items-center justify-between gap-3 px-4 py-3`}>
         <div className="flex min-w-0 items-center gap-5">
-          <div className="flex min-w-0 flex-col">
-            <Brand href={brandHref} />
-            {context ? (
-              <span className="mt-0.5 hidden truncate pl-10 text-xs text-slate-500 sm:block">
-                {context}
-              </span>
-            ) : null}
-          </div>
+          <Brand href={brandHref} subtitle={context} subtitleClassName="hidden sm:block" />
 
           <nav className="hidden items-center gap-1 xl:flex">
             {links.map((link) => (
