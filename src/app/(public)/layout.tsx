@@ -1,4 +1,4 @@
-import { getSessionUser } from '@/lib/auth/session';
+import { getSessionUser, homePathForUser } from '@/lib/auth/session';
 import { SiteHeader, type HeaderLink } from '@/components/site-header';
 
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
@@ -22,7 +22,7 @@ export default async function PublicLayout({ children }: { children: React.React
   return (
     <div className="min-h-screen">
       <SiteHeader
-        brandHref="/listings"
+        brandHref={user ? homePathForUser(user) : '/listings'}
         links={links}
         user={user}
         showSignOut

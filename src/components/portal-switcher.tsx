@@ -6,8 +6,7 @@ import type { PortalOption } from '@/lib/auth/portals';
 
 export function PortalSwitcher({ portals }: { portals: PortalOption[] }) {
   const pathname = usePathname();
-  if (portals.length === 0) return null;
-  if (portals.length === 1 && pathname.startsWith('/portal')) return null;
+  if (portals.length <= 1) return null;
 
   const active = portals.find(
     (portal) => pathname === portal.href || pathname.startsWith(`${portal.href}/`),
