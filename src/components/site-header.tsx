@@ -36,7 +36,7 @@ export function SiteHeader({
           <div className="flex min-w-0 flex-col">
             <Brand href={brandHref} />
             {context ? (
-              <span className="mt-0.5 hidden truncate text-xs text-slate-500 sm:block">
+              <span className="mt-0.5 hidden truncate pl-10 text-xs text-slate-500 sm:block">
                 {context}
               </span>
             ) : null}
