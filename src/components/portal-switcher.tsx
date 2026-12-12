@@ -13,9 +13,9 @@ export function PortalSwitcher({ portals }: { portals: PortalOption[] }) {
   );
   if (portals.length === 1 && !isStaffWorkspace) return null;
 
-  const active =
-    portals.find((portal) => pathname === portal.href || pathname.startsWith(`${portal.href}/`)) ??
-    portals[0];
+  const active = portals.find(
+    (portal) => pathname === portal.href || pathname.startsWith(`${portal.href}/`),
+  );
 
   return (
     <details className="relative hidden sm:block">
@@ -30,7 +30,7 @@ export function PortalSwitcher({ portals }: { portals: PortalOption[] }) {
           Switch portal
         </p>
         {portals.map((portal) => {
-          const current = portal.href === active.href;
+          const current = portal.href === active?.href;
           return (
             <Link
               key={portal.href}

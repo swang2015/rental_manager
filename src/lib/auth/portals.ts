@@ -16,9 +16,9 @@ export async function portalOptionsForUser(user: SessionUser): Promise<PortalOpt
 
   const options: PortalOption[] = [];
   if (user.isSuperAdmin || hasRole(user, 'ADMIN')) {
-    options.push({ href: '/admin', label: 'Platform admin' });
+    options.push({ href: '/admin', label: 'Admin portal' });
   }
-  if (user.isSuperAdmin || hasRole(user, 'ADMIN') || hasRole(user, 'OWNER')) {
+  if (hasRole(user, 'OWNER')) {
     options.push({ href: '/dashboard', label: 'Owner workspace' });
   }
   if (hasRole(user, 'REALTOR')) {
