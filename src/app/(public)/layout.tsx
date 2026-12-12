@@ -26,9 +26,9 @@ export default async function PublicLayout({ children }: { children: React.React
         links={links}
         user={user}
         showSignOut
-        maxWidth="max-w-5xl"
+        maxWidth="max-w-[1400px]"
       />
-      <main className="mx-auto max-w-5xl px-4 py-8">{children}</main>
+      <main className="mx-auto max-w-[1400px] px-4 py-8">{children}</main>
     </div>
   );
 }
