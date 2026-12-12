@@ -12,7 +12,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     <div className="min-h-screen">
       <SiteHeader
         brandHref="/admin"
-        context={`${user.name} · Platform admin`}
+        context="Platform admin workspace"
         links={[
           { href: '/admin', label: 'Accounts & owners' },
           { href: '/admin/messages', label: 'Messages' },
