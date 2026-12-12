@@ -18,7 +18,7 @@ export async function signUpAction(form: FormData): Promise<void> {
   const password = formValue(form, 'password');
   const phone = formValue(form, 'phone') || null;
 
-  let destination = '/onboarding';
+  let destination = '/listings';
   let userId = '';
   let firstAccount = false;
 
@@ -65,7 +65,6 @@ export async function signUpAction(form: FormData): Promise<void> {
             phone,
             timezone: DEFAULT_TIMEZONE,
             status: 'PENDING',
-            roles: { create: { role: 'TENANT' } },
           },
         });
         userId = account.id;

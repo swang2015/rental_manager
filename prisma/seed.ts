@@ -76,7 +76,6 @@ async function main() {
   const tenantUser = await user({
     email: 'tenant@rental.test',
     name: 'Alice Chen',
-    role: 'TENANT',
     timezone: 'America/New_York',
     phone: '+86 138 0000 0002',
   });

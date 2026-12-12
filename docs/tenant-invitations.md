@@ -1,23 +1,25 @@
 # Invitations and account approval
 
-CasaSettle has no email delivery.
-
-1. **Self sign-up** — every `/sign-up` creates a **tenant** account. There is no
-   role picker and the timezone defaults to US Eastern. The account stays `PENDING`
-   until the user clicks the verification link sent by email (24 hours, resendable
-   from `/check-email`). Clicking it activates the account and signs the user in.
+1. **Self sign-up** — every `/sign-up` creates a **standard user** with no extra
+   role. There is no role picker and the timezone defaults to US Eastern. The account
+   stays `PENDING` until the user clicks the verification link sent by email
+   (24 hours, resendable from `/check-email`). Clicking it activates the account and
+   signs the user in. Standard users can browse rentals, apply, and use the tenant
+   portal once leased.
 2. **Role changes** — a platform administrator can view every registered account at
-   `/admin` and grant or remove OWNER/TENANT/VENDOR roles. The superadmin account is
-   protected. Granting the vendor role creates the platform vendor directory entry.
-3. **Invitation link** — an administrator invites owners; owners invite tenants. The
-   link is copied and sent manually.
+   `/admin` and grant or remove OWNER/VENDOR/ADMIN/REALTOR roles. The superadmin
+   account is protected. Granting the vendor role creates the platform vendor
+   directory entry. Clearing all checkboxes leaves the account as a standard user.
+3. **Invitation link** — an administrator invites owners, realtors, vendors, and
+   admins; owners invite tenants. The link is copied and sent manually.
 
 The first account ever created at `/sign-up` is different: it becomes the platform
 administrator immediately.
 
 ## Owner invitations (administrator)
 
-1. Open `/admin`, enter the user's email under **Invite user**, and choose a role.
+1. Open `/admin`, enter the user's email under **Invite user**, and choose an extra
+   role (owner, realtor, vendor, or admin).
 2. CasaSettle emails the one-time invitation link automatically.
 3. When the user accepts, the role is added to their account and they land on the
    matching workspace.
@@ -29,9 +31,8 @@ the same email expires the previous link.
 ## Tenant invitations (owner)
 
 1. Open **Tenants** and enter the tenant's email under **Invite a tenant**.
-2. Send the link. Once accepted, the platform adds the `TENANT` role and creates the
-   owner's `Tenant` record; the tenant appears in the list and can be attached to a
-   lease.
+2. Send the link. Once accepted, the platform creates the owner's `Tenant` record;
+   no extra role is added because tenant access is standard for every account.
 3. The tenant signs in at `/portal` and sees only their own lease, charges, and
    requests.
 

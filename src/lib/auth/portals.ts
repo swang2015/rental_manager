@@ -27,7 +27,7 @@ export function portalOptionsForUser(user: SessionUser): PortalOption[] {
   if (hasRole(user, 'VENDOR') && user.vendors.length > 0) {
     options.push({ href: '/vendor', label: 'Vendor portal' });
   }
-  if ((hasRole(user, 'TENANT') && user.tenancies.length > 0) || canPreviewTenant(user)) {
+  if (user.tenancies.length > 0 || canPreviewTenant(user)) {
     options.push({ href: '/portal', label: 'Tenant portal' });
   }
   return options;

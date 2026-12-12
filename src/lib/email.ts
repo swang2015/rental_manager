@@ -19,6 +19,34 @@ export type EmailMessage = {
   html: string;
 };
 
+export class EmailDeliveryError extends Error {
+  detail?: string;
+
+  constructor(message: string, detail?: string) {
+    super(message);
+    this.name = 'EmailDeliveryError';
+    this.detail = detail;
+  }
+}
+
+export type EmailDiagnostics = {
+  mode: 'resend' | 'console';
+  from: string;
+  hasApiKey: boolean;
+  hasFrom: boolean;
+  production: boolean;
+};
+
+export function emailDiagnostics(): EmailDiagnostics {
+  return {
+    mode: emailMode(),
+    from: fromAddress(),
+    hasApiKey: Boolean(process.env.RESEND_API_KEY?.trim()),
+    hasFrom: Boolean(process.env.EMAIL_FROM?.trim()),
+    production: process.env.NODE_ENV === 'production',
+  };
+}
+
 export function emailMode(): 'resend' | 'console' {
   if (process.env.EMAIL_DELIVERY === 'console') return 'console';
   return process.env.RESEND_API_KEY ? 'resend' : 'console';
@@ -29,8 +57,9 @@ export async function sendEmail(message: EmailMessage): Promise<void> {
 
   if (mode === 'console') {
     if (process.env.NODE_ENV === 'production') {
-      throw new Error(
+      throw new EmailDeliveryError(
         'Email delivery is not configured. Set RESEND_API_KEY and EMAIL_FROM on the server.',
+        'EMAIL_DELIVERY=console or RESEND_API_KEY is missing in production.',
       );
     }
     console.info(
@@ -64,7 +93,17 @@ export async function sendEmail(message: EmailMessage): Promise<void> {
   if (!response.ok) {
     const body = await response.text();
     console.error('[email:resend] failed', response.status, body);
-    throw new Error('Could not send the verification email. Try again in a moment.');
+    let detail = '';
+    try {
+      const parsed = JSON.parse(body) as { message?: unknown };
+      if (typeof parsed.message === 'string') detail = parsed.message;
+    } catch {
+      detail = '';
+    }
+    throw new EmailDeliveryError(
+      'Could not send the email. Check the email delivery settings and try again.',
+      `Resend returned ${response.status}${detail ? `: ${detail}` : ''}`,
+    );
   }
 }
 

@@ -14,7 +14,8 @@ Vendors are a **platform-wide directory**: the same contractor can serve several
 owners. Owners pick from the directory when they create a work order, and the
 vendor whose trade matches the maintenance category is suggested first.
 
-One email address can hold several roles at once (owner, tenant, and/or vendor).
+One email address can hold several extra roles at once (owner, realtor, vendor,
+and/or admin). Tenant access is standard for every verified account.
 There is no organization layer: each property belongs to exactly one owner, and
 every owner sees only their own portfolio.
 
@@ -140,26 +141,30 @@ queue has an example.
 
 1. The **first** account created at `/sign-up` is the **platform administrator**
    (`isSuperAdmin`).
-2. After that, every `/sign-up` creates a **tenant account** with no role picker.
-   The account is `PENDING` until the user clicks the link in the verification
-   email. Unverified users can still sign in to view their appointments, but every
-   other workspace redirects them back to `/appointments` until they verify. New
-   accounts use US Eastern time by default; the link lasts 24 hours and can be
+2. After that, every `/sign-up` creates a **standard user** with no role picker.
+   Every verified account can browse rentals, apply for a home, and use the tenant
+   portal once it has an active lease. The account is `PENDING` until the user clicks
+   the link in the verification email. Unverified users can still sign in to view
+   their appointments, but other pages redirect them back to `/appointments`.
+   New accounts use US Eastern time by default; the link lasts 24 hours and can be
    resent from `/check-email`.
-3. The administrator invites a user from **/admin → Invite user** by email and role.
-   The invitation email is sent automatically and expires after 3 days. Pending
-   invitations are listed and can be deleted; re-sending the same invitation expires
-   the previous link. The administrator can change any non-superadmin account's roles.
+3. The administrator invites **owner, realtor, vendor, or admin** users from
+   **/admin → Invite user** by email and role. The invitation email is sent
+   automatically and expires after 3 days. Pending invitations are listed and can be
+   deleted; re-sending the same invitation expires the previous link. The
+   administrator can change any non-superadmin account's extra roles; clearing all
+   checkboxes leaves that account as a standard user.
 4. Owners invite tenants from **Tenants**. These links are copied and sent manually;
-   they also expire after 3 days. Accepting adds the role to the account (and creates
-   the owner's tenant record for tenant invitations).
+   they also expire after 3 days. Accepting creates the owner's tenant record but
+   grants no extra role — tenant access is standard for every account.
 5. Vendors are platform-wide: the administrator invites them or grants the vendor
    role to a registered account, and every owner sees the same directory. Owners
    cannot edit vendor profiles.
 6. A superadmin can open any owner's workspace with full permissions from
-   `/admin`; the workspace header has a **Platform admin** link to switch back.
-7. One email can hold multiple roles. The header links to the other portals when
-   the signed-in account also has those roles.
+   `/admin`; the portal switcher returns to the admin portal.
+7. One email can hold several **extra** roles (owner, realtor, vendor, admin). Tenant
+   access is implicit; the portal switcher jumps between the workspaces the account
+   can enter.
 
 The current release resets the old organization-based schema (see the init
 migration). Existing organization data is intentionally discarded; after

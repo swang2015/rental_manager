@@ -118,11 +118,13 @@ export async function acceptInvitation(input: {
       'invalid_state',
     );
 
-    await tx.userRole.upsert({
-      where: { userId_role: { userId: user.id, role: valid.role } },
-      create: { userId: user.id, role: valid.role },
-      update: {},
-    });
+    if (valid.role !== 'TENANT') {
+      await tx.userRole.upsert({
+        where: { userId_role: { userId: user.id, role: valid.role } },
+        create: { userId: user.id, role: valid.role },
+        update: {},
+      });
+    }
 
     if (valid.role === 'TENANT' && valid.ownerUserId) {
       const ownerUserId = valid.ownerUserId;

@@ -28,7 +28,7 @@ export default async function SignUpPage({
       <p className="mb-4 text-sm text-slate-600">
         {isFirstAccount
           ? 'This is the first account for this installation, so it becomes the platform administrator.'
-          : 'New accounts start as tenants. A platform administrator can add owner or vendor access later.'}
+          : 'Every account can browse rentals, apply for a home, and use the tenant portal once leased. A platform administrator can add owner, vendor, realtor, or admin access later.'}
       </p>
       <Alert error={error} />
       <form action={signUpAction} className="space-y-4">

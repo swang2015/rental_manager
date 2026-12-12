@@ -1,23 +1,28 @@
 # Authorization
 
-The platform has one account table (`User`) and four capabilities. A user can hold
-several roles at once.
+The platform has one account table (`User`) and four extra capabilities. A user can
+hold several of them at once.
 
 ## Roles
 
-| Role                   | Stored as                                     | Home         |
-| ---------------------- | --------------------------------------------- | ------------ |
-| Platform administrator | `User.isSuperAdmin = true`                    | `/admin`     |
-| Owner                  | `UserRole(role = OWNER)`                      | `/dashboard` |
-| Tenant                 | `UserRole(role = TENANT)` + a `Tenant` record | `/portal`    |
-| Vendor                 | `UserRole(role = VENDOR)` + a `Vendor` record | `/vendor`    |
+| Role                   | Stored as                                       | Home                     |
+| ---------------------- | ----------------------------------------------- | ------------------------ |
+| Platform administrator | `User.isSuperAdmin = true` or `UserRole(ADMIN)` | `/admin`                 |
+| Owner                  | `UserRole(role = OWNER)`                        | `/dashboard`             |
+| Realtor                | `UserRole(role = REALTOR)`                      | `/realtor`               |
+| Vendor                 | `UserRole(role = VENDOR)` + a `Vendor` record   | `/vendor`                |
+| Standard user          | a verified account with no extra role           | `/listings` or `/portal` |
 
-New sign-ups become tenant accounts but stay `PENDING` and cannot sign in until the
-user clicks the emailed verification link. A platform administrator can grant or
-remove OWNER/TENANT/VENDOR roles from `/admin`; the superadmin row is protected. An account can hold several roles at the same time, and
-the header of each workspace links to the other portals it can access. `homePathForUser`
-picks the first available surface in this order: superadmin, owner, vendor, tenant,
-then `/onboarding` (pending approval or waiting for an owner invitation).
+Every verified account is a **standard user** and can browse rentals, apply for a
+home, and use the tenant portal once it has an active lease. Tenant access is not a
+role. New sign-ups stay `PENDING` until the user clicks the emailed verification
+link; unverified users can sign in but only reach `/appointments`.
+
+A platform administrator can grant or remove OWNER/VENDOR/ADMIN/REALTOR roles from
+`/admin`; clearing every checkbox leaves a standard user. The superadmin row is
+protected. `homePathForUser` picks the first available surface in this order:
+superadmin/admin, owner, realtor, vendor, an active lease (`/portal`), then
+`/listings`.
 
 Owners are platform-level. A property belongs to exactly one owner through
 `Property.ownerUserId`; there is no organization or membership layer.

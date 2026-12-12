@@ -128,19 +128,18 @@ async function createAccount(page: Page, name: string, email: string): Promise<v
   await page.getByRole('button', { name: 'Create account' }).click();
   await page.waitForURL(/\/check-email/);
   await page.getByRole('link', { name: 'Open the verification link' }).click();
-  await page.waitForURL('**/onboarding');
+  await page.waitForURL('**/listings');
 }
 
-test('a new account starts as a tenant and waits for an invitation', async ({ page }) => {
+test('a new verified account is a standard user who can browse rentals', async ({ page }) => {
   await createAccount(page, 'Default Tenant', 'default.tenant@e2e.test');
 
-  await expect(page.getByRole('heading', { name: 'Welcome, Default Tenant' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Waiting for an invitation' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Available rentals' })).toBeVisible();
 
   await signOut(page);
   await signIn(page, 'default.tenant@e2e.test');
-  await page.waitForURL('**/onboarding');
-  await expect(page.getByRole('heading', { name: 'Waiting for an invitation' })).toBeVisible();
+  await page.waitForURL('**/listings');
+  await expect(page.getByRole('heading', { name: 'Available rentals' })).toBeVisible();
 });
 
 test('an unverified account can sign in but only reach appointments', async ({ page }) => {
@@ -177,7 +176,6 @@ test('the administrator can change an account to an owner', async ({ page }) => 
   await signIn(page, 'admin@rental.test');
   await page.waitForURL('**/admin');
   const row = page.getByRole('row', { name: /role.owner@e2e.test/ });
-  await row.getByRole('checkbox', { name: 'Tenant' }).uncheck();
   await row.getByRole('checkbox', { name: 'Owner' }).check();
   await row.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Account roles updated.')).toBeVisible();
@@ -196,7 +194,6 @@ test('the administrator can change an account to a vendor', async ({ page }) => 
   await signIn(page, 'admin@rental.test');
   await page.waitForURL('**/admin');
   const row = page.getByRole('row', { name: /role.vendor@e2e.test/ });
-  await row.getByRole('checkbox', { name: 'Tenant' }).uncheck();
   await row.getByRole('checkbox', { name: 'Vendor' }).check();
   await row.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Account roles updated.')).toBeVisible();

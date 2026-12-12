@@ -21,7 +21,13 @@ export default async function PublicLayout({ children }: { children: React.React
 
   return (
     <div className="min-h-screen">
-      <SiteHeader brandHref="/listings" links={links} user={user} maxWidth="max-w-5xl" />
+      <SiteHeader
+        brandHref="/listings"
+        links={links}
+        user={user}
+        showSignOut
+        maxWidth="max-w-5xl"
+      />
       <main className="mx-auto max-w-5xl px-4 py-8">{children}</main>
     </div>
   );

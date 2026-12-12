@@ -121,8 +121,8 @@ export function homePathForUser(user: SessionUser): string {
   if (hasRole(user, 'OWNER')) return '/dashboard';
   if (hasRole(user, 'REALTOR')) return '/realtor';
   if (hasRole(user, 'VENDOR')) return '/vendor';
-  if (hasRole(user, 'TENANT')) return '/portal';
-  return '/onboarding';
+  if (user.tenancies.length > 0) return '/portal';
+  return '/listings';
 }
 
 async function selectedOwnerForSuperAdmin() {
@@ -178,9 +178,7 @@ export async function requireManager() {
   }
 
   if (!hasRole(user, 'OWNER')) {
-    if (hasRole(user, 'VENDOR') && user.vendors.length > 0) redirect('/vendor');
-    if (hasRole(user, 'TENANT') && user.tenancies.length > 0) redirect('/portal');
-    redirect('/onboarding');
+    redirect(homePathForUser(user));
   }
 
   return ownerContext(user, user);
@@ -217,7 +215,7 @@ export async function requireTenant() {
     }
     if (hasRole(user, 'REALTOR')) redirect('/realtor');
     if (hasRole(user, 'VENDOR') && user.vendors.length > 0) redirect('/vendor');
-    redirect('/onboarding');
+    redirect('/listings');
   }
 
   return {
@@ -236,11 +234,7 @@ export async function requireVendor() {
   if (!user.emailVerifiedAt) redirect('/appointments');
 
   if (!hasRole(user, 'VENDOR') || user.vendors.length === 0) {
-    if (user.isSuperAdmin || hasRole(user, 'ADMIN')) redirect('/admin');
-    if (hasRole(user, 'OWNER')) redirect('/dashboard');
-    if (hasRole(user, 'REALTOR')) redirect('/realtor');
-    if (hasRole(user, 'TENANT') && user.tenancies.length > 0) redirect('/portal');
-    redirect('/onboarding');
+    redirect(homePathForUser(user));
   }
 
   const vendor = user.vendors[0];
@@ -271,14 +265,11 @@ export async function requireAdmin(): Promise<SessionUser> {
   return user;
 }
 
-/** Anyone with the tenant role may browse listings and submit applications. */
+/** Any verified account is a standard user and may browse rentals and apply. */
 export async function requireApplicant(): Promise<SessionUser> {
   const user = await getSessionUser();
   if (!user) redirect('/sign-in');
   if (!user.emailVerifiedAt) redirect('/appointments');
-  if (!hasRole(user, 'TENANT') && !user.isSuperAdmin && !hasRole(user, 'ADMIN')) {
-    redirect(homePathForUser(user));
-  }
   return user;
 }
 

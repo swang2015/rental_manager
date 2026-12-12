@@ -10,6 +10,7 @@ datasource db {
 
 enum UserRoleType {
   OWNER
+  /// Legacy value only. Tenant access is implicit for every verified account.
   TENANT
   VENDOR
   ADMIN

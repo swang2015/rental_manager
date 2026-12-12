@@ -6,13 +6,33 @@ import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/db';
 import { createInvitation, invitationPath } from '@/lib/auth/invitations';
 import { appUrl } from '@/lib/auth/verification';
-import { buildInvitationEmail, sendEmail } from '@/lib/email';
+import { buildInvitationEmail, EmailDeliveryError, sendEmail } from '@/lib/email';
 import { requireAdmin, setActiveOwnerCookie } from '@/lib/auth/session';
 import { archiveVendor, updateVendor } from '@/lib/domain/vendors';
 import { fail, formValue, succeed } from '@/lib/actions/helpers';
 
 const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
-const ROLES: UserRoleType[] = ['OWNER', 'TENANT', 'VENDOR', 'ADMIN', 'REALTOR'];
+const ROLES: UserRoleType[] = ['OWNER', 'VENDOR', 'ADMIN', 'REALTOR'];
+
+export async function sendTestEmailAction(): Promise<void> {
+  const user = await requireAdmin();
+
+  try {
+    await sendEmail({
+      to: user.email,
+      subject: 'CasaSettle test email',
+      text: 'CasaSettle email delivery is working.',
+      html: '<p>CasaSettle email delivery is working.</p>',
+    });
+  } catch (error) {
+    if (error instanceof EmailDeliveryError) {
+      return await fail('/admin', new Error(error.detail ?? error.message));
+    }
+    return await fail('/admin', error);
+  }
+
+  return await succeed('/admin', `Test email sent to ${user.email}.`);
+}
 
 export async function updateUserRolesAction(form: FormData): Promise<void> {
   await requireAdmin();
@@ -23,7 +43,6 @@ export async function updateUserRolesAction(form: FormData): Promise<void> {
     .filter((value): value is UserRoleType => ROLES.includes(value));
 
   try {
-    if (roles.length === 0) throw new Error('Choose at least one role.');
     const user = await prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new Error('Account not found.');
     if (user.isSuperAdmin) throw new Error('The superadmin account cannot be changed.');

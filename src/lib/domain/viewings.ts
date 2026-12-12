@@ -436,7 +436,6 @@ export async function bookViewing(input: {
         phone: input.phone?.trim() || null,
         passwordHash: await hashPassword(input.password!),
         status: 'PENDING',
-        roles: { create: { role: 'TENANT' } },
       },
     });
   }

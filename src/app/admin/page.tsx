@@ -8,6 +8,7 @@ import {
   deleteUserAction,
   inviteVendorAction,
   rejectPropertyAction,
+  sendTestEmailAction,
   updateUserRolesAction,
   verifyPropertyAction,
   updateVendorAction,
@@ -28,6 +29,7 @@ import {
 } from '@/components/ui';
 import { SubmitButton } from '@/components/submit-button';
 import { ROLE_LABEL } from '@/lib/labels';
+import { emailDiagnostics } from '@/lib/email';
 
 export default async function AdminPage({
   searchParams,
@@ -37,6 +39,7 @@ export default async function AdminPage({
   await requireAdmin();
   const params = await searchParams;
   const invite = searchParam(params, 'invite');
+  const email = emailDiagnostics();
 
   const [accounts, owners, pendingInvitations, vendors, vendorInvitations, pendingProperties] =
     await Promise.all([
@@ -77,6 +80,37 @@ export default async function AdminPage({
           Share this invitation link: <code>{invite}</code>
         </p>
       ) : null}
+
+      <Card title="Email delivery" className="mb-6">
+        <div className="flex flex-wrap items-center gap-3 text-sm text-slate-700">
+          <Badge tone={email.mode === 'resend' ? 'green' : 'amber'}>{email.mode}</Badge>
+          <span>
+            From: <code className="text-xs">{email.from}</code>
+          </span>
+          <span>RESEND_API_KEY: {email.hasApiKey ? 'set' : 'missing'}</span>
+          <span>EMAIL_FROM: {email.hasFrom ? 'set' : 'missing'}</span>
+        </div>
+        {email.mode === 'console' && email.production ? (
+          <p className="mt-3 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
+            Production is running in console email mode, so verification, invitation, password
+            reset, and showing emails are not delivered. Set RESEND_API_KEY and EMAIL_FROM.
+          </p>
+        ) : null}
+        {email.mode === 'resend' && !email.hasFrom ? (
+          <p className="mt-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            EMAIL_FROM is missing. Resend's onboarding sender can only deliver to the account
+            owner&apos;s own address; set a sender on a verified domain.
+          </p>
+        ) : null}
+        <form action={sendTestEmailAction} className="mt-4">
+          <SubmitButton className={secondaryButtonClass} pendingLabel="Sending…">
+            Send test email
+          </SubmitButton>
+        </form>
+        <p className="mt-2 text-xs text-slate-500">
+          Sends to the signed-in admin address and reports the Resend error if delivery fails.
+        </p>
+      </Card>
 
       <Card title={`Property verification (${pendingProperties.length})`} className="mb-6">
         <Table head={['Property', 'Owner', 'Type', 'Submitted', 'Actions']}>
@@ -128,7 +162,7 @@ export default async function AdminPage({
       </Card>
 
       <Card title={`Registered accounts (${accounts.length})`} className="mb-6">
-        <Table head={['Name', 'Email', 'Roles', 'Registered', 'Set roles']}>
+        <Table head={['Name', 'Email', 'Extra roles', 'Registered', 'Set roles']}>
           {accounts.length === 0 ? (
             <EmptyRow colSpan={5}>No accounts yet.</EmptyRow>
           ) : (
@@ -146,16 +180,18 @@ export default async function AdminPage({
                 <td className="px-2 py-2">
                   {account.isSuperAdmin ? (
                     <Badge tone="blue">Superadmin</Badge>
-                  ) : account.roles.length > 0 ? (
+                  ) : account.roles.some((entry) => entry.role !== 'TENANT') ? (
                     <span className="flex flex-wrap gap-1">
-                      {account.roles.map((role) => (
-                        <Badge key={role.id} tone="gray">
-                          {ROLE_LABEL[role.role]}
-                        </Badge>
-                      ))}
+                      {account.roles
+                        .filter((role) => role.role !== 'TENANT')
+                        .map((role) => (
+                          <Badge key={role.id} tone="gray">
+                            {ROLE_LABEL[role.role]}
+                          </Badge>
+                        ))}
                     </span>
                   ) : (
-                    <span className="text-slate-500">No roles</span>
+                    <Badge tone="gray">Standard user</Badge>
                   )}
                 </td>
                 <td className="px-2 py-2 text-slate-600">
@@ -171,19 +207,17 @@ export default async function AdminPage({
                         className="flex flex-wrap items-center gap-3"
                       >
                         <input type="hidden" name="userId" value={account.id} />
-                        {(['OWNER', 'TENANT', 'VENDOR', 'REALTOR', 'ADMIN'] as const).map(
-                          (role) => (
-                            <label key={role} className="flex items-center gap-1 text-xs">
-                              <input
-                                type="checkbox"
-                                name="roles"
-                                value={role}
-                                defaultChecked={account.roles.some((entry) => entry.role === role)}
-                              />
-                              {ROLE_LABEL[role]}
-                            </label>
-                          ),
-                        )}
+                        {(['OWNER', 'VENDOR', 'REALTOR', 'ADMIN'] as const).map((role) => (
+                          <label key={role} className="flex items-center gap-1 text-xs">
+                            <input
+                              type="checkbox"
+                              name="roles"
+                              value={role}
+                              defaultChecked={account.roles.some((entry) => entry.role === role)}
+                            />
+                            {ROLE_LABEL[role]}
+                          </label>
+                        ))}
                         <SubmitButton className={buttonClass}>Save</SubmitButton>
                       </form>
                       <form action={deleteUserAction}>
@@ -202,6 +236,11 @@ export default async function AdminPage({
             ))
           )}
         </Table>
+        <p className="mt-3 text-xs text-slate-500">
+          Every account is a standard user: they can browse rentals, apply, and use the tenant
+          portal once they have an active lease. The checkboxes add extra workspaces; leave all
+          unchecked for a standard user.
+        </p>
       </Card>
 
       <Card title="Invite user" className="mb-6">
@@ -218,7 +257,6 @@ export default async function AdminPage({
           <Field label="Role" className="w-44">
             <select name="role" defaultValue="OWNER" className={inputClass}>
               <option value="OWNER">Owner</option>
-              <option value="TENANT">Tenant</option>
               <option value="VENDOR">Vendor</option>
               <option value="REALTOR">Realtor</option>
               <option value="ADMIN">Admin</option>
