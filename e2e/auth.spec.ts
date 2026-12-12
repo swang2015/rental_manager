@@ -231,3 +231,33 @@ test('a signed-in user edits their account from the avatar', async ({ page }) =>
   await expect(page.getByText('Your account was updated.')).toBeVisible();
   await expect(page.getByLabel('Phone')).toHaveValue('+1 212 555 0110');
 });
+
+test('a user requests a password reset and signs in with the new password', async ({ page }) => {
+  const email = 'reset.user@e2e.test';
+
+  await page.goto('/sign-up');
+  await page.getByLabel('Your name').fill('Reset User');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill('password123');
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await page.waitForURL(/\/check-email/);
+
+  await page.goto('/forgot-password');
+  await expect(page.getByRole('heading', { name: 'Forgot your password?' })).toBeVisible();
+  await page.getByLabel('Email').fill(email);
+  await page.getByRole('button', { name: 'Send reset link' }).click();
+  await expect(page.getByText('If an account exists for that email')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Open the reset link (development)' }).click();
+  await expect(page.getByRole('heading', { name: 'Choose a new password' })).toBeVisible();
+  await page.locator('input[name="password"]').fill('resetpassword123');
+  await page.locator('input[name="confirmPassword"]').fill('resetpassword123');
+  await page.getByRole('button', { name: 'Save new password' }).click();
+
+  await page.waitForURL('**/sign-in');
+  await expect(page.getByText('Password reset. Sign in with your new password.')).toBeVisible();
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill('resetpassword123');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.waitForURL('**/appointments');
+});

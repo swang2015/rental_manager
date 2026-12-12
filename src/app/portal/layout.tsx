@@ -17,7 +17,7 @@ export default async function PortalLayout({ children }: { children: React.React
     <div className="min-h-screen">
       <SiteHeader
         brandHref="/portal"
-        context={`${context.owner.name} · ${context.tenant.name}`}
+        context={context.tenant.name}
         links={NAV}
         user={context.user}
         showSignOut

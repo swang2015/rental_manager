@@ -8,13 +8,18 @@ export default async function RealtorLayout({ children }: { children: React.Reac
     { href: '/listings', label: 'Public listings' },
     ...(hasRole(user, 'OWNER') ? [{ href: '/dashboard', label: 'My properties' }] : []),
   ];
+  const switches: HeaderLink[] =
+    hasRole(user, 'TENANT') && user.tenancies.length > 0
+      ? [{ href: '/portal', label: 'Tenant portal' }]
+      : [];
 
   return (
     <div className="min-h-screen">
       <SiteHeader
         brandHref="/realtor"
-        context={`Realtor · ${user.name}`}
+        context={`${user.name} · Realtor`}
         links={links}
+        switches={switches}
         user={user}
         showSignOut
         maxWidth="max-w-5xl"

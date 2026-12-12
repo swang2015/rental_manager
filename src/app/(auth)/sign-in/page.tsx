@@ -37,6 +37,11 @@ export default async function SignInPage({
             className={inputClass}
           />
         </Field>
+        <div className="-mt-1 text-right text-sm">
+          <Link href="/forgot-password" className="font-medium text-sky-800 underline">
+            Forgot password?
+          </Link>
+        </div>
         <SubmitButton className={`${buttonClass} w-full`} pendingLabel="Signing in…">
           Sign in
         </SubmitButton>

@@ -1,4 +1,4 @@
-import { getSessionUser } from '@/lib/auth/session';
+import { getSessionUser, hasRole } from '@/lib/auth/session';
 import { SiteHeader, type HeaderLink } from '@/components/site-header';
 
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
@@ -21,7 +21,17 @@ export default async function PublicLayout({ children }: { children: React.React
 
   return (
     <div className="min-h-screen">
-      <SiteHeader brandHref="/listings" links={links} user={user} maxWidth="max-w-5xl" />
+      <SiteHeader
+        brandHref="/listings"
+        links={links}
+        switches={
+          user && hasRole(user, 'TENANT') && user.tenancies.length > 0
+            ? [{ href: '/portal', label: 'Tenant portal' }]
+            : []
+        }
+        user={user}
+        maxWidth="max-w-5xl"
+      />
       <main className="mx-auto max-w-5xl px-4 py-8">{children}</main>
     </div>
   );

@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import { getSessionUser, homePathForUser } from '@/lib/auth/session';
+import { getSessionUser, hasRole, homePathForUser } from '@/lib/auth/session';
 import { SiteHeader } from '@/components/site-header';
 
 export default async function AccountLayout({ children }: { children: React.ReactNode }) {
@@ -13,6 +13,11 @@ export default async function AccountLayout({ children }: { children: React.Reac
         brandHref={home}
         context="Your account"
         links={[{ href: home, label: 'Back to workspace' }]}
+        switches={
+          hasRole(user, 'TENANT') && user.tenancies.length > 0
+            ? [{ href: '/portal', label: 'Tenant portal' }]
+            : []
+        }
         user={user}
         maxWidth="max-w-3xl"
       />

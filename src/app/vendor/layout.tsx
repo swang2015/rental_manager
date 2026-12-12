@@ -9,17 +9,19 @@ export default async function VendorLayout({ children }: { children: React.React
     { href: '/vendor', label: 'Work orders' },
     { href: '/vendor/messages', label: 'Messages' },
     ...(hasRole(user, 'OWNER') ? [{ href: '/dashboard', label: 'My properties' }] : []),
-    ...(hasRole(user, 'TENANT') && user.tenancies.length > 0
-      ? [{ href: '/portal', label: 'Tenant portal' }]
-      : []),
   ];
+  const switches: HeaderLink[] =
+    hasRole(user, 'TENANT') && user.tenancies.length > 0
+      ? [{ href: '/portal', label: 'Tenant portal' }]
+      : [];
 
   return (
     <div className="min-h-screen">
       <SiteHeader
         brandHref="/vendor"
-        context={`${context.vendor.company ?? context.vendor.name} · Vendor portal`}
+        context={context.vendor.company ?? context.vendor.name}
         links={links}
+        switches={switches}
         user={user}
         showSignOut
         maxWidth="max-w-4xl"

@@ -169,6 +169,26 @@ You can book another time from the property page.`,
   };
 }
 
+export function buildPasswordResetEmail(name: string, link: string): Omit<EmailMessage, 'to'> {
+  const safeName = escapeHtml(name);
+  const safeLink = escapeHtml(link);
+
+  return {
+    subject: `${EMAIL_BRAND}: reset your password`,
+    text: `Hi ${name},
+
+We received a request to reset your CasaSettle password. Choose a new password here:
+
+${link}
+
+This link expires in 60 minutes. If you did not ask for this, you can ignore this email.`,
+    html: `<p>Hi ${safeName},</p>
+<p>We received a request to reset your CasaSettle password.</p>
+<p><a href="${safeLink}" style="display:inline-block;background:#26356f;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Choose a new password</a></p>
+<p>This link expires in 60 minutes. If you did not ask for this, you can ignore this email.</p>`,
+  };
+}
+
 export function buildAccountSetupEmail(name: string, link: string): Omit<EmailMessage, 'to'> {
   const safeLink = escapeHtml(link);
   return {
