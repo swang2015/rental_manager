@@ -29,9 +29,9 @@ export default async function PortalLayout({ children }: { children: React.React
         links={context.tenant ? TENANT_NAV : SEARCH_NAV}
         user={context.user}
         showSignOut
-        maxWidth="max-w-4xl"
+        maxWidth="max-w-[1400px]"
       />
-      <main className="mx-auto max-w-4xl px-4 py-6">{children}</main>
+      <main className="mx-auto max-w-[1400px] px-4 py-6">{children}</main>
     </div>
   );
 }
