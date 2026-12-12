@@ -67,7 +67,23 @@ test('the platform administrator opens the console and any owner workspace', asy
 
   await page.getByRole('button', { name: 'Open workspace' }).first().click();
   await page.waitForURL('**/dashboard');
+  await expect(page.getByRole('link', { name: /CasaSettle Olivia Owner · Owner/ })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Platform admin' })).toBeVisible();
+});
+
+test("an administrator opens a user's tenant portal from registered accounts", async ({ page }) => {
+  await signIn(page, 'admin@rental.test');
+  await page.waitForURL('**/admin');
+
+  const row = page.getByRole('row', { name: /tenant@rental.test/ });
+  await row.getByRole('button', { name: 'tenant@rental.test' }).click();
+  await page.waitForURL('**/portal');
+  await expect(page.getByRole('heading', { name: 'Hello, Alice Chen' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /CasaSettle Alice Chen · Tenant/ })).toBeVisible();
+
+  await page.locator('summary').filter({ hasText: 'Portals' }).click();
+  await page.getByRole('link', { name: 'Admin portal' }).click();
+  await page.waitForURL('**/admin');
 });
 
 test('an owner cannot open the admin console', async ({ page }) => {

@@ -29,24 +29,6 @@ export class EmailDeliveryError extends Error {
   }
 }
 
-export type EmailDiagnostics = {
-  mode: 'resend' | 'console';
-  from: string;
-  hasApiKey: boolean;
-  hasFrom: boolean;
-  production: boolean;
-};
-
-export function emailDiagnostics(): EmailDiagnostics {
-  return {
-    mode: emailMode(),
-    from: fromAddress(),
-    hasApiKey: Boolean(process.env.RESEND_API_KEY?.trim()),
-    hasFrom: Boolean(process.env.EMAIL_FROM?.trim()),
-    production: process.env.NODE_ENV === 'production',
-  };
-}
-
 export function emailMode(): 'resend' | 'console' {
   if (process.env.EMAIL_DELIVERY === 'console') return 'console';
   return process.env.RESEND_API_KEY ? 'resend' : 'console';

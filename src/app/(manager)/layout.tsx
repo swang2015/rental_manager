@@ -22,7 +22,6 @@ export default async function ManagerLayout({ children }: { children: React.Reac
   });
   const locked = !context.isSuperAdmin && !hasRole(user, 'ADMIN') && verifiedProperties === 0;
   const nav = locked ? NAV.filter((item) => item.href === '/properties') : NAV;
-  const role = context.isSuperAdmin ? 'Superadmin' : hasRole(user, 'ADMIN') ? 'Admin' : 'Owner';
 
   const links: HeaderLink[] = [
     ...nav,
@@ -38,7 +37,7 @@ export default async function ManagerLayout({ children }: { children: React.Reac
     <div className="min-h-screen">
       <SiteHeader
         brandHref="/dashboard"
-        context={`${context.owner.name} · ${role}`}
+        context={`${context.owner.name} · Owner`}
         links={links}
         user={user}
         showSignOut

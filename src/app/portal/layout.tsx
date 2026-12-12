@@ -20,12 +20,16 @@ const SEARCH_NAV = [
 
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
   const context = await requireTenant();
+  const portalUserName = context.tenant?.name ?? context.portalUser.name;
+  const contextLabel = context.isImpersonating
+    ? `${portalUserName} · ${context.tenant ? 'Tenant' : 'Standard user'}`
+    : portalUserName;
 
   return (
     <div className="min-h-screen">
       <SiteHeader
         brandHref="/portal"
-        context={context.tenant?.name ?? context.user.name}
+        context={contextLabel}
         links={context.tenant ? TENANT_NAV : SEARCH_NAV}
         user={context.user}
         showSignOut

@@ -6,33 +6,13 @@ import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/db';
 import { createInvitation, invitationPath } from '@/lib/auth/invitations';
 import { appUrl } from '@/lib/auth/verification';
-import { buildInvitationEmail, EmailDeliveryError, sendEmail } from '@/lib/email';
-import { requireAdmin, setActiveOwnerCookie } from '@/lib/auth/session';
+import { buildInvitationEmail, sendEmail } from '@/lib/email';
+import { requireAdmin, setActiveOwnerCookie, setActiveTenantCookie } from '@/lib/auth/session';
 import { archiveVendor, updateVendor } from '@/lib/domain/vendors';
 import { fail, formValue, succeed } from '@/lib/actions/helpers';
 
 const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const ROLES: UserRoleType[] = ['OWNER', 'VENDOR', 'ADMIN', 'REALTOR'];
-
-export async function sendTestEmailAction(): Promise<void> {
-  const user = await requireAdmin();
-
-  try {
-    await sendEmail({
-      to: user.email,
-      subject: 'CasaSettle test email',
-      text: 'CasaSettle email delivery is working.',
-      html: '<p>CasaSettle email delivery is working.</p>',
-    });
-  } catch (error) {
-    if (error instanceof EmailDeliveryError) {
-      return await fail('/admin', new Error(error.detail ?? error.message));
-    }
-    return await fail('/admin', error);
-  }
-
-  return await succeed('/admin', `Test email sent to ${user.email}.`);
-}
 
 export async function updateUserRolesAction(form: FormData): Promise<void> {
   await requireAdmin();
@@ -121,6 +101,16 @@ export async function inviteUserAction(form: FormData): Promise<void> {
 
   revalidatePath('/admin');
   return await succeed('/admin', `Invitation email sent to ${email}.`);
+}
+
+export async function enterTenantAction(form: FormData): Promise<void> {
+  await requireAdmin();
+  const userId = formValue(form, 'userId');
+  const target = await prisma.user.findUnique({ where: { id: userId } });
+  if (!target) return await fail('/admin', new Error('Account not found.'));
+
+  await setActiveTenantCookie(target.id);
+  redirect('/portal');
 }
 
 export async function enterOwnerAction(form: FormData): Promise<void> {

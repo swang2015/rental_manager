@@ -3,11 +3,11 @@ import { requireAdmin } from '@/lib/auth/session';
 import {
   archiveVendorAction,
   enterOwnerAction,
+  enterTenantAction,
   inviteUserAction,
   deleteInvitationAction,
   inviteVendorAction,
   rejectPropertyAction,
-  sendTestEmailAction,
   setUserStatusAction,
   updateUserRolesAction,
   verifyPropertyAction,
@@ -29,7 +29,6 @@ import {
 } from '@/components/ui';
 import { SubmitButton } from '@/components/submit-button';
 import { ROLE_LABEL } from '@/lib/labels';
-import { emailDiagnostics } from '@/lib/email';
 
 export default async function AdminPage({
   searchParams,
@@ -39,7 +38,6 @@ export default async function AdminPage({
   await requireAdmin();
   const params = await searchParams;
   const invite = searchParam(params, 'invite');
-  const email = emailDiagnostics();
 
   const [accounts, owners, pendingInvitations, vendors, vendorInvitations, pendingProperties] =
     await Promise.all([
@@ -80,37 +78,6 @@ export default async function AdminPage({
           Share this invitation link: <code>{invite}</code>
         </p>
       ) : null}
-
-      <Card title="Email delivery" className="mb-6">
-        <div className="flex flex-wrap items-center gap-3 text-sm text-slate-700">
-          <Badge tone={email.mode === 'resend' ? 'green' : 'amber'}>{email.mode}</Badge>
-          <span>
-            From: <code className="text-xs">{email.from}</code>
-          </span>
-          <span>RESEND_API_KEY: {email.hasApiKey ? 'set' : 'missing'}</span>
-          <span>EMAIL_FROM: {email.hasFrom ? 'set' : 'missing'}</span>
-        </div>
-        {email.mode === 'console' && email.production ? (
-          <p className="mt-3 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
-            Production is running in console email mode, so verification, invitation, password
-            reset, and showing emails are not delivered. Set RESEND_API_KEY and EMAIL_FROM.
-          </p>
-        ) : null}
-        {email.mode === 'resend' && !email.hasFrom ? (
-          <p className="mt-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-            EMAIL_FROM is missing. Resend's onboarding sender can only deliver to the account
-            owner&apos;s own address; set a sender on a verified domain.
-          </p>
-        ) : null}
-        <form action={sendTestEmailAction} className="mt-4">
-          <SubmitButton className={secondaryButtonClass} pendingLabel="Sending…">
-            Send test email
-          </SubmitButton>
-        </form>
-        <p className="mt-2 text-xs text-slate-500">
-          Sends to the signed-in admin address and reports the Resend error if delivery fails.
-        </p>
-      </Card>
 
       <Card title={`Property verification (${pendingProperties.length})`} className="mb-6">
         <Table head={['Property', 'Owner', 'Type', 'Submitted', 'Actions']}>
@@ -176,7 +143,21 @@ export default async function AdminPage({
                     </span>
                   ) : null}
                 </td>
-                <td className="px-2 py-2 text-slate-600">{account.email}</td>
+                <td className="px-2 py-2 text-slate-600">
+                  {account.isSuperAdmin ? (
+                    account.email
+                  ) : (
+                    <form action={enterTenantAction}>
+                      <input type="hidden" name="userId" value={account.id} />
+                      <SubmitButton
+                        className="text-left text-slate-600 underline decoration-slate-300 hover:text-slate-900"
+                        pendingLabel="Opening…"
+                      >
+                        {account.email}
+                      </SubmitButton>
+                    </form>
+                  )}
+                </td>
                 <td className="px-2 py-2">
                   {account.isSuperAdmin ? (
                     <Badge tone="blue">Superadmin</Badge>
@@ -252,7 +233,8 @@ export default async function AdminPage({
         <p className="mt-3 text-xs text-slate-500">
           Every account is a standard user: they can browse rentals, apply, and use the tenant
           portal once they have an active lease. The checkboxes add extra workspaces; leave all
-          unchecked for a standard user.
+          unchecked for a standard user. Click an account&apos;s email to open that user&apos;s
+          tenant portal.
         </p>
       </Card>
 

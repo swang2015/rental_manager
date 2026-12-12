@@ -8,6 +8,8 @@ import { scopedDb } from '@/lib/db/scoped';
 const SESSION_COOKIE = 'rm_session';
 /** Owner whose portfolio a superadmin is currently working inside. */
 export const ACTIVE_OWNER_COOKIE = 'rm_owner';
+/** User whose tenant portal an admin is currently viewing. */
+export const ACTIVE_TENANT_COOKIE = 'rm_tenant';
 const SESSION_MAX_AGE_MS = 12 * 60 * 60 * 1000;
 const ACTIVE_OWNER_MAX_AGE_SECONDS = 12 * 60 * 60;
 
@@ -39,6 +41,7 @@ export async function destroySession(): Promise<void> {
   }
   store.delete(SESSION_COOKIE);
   store.delete(ACTIVE_OWNER_COOKIE);
+  store.delete(ACTIVE_TENANT_COOKIE);
 }
 
 export async function getSessionUser() {
@@ -136,6 +139,17 @@ export async function setActiveOwnerCookie(ownerUserId: string): Promise<void> {
   });
 }
 
+export async function setActiveTenantCookie(userId: string): Promise<void> {
+  const store = await cookies();
+  store.set(ACTIVE_TENANT_COOKIE, userId, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.SESSION_COOKIE_SECURE === 'true',
+    path: '/',
+    maxAge: ACTIVE_OWNER_MAX_AGE_SECONDS,
+  });
+}
+
 /** Owners (and superadmins acting as an owner) working in the manager workspace. */
 export async function requireManager() {
   const user = await getSessionUser();
@@ -175,15 +189,43 @@ export async function requireTenant() {
   if (!user) redirect('/sign-in');
   if (!user.emailVerifiedAt) redirect('/appointments');
 
-  const tenant = user.tenancies.length > 0 ? user.tenancies[0] : null;
+  let portalUser = { id: user.id, name: user.name };
+  let tenant = user.tenancies.length > 0 ? user.tenancies[0] : null;
+  let isImpersonating = false;
+
+  if (user.isSuperAdmin || hasRole(user, 'ADMIN')) {
+    const store = await cookies();
+    const targetId = store.get(ACTIVE_TENANT_COOKIE)?.value;
+    if (targetId) {
+      const target = await prisma.user.findUnique({
+        where: { id: targetId },
+        include: {
+          tenancies: {
+            where: { status: 'ACTIVE' },
+            include: { owner: true },
+            orderBy: { createdAt: 'asc' },
+          },
+        },
+      });
+      if (target) {
+        portalUser = { id: target.id, name: target.name };
+        tenant = target.tenancies.length > 0 ? target.tenancies[0] : null;
+        isImpersonating = true;
+      } else {
+        store.delete(ACTIVE_TENANT_COOKIE);
+      }
+    }
+  }
 
   return {
     user,
+    portalUser,
     tenant,
+    isImpersonating,
     owner: tenant?.owner ?? null,
-    ownerUserId: tenant?.ownerUserId ?? user.id,
+    ownerUserId: tenant?.ownerUserId ?? portalUser.id,
     timezone: tenant?.owner.timezone ?? user.timezone,
-    db: scopedDb(tenant?.ownerUserId ?? user.id),
+    db: scopedDb(tenant?.ownerUserId ?? portalUser.id),
   };
 }
 

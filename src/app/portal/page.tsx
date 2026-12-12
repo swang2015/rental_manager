@@ -25,8 +25,8 @@ export default async function PortalHomePage() {
   if (!context.tenant) {
     const [properties, applications, appointments] = await Promise.all([
       listPublishedProperties(),
-      listApplicationsForApplicant(context.user.id),
-      listAppointmentsForUser(context.user.id),
+      listApplicationsForApplicant(context.portalUser.id),
+      listAppointmentsForUser(context.portalUser.id),
     ]);
     const now = Date.now();
     const upcoming = appointments.filter(
@@ -36,7 +36,7 @@ export default async function PortalHomePage() {
     return (
       <>
         <PageHeader
-          title={`Hello, ${context.user.name}`}
+          title={`Hello, ${context.portalUser.name}`}
           subtitle="Find a home, book a showing, and track your applications."
         />
 
