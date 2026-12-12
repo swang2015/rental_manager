@@ -87,6 +87,34 @@ export function hasRole(user: SessionUser, role: UserRoleType): boolean {
   return user.roles.some((entry) => entry.role === role);
 }
 
+/**
+ * The tenant profile an owner or admin can open from the portal switcher.
+ * Owners preview a tenant in their own portfolio; admins preview a tenant in
+ * the owner workspace they have opened.
+ */
+export async function previewTenantForUser(user: SessionUser) {
+  const canPreview = user.isSuperAdmin || hasRole(user, 'ADMIN') || hasRole(user, 'OWNER');
+  if (!canPreview) return null;
+
+  if (user.isSuperAdmin || hasRole(user, 'ADMIN')) {
+    const owner = await selectedOwnerForSuperAdmin();
+    if (!owner) return null;
+    return prisma.tenant.findFirst({
+      where: { ownerUserId: owner.id, status: 'ACTIVE' },
+      include: { owner: true },
+      orderBy: { createdAt: 'asc' },
+    });
+  }
+
+  if (!hasRole(user, 'OWNER')) return null;
+
+  return prisma.tenant.findFirst({
+    where: { ownerUserId: user.id, status: 'ACTIVE' },
+    include: { owner: true },
+    orderBy: { createdAt: 'asc' },
+  });
+}
+
 export function homePathForUser(user: SessionUser): string {
   if (!user.emailVerifiedAt) return '/appointments';
   if (user.isSuperAdmin || hasRole(user, 'ADMIN')) return '/admin';
@@ -178,7 +206,12 @@ export async function requireTenant() {
   if (!user) redirect('/sign-in');
   if (!user.emailVerifiedAt) redirect('/appointments');
 
-  if (!hasRole(user, 'TENANT') || user.tenancies.length === 0) {
+  let tenant = user.tenancies.length > 0 ? user.tenancies[0] : null;
+  if (!tenant) {
+    tenant = await previewTenantForUser(user);
+  }
+
+  if (!tenant) {
     if (user.isSuperAdmin || hasRole(user, 'ADMIN')) redirect('/admin');
     if (hasRole(user, 'OWNER')) redirect('/dashboard');
     if (hasRole(user, 'REALTOR')) redirect('/realtor');
@@ -186,7 +219,6 @@ export async function requireTenant() {
     redirect('/onboarding');
   }
 
-  const tenant = user.tenancies[0];
   return {
     user,
     tenant,
