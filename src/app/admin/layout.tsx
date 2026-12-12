@@ -15,9 +15,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         ]}
         user={user}
         showSignOut
-        maxWidth="max-w-7xl"
+        maxWidth="max-w-[1400px]"
       />
-      <main className="mx-auto max-w-7xl px-4 py-6">{children}</main>
+      <main className="mx-auto max-w-[1400px] px-4 py-6">{children}</main>
     </div>
   );
 }

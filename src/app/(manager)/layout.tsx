@@ -42,7 +42,7 @@ export default async function ManagerLayout({ children }: { children: React.Reac
         links={links}
         user={user}
         showSignOut
-        maxWidth="max-w-7xl"
+        maxWidth="max-w-[1400px]"
       />
       {locked ? (
         <div className="border-b border-amber-200 bg-amber-50">
@@ -52,7 +52,7 @@ export default async function ManagerLayout({ children }: { children: React.Reac
           </div>
         </div>
       ) : null}
-      <main className="mx-auto max-w-7xl px-4 py-6">{children}</main>
+      <main className="mx-auto max-w-[1400px] px-4 py-6">{children}</main>
     </div>
   );
 }

@@ -6,7 +6,12 @@ import type { PortalOption } from '@/lib/auth/portals';
 
 export function PortalSwitcher({ portals }: { portals: PortalOption[] }) {
   const pathname = usePathname();
-  if (portals.length <= 1) return null;
+  if (portals.length === 0) return null;
+  const isStaffWorkspace = portals.some(
+    (portal) =>
+      portal.href === '/admin' || portal.href === '/dashboard' || portal.href === '/realtor',
+  );
+  if (portals.length === 1 && !isStaffWorkspace) return null;
 
   const active =
     portals.find((portal) => pathname === portal.href || pathname.startsWith(`${portal.href}/`)) ??
@@ -15,7 +20,7 @@ export function PortalSwitcher({ portals }: { portals: PortalOption[] }) {
   return (
     <details className="relative hidden sm:block">
       <summary className="flex list-none cursor-pointer items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 [&::-webkit-details-marker]:hidden">
-        {active.label}
+        Portals
         <span aria-hidden="true" className="text-slate-400">
           ▾
         </span>

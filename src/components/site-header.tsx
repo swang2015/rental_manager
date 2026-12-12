@@ -37,7 +37,7 @@ export function SiteHeader({
         <div className="flex min-w-0 items-center gap-5">
           <Brand href={brandHref} subtitle={context} subtitleClassName="hidden sm:block" />
 
-          <nav className="hidden items-center gap-1 xl:flex">
+          <nav className="hidden items-center gap-0.5 xl:flex">
             {links.map((link) => (
               <NavLink
                 key={link.href}
