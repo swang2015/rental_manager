@@ -212,8 +212,9 @@ export async function requireTenant() {
   }
 
   if (!tenant) {
-    if (user.isSuperAdmin || hasRole(user, 'ADMIN')) redirect('/admin');
-    if (hasRole(user, 'OWNER')) redirect('/dashboard');
+    if (user.isSuperAdmin || hasRole(user, 'ADMIN') || hasRole(user, 'OWNER')) {
+      redirect('/tenant-preview');
+    }
     if (hasRole(user, 'REALTOR')) redirect('/realtor');
     if (hasRole(user, 'VENDOR') && user.vendors.length > 0) redirect('/vendor');
     redirect('/onboarding');

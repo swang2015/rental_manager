@@ -11,6 +11,20 @@ test('owner signs in and sees the dashboard', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Vendors' })).toBeVisible();
 });
 
+test('an owner can switch to the tenant portal and back', async ({ page }) => {
+  await signIn(page, 'owner@rental.test');
+  await page.waitForURL('**/dashboard');
+
+  await page.locator('summary').filter({ hasText: 'Portals' }).click();
+  await page.getByRole('link', { name: 'Tenant portal' }).click();
+  await page.waitForURL('**/portal');
+  await expect(page.getByRole('heading', { name: /Hello, Alice Chen/ })).toBeVisible();
+
+  await page.locator('summary').filter({ hasText: 'Portals' }).click();
+  await page.getByRole('link', { name: 'Owner workspace' }).click();
+  await page.waitForURL('**/dashboard');
+});
+
 test('a wrong password is rejected with a generic message', async ({ page }) => {
   await signIn(page, 'owner@rental.test', 'not-the-password');
 

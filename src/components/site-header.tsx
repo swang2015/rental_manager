@@ -15,7 +15,7 @@ export type HeaderLink = {
   disabled?: boolean;
 };
 
-export async function SiteHeader({
+export function SiteHeader({
   brandHref = '/',
   context,
   links = [],
@@ -30,7 +30,7 @@ export async function SiteHeader({
   showSignOut?: boolean;
   maxWidth?: string;
 }) {
-  const portals = user ? await portalOptionsForUser(user) : [];
+  const portals = user ? portalOptionsForUser(user) : [];
   return (
     <header className="border-b border-slate-200 bg-white">
       <div className={`mx-auto flex ${maxWidth} items-center justify-between gap-3 px-4 py-3`}>

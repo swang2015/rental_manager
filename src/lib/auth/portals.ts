@@ -1,5 +1,5 @@
 import type { SessionUser } from '@/lib/auth/session';
-import { hasRole, previewTenantForUser } from '@/lib/auth/session';
+import { hasRole } from '@/lib/auth/session';
 
 export type PortalOption = {
   href: string;
@@ -11,7 +11,7 @@ function canPreviewTenant(user: SessionUser): boolean {
 }
 
 /** Portals the signed-in account can enter. */
-export async function portalOptionsForUser(user: SessionUser): Promise<PortalOption[]> {
+export function portalOptionsForUser(user: SessionUser): PortalOption[] {
   if (!user.emailVerifiedAt) return [];
 
   const options: PortalOption[] = [];
@@ -27,11 +27,7 @@ export async function portalOptionsForUser(user: SessionUser): Promise<PortalOpt
   if (hasRole(user, 'VENDOR') && user.vendors.length > 0) {
     options.push({ href: '/vendor', label: 'Vendor portal' });
   }
-
-  const hasTenantPortal =
-    (hasRole(user, 'TENANT') && user.tenancies.length > 0) ||
-    (canPreviewTenant(user) && (await previewTenantForUser(user)) !== null);
-  if (hasTenantPortal) {
+  if ((hasRole(user, 'TENANT') && user.tenancies.length > 0) || canPreviewTenant(user)) {
     options.push({ href: '/portal', label: 'Tenant portal' });
   }
   return options;
