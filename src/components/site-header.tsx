@@ -2,9 +2,12 @@ import Link from 'next/link';
 import { signOutAction } from '@/app/session-actions';
 import { Brand } from '@/components/brand';
 import { NavLink } from '@/components/nav-link';
+import { PortalSwitcher } from '@/components/portal-switcher';
 import { SubmitButton } from '@/components/submit-button';
 import { UserAvatar } from '@/components/user-avatar';
 import { secondaryButtonClass } from '@/components/ui';
+import type { SessionUser } from '@/lib/auth/session';
+import { portalOptionsForUser } from '@/lib/auth/portals';
 
 export type HeaderLink = {
   href: string;
@@ -16,7 +19,6 @@ export function SiteHeader({
   brandHref = '/',
   context,
   links = [],
-  switches = [],
   user,
   showSignOut = false,
   maxWidth = 'max-w-6xl',
@@ -24,11 +26,11 @@ export function SiteHeader({
   brandHref?: string;
   context?: string;
   links?: HeaderLink[];
-  switches?: HeaderLink[];
-  user: { name: string } | null;
+  user: SessionUser | null;
   showSignOut?: boolean;
   maxWidth?: string;
 }) {
+  const portals = user ? portalOptionsForUser(user) : [];
   return (
     <header className="border-b border-slate-200 bg-white">
       <div className={`mx-auto flex ${maxWidth} items-center justify-between gap-3 px-4 py-3`}>
@@ -48,15 +50,7 @@ export function SiteHeader({
         </div>
 
         <div className="flex items-center gap-2">
-          {switches.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="hidden rounded-full border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 no-underline transition hover:bg-slate-100 hover:text-slate-900 xl:inline-flex"
-            >
-              {link.label}
-            </Link>
-          ))}
+          <PortalSwitcher portals={portals} />
 
           {showSignOut && user ? (
             <div className="hidden sm:block">
@@ -90,15 +84,18 @@ export function SiteHeader({
                     mobile
                   />
                 ))}
-                {switches.length > 0 ? (
+                {portals.length > 1 ? (
                   <div className="mt-1 border-t border-slate-100 pt-1">
-                    {switches.map((link) => (
+                    <p className="px-3 py-1.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">
+                      Switch portal
+                    </p>
+                    {portals.map((portal) => (
                       <Link
-                        key={link.href}
-                        href={link.href}
+                        key={portal.href}
+                        href={portal.href}
                         className="block rounded-lg px-3 py-2 text-sm text-slate-600 no-underline hover:bg-slate-100 hover:text-slate-900"
                       >
-                        {link.label}
+                        {portal.label}
                       </Link>
                     ))}
                   </div>

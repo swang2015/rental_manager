@@ -33,10 +33,6 @@ export default async function ManagerLayout({ children }: { children: React.Reac
       ? [{ href: '/admin', label: 'Platform admin' }]
       : []),
   ];
-  const switches: HeaderLink[] =
-    hasRole(user, 'TENANT') && user.tenancies.length > 0
-      ? [{ href: '/portal', label: 'Tenant portal' }]
-      : [];
 
   return (
     <div className="min-h-screen">
@@ -44,7 +40,6 @@ export default async function ManagerLayout({ children }: { children: React.Reac
         brandHref="/dashboard"
         context={`${context.owner.name} · ${role}`}
         links={links}
-        switches={switches}
         user={user}
         showSignOut
         maxWidth="max-w-7xl"
