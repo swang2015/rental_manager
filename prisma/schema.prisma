@@ -132,6 +132,7 @@ model User {
   sessions            Session[]
   emailVerifications  EmailVerification[]
   passwordResetTokens PasswordResetToken[]
+  emailChangeTokens   EmailChangeToken[]
   accountSetupTokens  AccountSetupToken[]
   realtorProperties   Property[]           @relation("PropertyRealtor")
   slotsCreated        ViewingSlot[]        @relation("SlotCreator")
@@ -183,6 +184,20 @@ model EmailVerification {
 model PasswordResetToken {
   id        String    @id @default(cuid())
   userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model EmailChangeToken {
+  id        String    @id @default(cuid())
+  userId    String
+  newEmail  String
   tokenHash String    @unique
   expiresAt DateTime
   usedAt    DateTime?

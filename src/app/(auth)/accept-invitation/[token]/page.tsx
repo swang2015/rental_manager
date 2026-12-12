@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { acceptInvitationAction } from '../../actions';
 import { Alert, Field, buttonClass, inputClass } from '@/components/ui';
 import { SubmitButton } from '@/components/submit-button';
+import { PasswordInput } from '@/components/password-input';
 import { findInvitationByToken, invitationPath } from '@/lib/auth/invitations';
 import { searchParam } from '@/lib/actions/helpers';
 
@@ -60,15 +61,13 @@ export default async function AcceptInvitationPage({
         <Field label="Your name">
           <input name="name" autoComplete="name" className={inputClass} />
         </Field>
-        <Field label="Password" hint="At least 8 characters for a new account.">
-          <input
-            name="password"
-            type="password"
-            required
-            autoComplete="current-password"
-            className={inputClass}
-          />
-        </Field>
+        <PasswordInput
+          label="Password"
+          hint="At least 8 characters for a new account."
+          name="password"
+          required
+          autoComplete="current-password"
+        />
         <SubmitButton className={`${buttonClass} w-full`} pendingLabel="Joining…">
           Accept invitation
         </SubmitButton>

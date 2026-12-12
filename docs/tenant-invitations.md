@@ -52,12 +52,14 @@ Vendors are a platform-wide directory, not an owner's private list.
    can move a work order through in progress → resolved → closed and leave notes;
    the owner sees the same status changes.
 
-## One email, several roles
+## One email, several extra roles
 
-Accepting an invitation only adds a role. If the email already has an account, the
-invitee must enter that account's password to confirm, and the existing roles stay
-in place. A person can therefore be an owner for their own property and a tenant in
-someone else's at the same time; the workspace headers link between portals.
+Extra-role invitations add OWNER/VENDOR/ADMIN/REALTOR access. Tenant invitations
+create the owner's `Tenant` record but add no role, because every verified account
+already has standard tenant access. If the email already has an account, the invitee
+must enter that account's password to confirm, and existing roles stay in place. A
+person can therefore be an owner for their own property and a tenant in someone
+else's at the same time; the workspace headers link between portals.
 
 ## Security notes
 
@@ -67,8 +69,11 @@ someone else's at the same time; the workspace headers link between portals.
   tenant/vendor record, so a link cannot be reused.
 - An invitation for an existing account requires that account's password.
 - Rejecting an account request only deletes users that are still `PENDING`.
-- There is no password reset flow in this release; administrators should keep their
-  credentials safe.
+- Administrators deactivate accounts instead of deleting them; a deactivated account
+  is signed out and can be reactivated later.
+- Users can request an email change from `/account`. The address only changes after
+  the new address opens the confirmation link; all sessions are then signed out.
+- Password reset links are single-use and expire after 60 minutes.
 
 ## Common failures
 

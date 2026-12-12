@@ -208,6 +208,31 @@ You can book another time from the property page.`,
   };
 }
 
+export function buildEmailChangeEmail(
+  name: string,
+  newEmail: string,
+  link: string,
+): Omit<EmailMessage, 'to'> {
+  const safeName = escapeHtml(name);
+  const safeEmail = escapeHtml(newEmail);
+  const safeLink = escapeHtml(link);
+
+  return {
+    subject: `${EMAIL_BRAND}: confirm your new email`,
+    text: `Hi ${name},
+
+Confirm that you want to use ${newEmail} for your CasaSettle account:
+
+${link}
+
+Your account email stays the same until you open this link. The link expires in 24 hours. If you did not request this change, you can ignore this email.`,
+    html: `<p>Hi ${safeName},</p>
+<p>Confirm that you want to use <strong>${safeEmail}</strong> for your CasaSettle account.</p>
+<p><a href="${safeLink}" style="display:inline-block;background:#26356f;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Confirm new email</a></p>
+<p>Your account email stays the same until you open this link. The link expires in 24 hours. If you did not request this change, you can ignore this email.</p>`,
+  };
+}
+
 export function buildPasswordResetEmail(name: string, link: string): Omit<EmailMessage, 'to'> {
   const safeName = escapeHtml(name);
   const safeLink = escapeHtml(link);

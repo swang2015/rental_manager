@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { getSessionUser } from '@/lib/auth/session';
 import { updateAccountProfile } from '@/lib/auth/account';
+import { requestEmailChange, shouldShowDevEmailChangeLink } from '@/lib/auth/email-change';
 import { fail, formValue, succeed } from '@/lib/actions/helpers';
 
 export async function updateAccountAction(form: FormData): Promise<void> {
@@ -28,4 +29,26 @@ export async function updateAccountAction(form: FormData): Promise<void> {
 
   revalidatePath('/account');
   return await succeed('/account', 'Your account was updated.');
+}
+
+export async function requestEmailChangeAction(form: FormData): Promise<void> {
+  const user = await getSessionUser();
+  if (!user) {
+    return await fail('/sign-in', new Error('Sign in to change your email.'));
+  }
+
+  const newEmail = formValue(form, 'newEmail');
+  let result: Awaited<ReturnType<typeof requestEmailChange>>;
+
+  try {
+    result = await requestEmailChange(user.id, newEmail);
+  } catch (error) {
+    return await fail('/account', error);
+  }
+
+  return await succeed(
+    '/account',
+    'Verification link sent to the new address. Your current email stays active until you open it.',
+    result.path && shouldShowDevEmailChangeLink() ? { link: result.path } : {},
+  );
 }

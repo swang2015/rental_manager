@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { signInAction } from '../actions';
 import { Alert, Field, buttonClass, inputClass } from '@/components/ui';
+import { PasswordInput } from '@/components/password-input';
 import { SubmitButton } from '@/components/submit-button';
 import { getSessionUser, homePathForUser } from '@/lib/auth/session';
 import { searchParam } from '@/lib/actions/helpers';
@@ -28,15 +29,7 @@ export default async function SignInPage({
         <Field label="Email">
           <input name="email" type="email" required autoComplete="email" className={inputClass} />
         </Field>
-        <Field label="Password">
-          <input
-            name="password"
-            type="password"
-            required
-            autoComplete="current-password"
-            className={inputClass}
-          />
-        </Field>
+        <PasswordInput label="Password" name="password" required autoComplete="current-password" />
         <div className="-mt-1 text-right text-sm">
           <Link href="/forgot-password" className="font-medium text-sky-800 underline">
             Forgot password?

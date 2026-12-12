@@ -55,7 +55,7 @@ test('owner invites a tenant who accepts the link', async ({ page }) => {
 
   await page.goto(invitePath);
   await page.getByLabel('Your name').fill(TENANT);
-  await page.getByLabel('Password').fill('password123');
+  await page.locator('input[name="password"]').fill('password123');
   await page.getByRole('button', { name: 'Accept invitation' }).click();
   await page.waitForURL('**/portal');
 

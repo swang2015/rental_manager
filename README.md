@@ -166,6 +166,12 @@ queue has an example.
 7. One email can hold several **extra** roles (owner, realtor, vendor, admin). Tenant
    access is implicit; the portal switcher jumps between the workspaces the account
    can enter.
+8. Administrators **deactivate** accounts instead of deleting them. A deactivated
+   account is signed out immediately and can be reactivated later without losing its
+   properties or history.
+9. From `/account` users can edit their name, phone, and timezone, and request an
+   email change. The address only changes after the new inbox opens a confirmation
+   link; that also verifies the new address and signs out existing sessions.
 
 The current release resets the old organization-based schema (see the init
 migration). Existing organization data is intentionally discarded; after

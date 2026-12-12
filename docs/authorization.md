@@ -100,10 +100,9 @@ Sessions are database-backed and custom (no Auth.js):
   Disabled accounts and expired sessions get no user.
 - Sign-out deletes the session row, the cookie, and the superadmin's `rm_owner`
   selection.
-- Unverified accounts (`emailVerifiedAt = null`) cannot sign in; they can resend the
-  link from `/check-email`.
-- Accounts with no workspace yet (for example a tenant who has not been invited by an
-  owner) land on `/onboarding`.
+- Unverified accounts (`emailVerifiedAt = null`) can sign in but only reach
+  `/appointments`; they can resend the verification link from `/check-email`.
+- Accounts with no extra workspace land in the tenant portal (`/portal`).
 - Passwords are hashed with Argon2id (`@noble/hashes`, pure JavaScript, so it runs
   on Cloudflare Workers) and stored as PHC-encoded strings.
 - Failed sign-ins are rate limited per email: 5 failures per 15 minutes.

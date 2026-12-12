@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import { getPasswordResetUser } from '@/lib/auth/password-reset';
 import { resetPasswordAction } from '../../password-reset-actions';
-import { Card, Field, PageHeader, buttonClass, inputClass } from '@/components/ui';
+import { Card, PageHeader, buttonClass } from '@/components/ui';
 import { SubmitButton } from '@/components/submit-button';
+import { PasswordInput } from '@/components/password-input';
 
 export default async function ResetPasswordPage({
   params,
@@ -36,24 +37,19 @@ export default async function ResetPasswordPage({
       <Card title="New password">
         <form action={resetPasswordAction} className="space-y-4">
           <input type="hidden" name="token" value={token} />
-          <Field label="New password" hint="At least 8 characters.">
-            <input
-              name="password"
-              type="password"
-              required
-              autoComplete="new-password"
-              className={inputClass}
-            />
-          </Field>
-          <Field label="Confirm new password">
-            <input
-              name="confirmPassword"
-              type="password"
-              required
-              autoComplete="new-password"
-              className={inputClass}
-            />
-          </Field>
+          <PasswordInput
+            label="New password"
+            hint="At least 8 characters."
+            name="password"
+            required
+            autoComplete="new-password"
+          />
+          <PasswordInput
+            label="Confirm new password"
+            name="confirmPassword"
+            required
+            autoComplete="new-password"
+          />
           <SubmitButton className={`${buttonClass} w-full`} pendingLabel="Saving…">
             Save new password
           </SubmitButton>

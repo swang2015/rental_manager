@@ -84,8 +84,8 @@ test('a narrow viewport supports keyboard sign-in without horizontal scroll', as
 
   await page.getByLabel('Email').fill('tenant@rental.test');
   await page.keyboard.press('Tab');
-  await expect(page.getByLabel('Password')).toBeFocused();
-  await page.getByLabel('Password').fill('password123');
+  await expect(page.locator('input[name="password"]')).toBeFocused();
+  await page.locator('input[name="password"]').fill('password123');
   await page.getByRole('button', { name: 'Sign in' }).click();
 
   await page.waitForURL('**/portal');
@@ -113,7 +113,7 @@ test('an owner invitation can be accepted and opens the tenant portal', async ({
   await page.goto(invitePath);
   await expect(page.getByRole('heading', { name: /Join Olivia Owner.s portfolio/ })).toBeVisible();
   await page.getByLabel('Your name').fill('New Tenant');
-  await page.getByLabel('Password').fill('password123');
+  await page.locator('input[name="password"]').fill('password123');
   await page.getByRole('button', { name: 'Accept invitation' }).click();
 
   await page.waitForURL('**/portal');
@@ -125,7 +125,7 @@ async function createAccount(page: Page, name: string, email: string): Promise<v
   await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
   await page.getByLabel('Your name').fill(name);
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill('password123');
+  await page.locator('input[name="password"]').fill('password123');
   await page.getByRole('button', { name: 'Create account' }).click();
   await page.waitForURL(/\/check-email/);
   await page.getByRole('link', { name: 'Open the verification link' }).click();
@@ -144,18 +144,74 @@ test('a new verified account is a standard user who can browse rentals', async (
   await expect(page.getByRole('heading', { name: 'Hello, Default Tenant' })).toBeVisible();
 });
 
+test('the password field can be shown and hidden', async ({ page }) => {
+  await page.goto('/sign-in');
+  const password = page.locator('input[name="password"]');
+  await expect(password).toHaveAttribute('type', 'password');
+  await page.getByRole('button', { name: 'Show password' }).click();
+  await expect(password).toHaveAttribute('type', 'text');
+  await page.getByRole('button', { name: 'Hide password' }).click();
+  await expect(password).toHaveAttribute('type', 'password');
+});
+
+test('a user changes email only after verifying the new address', async ({ page }) => {
+  await createAccount(page, 'Email Changer', 'email.changer@e2e.test');
+  await page.goto('/account');
+
+  await page.locator('input[name="newEmail"]').fill('email.changed@e2e.test');
+  await page.getByRole('button', { name: 'Send verification' }).click();
+  await expect(page.getByText(/Verification link sent to the new address/)).toBeVisible();
+
+  await page.getByRole('link', { name: 'open the email-change link' }).click();
+  await expect(page.getByRole('heading', { name: 'Email updated' })).toBeVisible();
+
+  await signIn(page, 'email.changed@e2e.test');
+  await page.waitForURL('**/portal');
+});
+
+test('an administrator can deactivate and reactivate an account', async ({ page }) => {
+  await createAccount(page, 'Toggle User', 'toggle.user@e2e.test');
+  await signOut(page);
+
+  await signIn(page, 'admin@rental.test');
+  await page.waitForURL('**/admin');
+  page.on('dialog', (dialog) => dialog.accept());
+
+  const row = page.getByRole('row', { name: /toggle.user@e2e.test/ });
+  await row.getByRole('button', { name: 'Deactivate' }).click();
+  await expect(page.getByText('Account deactivated.')).toBeVisible();
+  await expect(row.getByText('(disabled)')).toBeVisible();
+  await signOut(page);
+
+  await page.goto('/sign-in');
+  await page.getByLabel('Email').fill('toggle.user@e2e.test');
+  await page.locator('input[name="password"]').fill('password123');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByText('The email or password is incorrect.')).toBeVisible();
+
+  await signIn(page, 'admin@rental.test');
+  await page.waitForURL('**/admin');
+  const disabledRow = page.getByRole('row', { name: /toggle.user@e2e.test/ });
+  await disabledRow.getByRole('button', { name: 'Reactivate' }).click();
+  await expect(page.getByText('Account reactivated.')).toBeVisible();
+  await signOut(page);
+
+  await signIn(page, 'toggle.user@e2e.test');
+  await page.waitForURL('**/portal');
+});
+
 test('an unverified account can sign in but only reach appointments', async ({ page }) => {
   await page.goto('/sign-up');
   await page.getByLabel('Your name').fill('Unverified User');
   await page.getByLabel('Email').fill('unverified@e2e.test');
-  await page.getByLabel('Password').fill('password123');
+  await page.locator('input[name="password"]').fill('password123');
   await page.getByRole('button', { name: 'Create account' }).click();
   await page.waitForURL(/\/check-email/);
   await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
 
   await page.goto('/sign-in');
   await page.getByLabel('Email').fill('unverified@e2e.test');
-  await page.getByLabel('Password').fill('password123');
+  await page.locator('input[name="password"]').fill('password123');
   await page.getByRole('button', { name: 'Sign in' }).click();
   await page.waitForURL('**/appointments');
   await expect(page.getByText('Your account is not verified yet')).toBeVisible();
@@ -251,7 +307,7 @@ test('a user requests a password reset and signs in with the new password', asyn
   await page.goto('/sign-up');
   await page.getByLabel('Your name').fill('Reset User');
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill('password123');
+  await page.locator('input[name="password"]').fill('password123');
   await page.getByRole('button', { name: 'Create account' }).click();
   await page.waitForURL(/\/check-email/);
 
@@ -270,7 +326,7 @@ test('a user requests a password reset and signs in with the new password', asyn
   await page.waitForURL('**/sign-in');
   await expect(page.getByText('Password reset. Sign in with your new password.')).toBeVisible();
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill('resetpassword123');
+  await page.locator('input[name="password"]').fill('resetpassword123');
   await page.getByRole('button', { name: 'Sign in' }).click();
   await page.waitForURL('**/appointments');
 });

@@ -5,10 +5,10 @@ import {
   enterOwnerAction,
   inviteUserAction,
   deleteInvitationAction,
-  deleteUserAction,
   inviteVendorAction,
   rejectPropertyAction,
   sendTestEmailAction,
+  setUserStatusAction,
   updateUserRolesAction,
   verifyPropertyAction,
   updateVendorAction,
@@ -220,13 +220,26 @@ export default async function AdminPage({
                         ))}
                         <SubmitButton className={buttonClass}>Save</SubmitButton>
                       </form>
-                      <form action={deleteUserAction}>
+                      <form action={setUserStatusAction}>
                         <input type="hidden" name="userId" value={account.id} />
+                        <input
+                          type="hidden"
+                          name="status"
+                          value={account.status === 'DISABLED' ? 'ACTIVE' : 'DISABLED'}
+                        />
                         <SubmitButton
-                          className="text-xs text-rose-700 underline"
-                          confirm="Delete this account and everything it owns? This cannot be undone."
+                          className={
+                            account.status === 'DISABLED'
+                              ? 'text-xs text-slate-700 underline'
+                              : 'text-xs text-rose-700 underline'
+                          }
+                          confirm={
+                            account.status === 'DISABLED'
+                              ? 'Reactivate this account?'
+                              : 'Deactivate this account? They will be signed out and cannot sign in until reactivated.'
+                          }
                         >
-                          Delete
+                          {account.status === 'DISABLED' ? 'Reactivate' : 'Deactivate'}
                         </SubmitButton>
                       </form>
                     </div>

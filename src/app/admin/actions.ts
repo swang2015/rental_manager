@@ -52,7 +52,8 @@ export async function updateUserRolesAction(form: FormData): Promise<void> {
         where: { id: userId },
         data: {
           requestedRole: null,
-          status: user.emailVerifiedAt ? 'ACTIVE' : 'PENDING',
+          status:
+            user.status === 'DISABLED' ? 'DISABLED' : user.emailVerifiedAt ? 'ACTIVE' : 'PENDING',
         },
       }),
       prisma.userRole.deleteMany({
@@ -186,22 +187,33 @@ export async function archiveVendorAction(form: FormData): Promise<void> {
   return await succeed('/admin', 'Vendor archived.');
 }
 
-export async function deleteUserAction(form: FormData): Promise<void> {
+export async function setUserStatusAction(form: FormData): Promise<void> {
   const admin = await requireAdmin();
   const userId = formValue(form, 'userId');
+  const requested = formValue(form, 'status');
+  const disable = requested === 'DISABLED';
 
   try {
     const target = await prisma.user.findUnique({ where: { id: userId } });
     if (!target) throw new Error('Account not found.');
-    if (target.isSuperAdmin) throw new Error('The superadmin account cannot be deleted.');
-    if (target.id === admin.id) throw new Error('You cannot delete your own account.');
-    await prisma.user.delete({ where: { id: userId } });
+    if (target.isSuperAdmin) throw new Error('The superadmin account cannot be disabled.');
+    if (target.id === admin.id) throw new Error('You cannot disable your own account.');
+
+    await prisma.$transaction([
+      prisma.user.update({
+        where: { id: userId },
+        data: {
+          status: disable ? 'DISABLED' : target.emailVerifiedAt ? 'ACTIVE' : 'PENDING',
+        },
+      }),
+      ...(disable ? [prisma.session.deleteMany({ where: { userId } })] : []),
+    ]);
   } catch (error) {
     return await fail('/admin', error);
   }
 
   revalidatePath('/admin');
-  return await succeed('/admin', 'Account deleted.');
+  return await succeed('/admin', disable ? 'Account deactivated.' : 'Account reactivated.');
 }
 
 export async function verifyPropertyAction(form: FormData): Promise<void> {

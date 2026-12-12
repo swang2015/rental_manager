@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { signUpAction } from '../actions';
 import { Alert, Field, buttonClass, inputClass } from '@/components/ui';
+import { PasswordInput } from '@/components/password-input';
 import { SubmitButton } from '@/components/submit-button';
 import { getSessionUser, homePathForUser } from '@/lib/auth/session';
 import { searchParam } from '@/lib/actions/helpers';
@@ -38,15 +39,13 @@ export default async function SignUpPage({
         <Field label="Email">
           <input name="email" type="email" required autoComplete="email" className={inputClass} />
         </Field>
-        <Field label="Password" hint="At least 8 characters.">
-          <input
-            name="password"
-            type="password"
-            required
-            autoComplete="new-password"
-            className={inputClass}
-          />
-        </Field>
+        <PasswordInput
+          label="Password"
+          hint="At least 8 characters."
+          name="password"
+          required
+          autoComplete="new-password"
+        />
         <Field label="Phone (optional)">
           <input name="phone" autoComplete="tel" className={inputClass} />
         </Field>

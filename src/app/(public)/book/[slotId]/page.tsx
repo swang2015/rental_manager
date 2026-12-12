@@ -14,6 +14,7 @@ import {
   secondaryButtonClass,
 } from '@/components/ui';
 import { SubmitButton } from '@/components/submit-button';
+import { PasswordInput } from '@/components/password-input';
 
 export default async function BookViewingPage({
   params,
@@ -61,12 +62,12 @@ export default async function BookViewingPage({
             <input name="phone" defaultValue={user?.phone ?? ''} className={inputClass} />
           </Field>
           {!user || !user.emailVerifiedAt ? (
-            <Field
+            <PasswordInput
               label="Password (for new accounts)"
               hint="At least 8 characters. You can sign in to see this appointment."
-            >
-              <input name="password" type="password" autoComplete="new-password" className={inputClass} />
-            </Field>
+              name="password"
+              autoComplete="new-password"
+            />
           ) : null}
           <Field label="Notes (optional)">
             <input name="notes" className={inputClass} />
