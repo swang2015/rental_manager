@@ -250,20 +250,23 @@ export async function ShowingCalendar({
               ) : null}
             </div>
           ) : (
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              {selectedSlots.map((item) => (
-                <Link
-                  key={item.id}
-                  href={`${basePath}?month=${monthPrefix}&date=${selectedDate}&slot=${item.id}`}
-                  className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-center text-sm font-medium text-slate-800 no-underline transition hover:border-sky-600 hover:bg-sky-50 hover:text-sky-900"
-                >
-                  {slotTimeLabel(item.startsAt)}
-                  <span className="mt-0.5 block text-[11px] font-normal text-slate-500">
-                    30 min
-                  </span>
-                </Link>
-              ))}
-            </div>
+            <form method="get" action={basePath} className="mt-4 grid gap-3">
+              <input type="hidden" name="month" value={monthPrefix} />
+              <input type="hidden" name="date" value={selectedDate} />
+              <Field label="Time">
+                <select name="slot" required defaultValue="" className={inputClass}>
+                  <option value="" disabled>
+                    Choose a time
+                  </option>
+                  {selectedSlots.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {slotTimeLabel(item.startsAt)} · 30 min
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <SubmitButton className={buttonClass}>Continue</SubmitButton>
+            </form>
           )}
 
           <p className="mt-4 text-xs text-slate-500">

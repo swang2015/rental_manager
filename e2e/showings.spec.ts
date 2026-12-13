@@ -27,3 +27,21 @@ test('owner blocks recurring unavailable time from the property calendar', async
   await page.getByRole('button', { name: 'Remove series' }).click();
   await expect(page.getByText('3 recurring blocks removed.')).toBeVisible();
 });
+
+test('owner adds and removes a unit event from the property page', async ({ page }) => {
+  await signIn(page, 'owner@rental.test');
+  await page.waitForURL('**/dashboard');
+  await page.goto('/properties');
+  await page.getByRole('link', { name: 'Maple Court' }).first().click();
+
+  const eventsCard = page.locator('section').filter({ hasText: 'Unit events' });
+  await eventsCard.getByLabel('Event title').fill('E2E inspection');
+  await eventsCard.locator('input[name="startTime"]').fill('10:00');
+  await eventsCard.locator('input[name="endTime"]').fill('11:00');
+  await eventsCard.getByRole('button', { name: 'Add event' }).click();
+  await expect(page.getByText('Unit event added.')).toBeVisible();
+  await expect(page.getByText('E2E inspection')).toBeVisible();
+
+  await eventsCard.getByRole('button', { name: 'Remove' }).click();
+  await expect(page.getByText('Unit event removed.')).toBeVisible();
+});

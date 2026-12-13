@@ -33,8 +33,8 @@ export default async function ListingDetailPage({
         }
       />
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="space-y-6">
+      <div className="grid gap-6 lg:grid-cols-5">
+        <div className="space-y-6 lg:col-span-3">
           <Card title="About this home">
             {property.description ? (
               <p className="whitespace-pre-line text-sm text-slate-700">{property.description}</p>
@@ -90,7 +90,7 @@ export default async function ListingDetailPage({
           </Card>
         </div>
 
-        <div className="space-y-4">
+        <div className="space-y-4 lg:col-span-2">
           <h2 className="font-serif text-2xl font-semibold text-slate-900">Book a showing</h2>
           <ShowingCalendar
             propertyId={property.id}

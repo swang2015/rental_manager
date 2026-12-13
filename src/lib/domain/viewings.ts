@@ -271,6 +271,14 @@ export async function ensureViewingSlots(
     },
     select: { startsAt: true, endsAt: true },
   });
+  const events = await prisma.unitEvent.findMany({
+    where: {
+      propertyId,
+      startsAt: { lt: rangeEnd },
+      endsAt: { gt: rangeStart },
+    },
+    select: { startsAt: true, endsAt: true },
+  });
 
   const now = Date.now();
   const rows: {
@@ -294,6 +302,7 @@ export async function ensureViewingSlots(
       const endsAt = new Date(startsAt.getTime() + SLOT_MINUTES * 60_000);
       if (startsAt.getTime() <= now) continue;
       if (blocks.some((block) => startsAt < block.endsAt && endsAt > block.startsAt)) continue;
+      if (events.some((event) => startsAt < event.endsAt && endsAt > event.startsAt)) continue;
       rows.push({
         ownerUserId: property.ownerUserId,
         propertyId,
@@ -438,6 +447,19 @@ export async function createShowingBlock(input: {
     assertCondition(
       !overlapping,
       `Part of this time is already blocked on ${occurrence.dateKey}.`,
+      'conflict',
+    );
+
+    const eventOverlap = await prisma.unitEvent.findFirst({
+      where: {
+        propertyId: input.propertyId,
+        startsAt: { lt: occurrence.endsAt },
+        endsAt: { gt: occurrence.startsAt },
+      },
+    });
+    assertCondition(
+      !eventOverlap,
+      `A unit event already covers this time on ${occurrence.dateKey}.`,
       'conflict',
     );
   }

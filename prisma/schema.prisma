@@ -137,6 +137,7 @@ model User {
   realtorProperties   Property[]           @relation("PropertyRealtor")
   slotsCreated        ViewingSlot[]        @relation("SlotCreator")
   showingBlocks       ShowingBlock[]       @relation("ShowingBlockCreator")
+  unitEvents          UnitEvent[]          @relation("UnitEventCreator")
   appointments        ViewingAppointment[]
   applications        Application[]
   conversations       Conversation[]  @relation("ConversationOwner")
@@ -312,6 +313,7 @@ model Property {
   requests     MaintenanceRequest[]
   viewings     ViewingSlot[]
   showingBlocks ShowingBlock[]
+  unitEvents    UnitEvent[]
   appointments ViewingAppointment[]
   applications Application[]
   publications ListingPublication[]
@@ -340,6 +342,7 @@ model Unit {
   property Property             @relation(fields: [propertyId], references: [id], onDelete: Cascade)
   leases   Lease[]
   requests MaintenanceRequest[]
+  events   UnitEvent[]
 
   @@unique([propertyId, label])
   @@index([ownerUserId, status])
@@ -557,6 +560,27 @@ model ShowingBlock {
   @@index([ownerUserId, startsAt])
   @@index([propertyId, startsAt])
   @@index([seriesId])
+}
+
+model UnitEvent {
+  id              String   @id @default(cuid())
+  ownerUserId     String
+  propertyId      String
+  unitId          String?
+  createdByUserId String
+  title           String
+  startsAt        DateTime
+  endsAt          DateTime
+  note            String?
+  createdAt       DateTime @default(now())
+
+  property  Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  unit      Unit?    @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  createdBy User     @relation("UnitEventCreator", fields: [createdByUserId], references: [id], onDelete: Cascade)
+
+  @@index([ownerUserId, startsAt])
+  @@index([propertyId, startsAt])
+  @@index([unitId, startsAt])
 }
 
 model ViewingAppointment {

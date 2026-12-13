@@ -56,6 +56,8 @@ export default tseslint.config(
       'src/lib/domain/vendors.ts',
       // Listings and bookings are public reads/writes keyed by slot or token.
       'src/lib/domain/viewings.ts',
+      // Unit events are property calendar records shared with the public slots.
+      'src/lib/domain/unit-events.ts',
       // Applications are read by owner, applicant, and platform admins.
       'src/lib/domain/applications.ts',
       // Conversations are visible to the owner, participants, and admins.

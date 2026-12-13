@@ -12,6 +12,7 @@ import {
   slotTimeLabel,
 } from '@/lib/domain/viewings';
 import { createBlockAction, removeBlockAction } from '../../showings-actions';
+import { listUnitEvents } from '@/lib/domain/unit-events';
 import { setShowingsPublicAction } from '../../property-actions';
 import { searchParam } from '@/lib/actions/helpers';
 import {
@@ -116,11 +117,13 @@ export default async function OwnerShowingCalendarPage({
 
   await ensureViewingSlots(propertyId, monthStart, monthEnd);
 
-  const [monthSlots, monthBlocks, daySlots, dayBlocks] = await Promise.all([
+  const [monthSlots, monthBlocks, monthEvents, daySlots, dayBlocks, dayEvents] = await Promise.all([
     listSlotsInRange(propertyId, monthStart, monthEnd),
     listShowingBlocks(propertyId, monthStart, monthEnd),
+    listUnitEvents(propertyId, monthStart, monthEnd),
     listSlotsInRange(propertyId, dayStart, dayEnd),
     listShowingBlocks(propertyId, dayStart, dayEnd),
+    listUnitEvents(propertyId, dayStart, dayEnd),
   ]);
 
   const openByDay = new Map<string, number>();
@@ -134,6 +137,7 @@ export default async function OwnerShowingCalendarPage({
     }
   }
   const blockedDays = new Set(monthBlocks.map((block) => easternDateKey(block.startsAt)));
+  const eventDays = new Set(monthEvents.map((event) => easternDateKey(event.startsAt)));
 
   const slotsByTime = new Map<string, (typeof daySlots)[number]>();
   for (const slot of daySlots) slotsByTime.set(easternTimeKey(slot.startsAt), slot);
@@ -234,6 +238,7 @@ export default async function OwnerShowingCalendarPage({
               const open = openByDay.get(key) ?? 0;
               const booked = bookedByDay.get(key) ?? 0;
               const blocked = blockedDays.has(key);
+              const hasEvent = eventDays.has(key);
               return (
                 <Link
                   key={key}
@@ -250,6 +255,7 @@ export default async function OwnerShowingCalendarPage({
                     <p className="mt-0.5 text-[11px] text-emerald-700">{booked} booked</p>
                   ) : null}
                   {blocked ? <p className="mt-0.5 text-[11px] text-rose-700">Blocked</p> : null}
+                  {hasEvent ? <p className="mt-0.5 text-[11px] text-violet-700">Event</p> : null}
                 </Link>
               );
             })}
@@ -269,6 +275,9 @@ export default async function OwnerShowingCalendarPage({
               const cellStart = easternToUtc(date, time);
               const cellEnd = new Date(cellStart.getTime() + SLOT_MS);
               const block = dayBlocks.find(
+                (item) => cellStart < item.endsAt && cellEnd > item.startsAt,
+              );
+              const event = dayEvents.find(
                 (item) => cellStart < item.endsAt && cellEnd > item.startsAt,
               );
 
@@ -309,6 +318,19 @@ export default async function OwnerShowingCalendarPage({
                   >
                     <span className="block font-medium">{time}</span>
                     <span className="mt-0.5 block text-[11px]">Blocked</span>
+                  </div>
+                );
+              }
+
+              if (event) {
+                return (
+                  <div
+                    key={time}
+                    className="rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 text-center text-sm text-violet-900"
+                    title={event.note ?? event.title}
+                  >
+                    <span className="block font-medium">{time}</span>
+                    <span className="mt-0.5 block truncate text-[11px]">{event.title}</span>
                   </div>
                 );
               }

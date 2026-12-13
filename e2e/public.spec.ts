@@ -7,7 +7,8 @@ test('a visitor books a showing and can cancel it', async ({ page }) => {
   await page.getByRole('link', { name: 'Open showing calendar' }).first().click();
   await expect(page.getByRole('heading', { name: 'Showing calendar', exact: true })).toBeVisible();
 
-  await page.locator('a[href*="slot="]').first().click();
+  await page.locator('select[name="slot"]').selectOption({ index: 1 });
+  await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByRole('button', { name: 'Confirm 30-minute showing' })).toBeVisible();
 
   await page.getByLabel('Your name').fill('Visitor One');

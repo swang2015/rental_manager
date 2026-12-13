@@ -252,15 +252,15 @@ docs/                   authorization, invitations, billing
 - Owners may have several properties, and only the ones they open are public. Open a
   property from **Showings** or the property page to list it publicly; closing it
   hides the listing and its calendar without deleting existing slots or appointments.
-- Owners and assigned realtors create **30-minute showing slots** (US Eastern). Owners
-  work from a per-property calendar at `/showings/<propertyId>`: pick a date, click empty
-  times to add slots, and click an open slot to remove it. The owner can also **block**
-  a date range when the property cannot host showings; open slots in that range are
-  removed and new slots cannot be added there.
-- Every property has its own public **showing calendar** at `/calendar/<propertyId>`,
-  and `/calendar` lists the properties currently open to the public. Booking asks for
-  name, email, and a password; the confirmation/reminder email contains a manage link
-  to reschedule or cancel.
+- Showing slots are generated automatically from **7:30 AM to 7:30 PM Eastern** every
+  30 minutes. Owners can **block** unavailable ranges (optionally weekly recurring)
+  from the property calendar or the property page; blocked ranges remove open slots
+  and cannot be booked. Owners can also add **unit events** such as inspections or
+  repairs — an event also removes availability for its time range.
+- Every property has its own public **showing calendar**, embedded on the listing page
+  at `/listings/<propertyId>` and available standalone at `/calendar/<propertyId>`.
+  Booking happens directly on the calendar; the confirmation/reminder email contains a
+  manage link to reschedule or cancel.
 - Tenants can apply for an available rental from a listing. The application collects
   income/employer details and uploads a pay stub, government ID, and credit report.
   Documents go to a private S3/R2 bucket (or `./.uploads` locally).

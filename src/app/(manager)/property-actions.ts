@@ -17,6 +17,7 @@ import {
 } from '@/lib/domain/properties';
 import { putDocument } from '@/lib/storage';
 import { publishListing } from '@/lib/domain/publications';
+import { createUnitEvent, removeUnitEvent } from '@/lib/domain/unit-events';
 import {
   fail,
   formMoneyCents,
@@ -305,6 +306,57 @@ export async function updatePropertyListingAction(form: FormData): Promise<void>
 
   revalidatePath(`/properties/${propertyId}`);
   return await succeed(`/properties/${propertyId}`, 'Rental listing updated.');
+}
+
+export async function createUnitEventAction(form: FormData): Promise<void> {
+  const { db, user } = await requireManager();
+  const propertyId = formValue(form, 'propertyId');
+
+  try {
+    const property = await db.property.findFirst({ where: { id: propertyId } });
+    if (!property) throw new Error('Property not found.');
+
+    await createUnitEvent({
+      propertyId,
+      unitId: formOptionalValue(form, 'unitId'),
+      createdByUserId: user.id,
+      title: formValue(form, 'title'),
+      date: formValue(form, 'date'),
+      startTime: formValue(form, 'startTime'),
+      endTime: formValue(form, 'endTime'),
+      note: formOptionalValue(form, 'note'),
+    });
+  } catch (error) {
+    return await fail(`/properties/${propertyId}`, error);
+  }
+
+  revalidatePath('/properties');
+  revalidatePath(`/properties/${propertyId}`);
+  revalidatePath('/showings');
+  revalidatePath(`/showings/${propertyId}`);
+  revalidatePath(`/calendar/${propertyId}`);
+  revalidatePath('/listings');
+  return await succeed(`/properties/${propertyId}`, 'Unit event added.');
+}
+
+export async function removeUnitEventAction(form: FormData): Promise<void> {
+  const { db } = await requireManager();
+  const propertyId = formValue(form, 'propertyId');
+  const eventId = formValue(form, 'eventId');
+
+  try {
+    const property = await db.property.findFirst({ where: { id: propertyId } });
+    if (!property) throw new Error('Property not found.');
+    await removeUnitEvent(propertyId, eventId);
+  } catch (error) {
+    return await fail(`/properties/${propertyId}`, error);
+  }
+
+  revalidatePath(`/properties/${propertyId}`);
+  revalidatePath(`/showings/${propertyId}`);
+  revalidatePath(`/calendar/${propertyId}`);
+  revalidatePath('/listings');
+  return await succeed(`/properties/${propertyId}`, 'Unit event removed.');
 }
 
 export async function publishPropertyAction(form: FormData): Promise<void> {

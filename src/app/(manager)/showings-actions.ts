@@ -11,6 +11,11 @@ function calendarPath(propertyId: string, date: string): string {
   return `/showings/${propertyId}?month=${date.slice(0, 7)}&date=${date}`;
 }
 
+function returnPath(propertyId: string, date: string, requested: string): string {
+  if (/^\/(properties|showings)\/[a-zA-Z0-9]+$/.test(requested)) return requested;
+  return calendarPath(propertyId, date);
+}
+
 function revalidateShowing(propertyId: string): void {
   revalidatePath('/showings');
   revalidatePath(`/showings/${propertyId}`);
@@ -31,7 +36,7 @@ export async function createBlockAction(form: FormData): Promise<void> {
   const { db, user } = await requireVerifiedOwner();
   const propertyId = formValue(form, 'propertyId');
   const date = formValue(form, 'date');
-  const path = calendarPath(propertyId, date);
+  const path = returnPath(propertyId, date, formValue(form, 'returnTo'));
   let count = 0;
 
   try {
@@ -66,7 +71,7 @@ export async function removeBlockAction(form: FormData): Promise<void> {
   const blockId = formValue(form, 'blockId');
   const date = formValue(form, 'date');
   const series = formValue(form, 'series') === 'true';
-  const path = calendarPath(propertyId, date);
+  const path = returnPath(propertyId, date, formValue(form, 'returnTo'));
   let count = 0;
 
   try {
