@@ -10,6 +10,10 @@ export async function bookCalendarAction(form: FormData): Promise<void> {
   const slotId = formValue(form, 'slotId');
   const month = formValue(form, 'month');
   const date = formValue(form, 'date');
+  const requestedReturnTo = formValue(form, 'returnTo');
+  const returnTo = /^\/(calendar|listings)\/[a-zA-Z0-9]+$/.test(requestedReturnTo)
+    ? requestedReturnTo
+    : `/calendar/${propertyId}`;
   const user = await getSessionUser();
   let manageToken = '';
 
@@ -26,7 +30,7 @@ export async function bookCalendarAction(form: FormData): Promise<void> {
     manageToken = result.manageToken;
   } catch (error) {
     const params = new URLSearchParams({ month, date, slot: slotId });
-    return await fail(`/calendar/${propertyId}?${params.toString()}`, error);
+    return await fail(`${returnTo}?${params.toString()}`, error);
   }
 
   redirect(`/appointments/${manageToken}`);

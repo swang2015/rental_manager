@@ -41,14 +41,17 @@ const MONTH_NAMES = [
   'December',
 ];
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const DAY_START_HOUR = 6;
-const DAY_END_HOUR = 21;
+const DAY_START_MINUTES = 7 * 60 + 30;
+const DAY_END_MINUTES = 19 * 60 + 30;
 const SLOT_MS = 30 * 60_000;
 
-const TIME_CELLS = Array.from({ length: (DAY_END_HOUR - DAY_START_HOUR) * 2 }, (_, index) => {
-  const minutes = DAY_START_HOUR * 60 + index * 30;
-  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
-});
+const TIME_CELLS = Array.from(
+  { length: (DAY_END_MINUTES - DAY_START_MINUTES) / 30 },
+  (_, index) => {
+    const minutes = DAY_START_MINUTES + index * 30;
+    return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+  },
+);
 
 function parseMonth(value: string | undefined) {
   if (value && /^\d{4}-\d{2}$/.test(value)) {
@@ -195,135 +198,141 @@ export default async function OwnerShowingCalendarPage({
         </div>
       </div>
 
-      <Card
-        title={`${MONTH_NAMES[month - 1]} ${year}`}
-        className="mb-6"
-        actions={
-          <div className="flex gap-2">
-            <Link
-              href={`${calendarBase}?month=${monthKey(previous.year, previous.month)}`}
-              className={secondaryButtonClass}
-            >
-              Previous
-            </Link>
-            <Link
-              href={`${calendarBase}?month=${monthKey(next.year, next.month)}`}
-              className={secondaryButtonClass}
-            >
-              Next
-            </Link>
-          </div>
-        }
-      >
-        <div className="grid grid-cols-7 gap-1 text-center text-xs font-medium text-slate-500">
-          {WEEKDAYS.map((day) => (
-            <div key={day} className="py-1">
-              {day}
-            </div>
-          ))}
-        </div>
-        <div className="grid grid-cols-7 gap-1">
-          {cells.map((day, index) => {
-            if (day === null) {
-              return <div key={`blank-${index}`} className="min-h-20 rounded bg-slate-50" />;
-            }
-            const key = `${monthPrefix}-${String(day).padStart(2, '0')}`;
-            const open = openByDay.get(key) ?? 0;
-            const booked = bookedByDay.get(key) ?? 0;
-            const blocked = blockedDays.has(key);
-            return (
+      <div className="mb-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <Card
+          title={`${MONTH_NAMES[month - 1]} ${year}`}
+          actions={
+            <div className="flex gap-2">
               <Link
-                key={key}
-                href={`${calendarBase}?month=${monthPrefix}&date=${key}`}
-                className={`min-h-20 rounded border p-1 text-left no-underline ${
-                  key === date
-                    ? 'border-slate-900 bg-slate-100'
-                    : 'border-slate-200 bg-white hover:bg-slate-50'
-                }`}
+                href={`${calendarBase}?month=${monthKey(previous.year, previous.month)}`}
+                className={secondaryButtonClass}
               >
-                <p className="text-xs font-medium text-slate-700">{day}</p>
-                {open > 0 ? <p className="mt-1 text-[11px] text-sky-700">{open} open</p> : null}
-                {booked > 0 ? (
-                  <p className="mt-0.5 text-[11px] text-emerald-700">{booked} booked</p>
-                ) : null}
-                {blocked ? <p className="mt-0.5 text-[11px] text-rose-700">Blocked</p> : null}
+                Previous
               </Link>
-            );
-          })}
-        </div>
-      </Card>
-
-      <Card title={formatSlotDay(easternToUtc(date, '12:00'))} className="mb-6">
-        <p className="mb-3 text-sm text-slate-600">
-          Availability is generated from 6:00 AM to 9:00 PM Eastern. Booked and blocked times are
-          shown here; block ranges you cannot host showings below.
-        </p>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-          {TIME_CELLS.map((time) => {
-            const slot = slotsByTime.get(time);
-            const cellStart = easternToUtc(date, time);
-            const cellEnd = new Date(cellStart.getTime() + SLOT_MS);
-            const block = dayBlocks.find(
-              (item) => cellStart < item.endsAt && cellEnd > item.startsAt,
-            );
-
-            if (slot?.status === 'BOOKED') {
-              const appointment = slot.appointments[0];
-              return (
-                <div
-                  key={time}
-                  className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1.5 text-xs text-emerald-900"
-                  title={appointment ? `${appointment.name} · ${appointment.email}` : 'Booked'}
-                >
-                  <p className="font-medium">{slotTimeLabel(slot.startsAt)}</p>
-                  <p className="truncate">{appointment?.name ?? 'Booked'}</p>
-                </div>
-              );
-            }
-
-            if (slot) {
-              return (
-                <div
-                  key={time}
-                  className="rounded-md border border-sky-200 bg-sky-50 px-2 py-1.5 text-xs text-sky-900"
-                >
-                  <p className="font-medium">{slotTimeLabel(slot.startsAt)}</p>
-                  <p>Open</p>
-                </div>
-              );
-            }
-
-            if (block) {
-              return (
-                <div
-                  key={time}
-                  className="rounded-md border border-rose-200 bg-rose-50 px-2 py-1.5 text-xs text-rose-900"
-                  title={block.note ?? 'Blocked'}
-                >
-                  <p className="font-medium">{time}</p>
-                  <p>Blocked</p>
-                </div>
-              );
-            }
-
-            return (
-              <div
-                key={time}
-                className="rounded-md border border-dashed border-slate-200 bg-slate-50 px-2 py-1.5 text-xs text-slate-400"
+              <Link
+                href={`${calendarBase}?month=${monthKey(next.year, next.month)}`}
+                className={secondaryButtonClass}
               >
-                <p className="font-medium">{time}</p>
-                <p>—</p>
+                Next
+              </Link>
+            </div>
+          }
+        >
+          <div className="grid grid-cols-7 gap-1 text-center text-xs font-medium text-slate-500">
+            {WEEKDAYS.map((day) => (
+              <div key={day} className="py-1">
+                {day}
               </div>
-            );
-          })}
-        </div>
-        <p className="mt-3 text-xs text-slate-500">
-          Times are US Eastern. The grid covers {DAY_START_HOUR}:00 to {DAY_END_HOUR}:00.
-        </p>
-      </Card>
+            ))}
+          </div>
+          <div className="grid grid-cols-7 gap-1">
+            {cells.map((day, index) => {
+              if (day === null) {
+                return <div key={`blank-${index}`} className="min-h-20 rounded bg-slate-50" />;
+              }
+              const key = `${monthPrefix}-${String(day).padStart(2, '0')}`;
+              const open = openByDay.get(key) ?? 0;
+              const booked = bookedByDay.get(key) ?? 0;
+              const blocked = blockedDays.has(key);
+              return (
+                <Link
+                  key={key}
+                  href={`${calendarBase}?month=${monthPrefix}&date=${key}`}
+                  className={`min-h-20 rounded border p-1 text-left no-underline ${
+                    key === date
+                      ? 'border-slate-900 bg-slate-100'
+                      : 'border-slate-200 bg-white hover:bg-slate-50'
+                  }`}
+                >
+                  <p className="text-xs font-medium text-slate-700">{day}</p>
+                  {open > 0 ? <p className="mt-1 text-[11px] text-sky-700">{open} open</p> : null}
+                  {booked > 0 ? (
+                    <p className="mt-0.5 text-[11px] text-emerald-700">{booked} booked</p>
+                  ) : null}
+                  {blocked ? <p className="mt-0.5 text-[11px] text-rose-700">Blocked</p> : null}
+                </Link>
+              );
+            })}
+          </div>
+        </Card>
+
+        <Card title="Availability">
+          <p className="font-serif text-lg font-semibold text-slate-900">
+            {formatSlotDay(easternToUtc(date, '12:00'))}
+          </p>
+          <p className="mt-2 text-xs text-slate-500">
+            7:30 AM–7:30 PM Eastern. Booked and blocked times are shown here.
+          </p>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            {TIME_CELLS.map((time) => {
+              const slot = slotsByTime.get(time);
+              const cellStart = easternToUtc(date, time);
+              const cellEnd = new Date(cellStart.getTime() + SLOT_MS);
+              const block = dayBlocks.find(
+                (item) => cellStart < item.endsAt && cellEnd > item.startsAt,
+              );
+
+              if (slot?.status === 'BOOKED') {
+                const appointment = slot.appointments[0];
+                return (
+                  <div
+                    key={time}
+                    className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-center text-sm text-emerald-900"
+                    title={appointment ? `${appointment.name} · ${appointment.email}` : 'Booked'}
+                  >
+                    <span className="block font-medium">{slotTimeLabel(slot.startsAt)}</span>
+                    <span className="mt-0.5 block truncate text-[11px]">
+                      {appointment?.name ?? 'Booked'}
+                    </span>
+                  </div>
+                );
+              }
+
+              if (slot) {
+                return (
+                  <div
+                    key={time}
+                    className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-center text-sm text-slate-800"
+                  >
+                    <span className="block font-medium">{slotTimeLabel(slot.startsAt)}</span>
+                    <span className="mt-0.5 block text-[11px] text-slate-500">Open</span>
+                  </div>
+                );
+              }
+
+              if (block) {
+                return (
+                  <div
+                    key={time}
+                    className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-center text-sm text-rose-900"
+                    title={block.note ?? 'Blocked'}
+                  >
+                    <span className="block font-medium">{time}</span>
+                    <span className="mt-0.5 block text-[11px]">Blocked</span>
+                  </div>
+                );
+              }
+
+              return (
+                <div
+                  key={time}
+                  className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-3 py-2 text-center text-sm text-slate-400"
+                >
+                  <span className="block font-medium">{time}</span>
+                  <span className="mt-0.5 block text-[11px]">—</span>
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+      </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card title="Block unavailable time">
+          <p className="mb-4 text-sm text-slate-600">
+            Availability is generated daily from 7:30 AM to 7:30 PM Eastern. Block ranges you cannot
+            host showings.
+          </p>
           <form action={createBlockAction} className="grid gap-4 sm:grid-cols-2">
             <input type="hidden" name="propertyId" value={property.id} />
             <input type="hidden" name="date" value={date} />

@@ -10,8 +10,8 @@ import { assertCondition, assertFound } from '@/lib/domain/errors';
 const TIME_ZONE = 'America/New_York';
 const SLOT_MINUTES = 30;
 /** Default public showing availability, before the owner blocks exceptions. */
-const DEFAULT_AVAILABILITY_START_HOUR = 6;
-const DEFAULT_AVAILABILITY_END_HOUR = 21;
+const DEFAULT_AVAILABILITY_START_MINUTES = 7 * 60 + 30;
+const DEFAULT_AVAILABILITY_END_MINUTES = 19 * 60 + 30;
 
 function partsInZone(date: Date) {
   const parts = new Intl.DateTimeFormat('en-US', {
@@ -283,8 +283,8 @@ export async function ensureViewingSlots(
 
   for (const dateKey of dateKeysBetween(startKey, endKey)) {
     for (
-      let minutes = DEFAULT_AVAILABILITY_START_HOUR * 60;
-      minutes < DEFAULT_AVAILABILITY_END_HOUR * 60;
+      let minutes = DEFAULT_AVAILABILITY_START_MINUTES;
+      minutes < DEFAULT_AVAILABILITY_END_MINUTES;
       minutes += SLOT_MINUTES
     ) {
       const time = `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(
