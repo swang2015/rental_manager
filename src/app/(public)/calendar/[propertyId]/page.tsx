@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
   easternDateKey,
+  easternToUtc,
+  formatSlotDay,
   getPublishedProperty,
   listCalendarSlots,
   slotTimeLabel,
@@ -51,6 +53,7 @@ export default async function PropertyShowingCalendarPage({
   if (!property) notFound();
 
   const { year, month } = parseMonth(searchParam(query, 'month'));
+  const monthPrefix = monthKey(year, month);
   const slots = await listCalendarSlots(propertyId, year, month);
 
   const byDay = new Map<string, typeof slots>();
@@ -60,6 +63,19 @@ export default async function PropertyShowingCalendarPage({
     list.push(slot);
     byDay.set(key, list);
   }
+
+  const requestedDate = searchParam(query, 'date');
+  const firstAvailableDate = slots[0] ? easternDateKey(slots[0].startsAt) : null;
+  const today = easternDateKey(new Date());
+  const selectedDate =
+    requestedDate &&
+    /^\d{4}-\d{2}-\d{2}$/.test(requestedDate) &&
+    requestedDate.startsWith(monthPrefix)
+      ? requestedDate
+      : (firstAvailableDate ?? (today.startsWith(monthPrefix) ? today : `${monthPrefix}-01`));
+
+  const selectedSlots = byDay.get(selectedDate) ?? [];
+  const nextAvailable = slots.find((slot) => easternDateKey(slot.startsAt) > selectedDate);
 
   const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
   const firstWeekday = new Date(Date.UTC(year, month - 1, 1, 12)).getUTCDay();
@@ -71,6 +87,7 @@ export default async function PropertyShowingCalendarPage({
 
   const previous = month === 1 ? { year: year - 1, month: 12 } : { year, month: month - 1 };
   const next = month === 12 ? { year: year + 1, month: 1 } : { year, month: month + 1 };
+  const calendarBase = `/calendar/${propertyId}`;
 
   return (
     <>
@@ -84,60 +101,115 @@ export default async function PropertyShowingCalendarPage({
         }
       />
 
-      <Card
-        title={`${MONTH_NAMES[month - 1]} ${year}`}
-        actions={
-          <div className="flex gap-2">
-            <Link
-              href={`/calendar/${propertyId}?month=${monthKey(previous.year, previous.month)}`}
-              className={secondaryButtonClass}
-            >
-              Previous
-            </Link>
-            <Link
-              href={`/calendar/${propertyId}?month=${monthKey(next.year, next.month)}`}
-              className={secondaryButtonClass}
-            >
-              Next
-            </Link>
-          </div>
-        }
-      >
-        <div className="grid grid-cols-7 gap-1 text-center text-xs font-medium text-slate-500">
-          {WEEKDAYS.map((day) => (
-            <div key={day} className="py-1">
-              {day}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <Card
+          title="Select a date"
+          actions={
+            <div className="flex gap-2">
+              <Link
+                href={`${calendarBase}?month=${monthKey(previous.year, previous.month)}`}
+                className={secondaryButtonClass}
+              >
+                Previous
+              </Link>
+              <Link
+                href={`${calendarBase}?month=${monthKey(next.year, next.month)}`}
+                className={secondaryButtonClass}
+              >
+                Next
+              </Link>
             </div>
-          ))}
-        </div>
-        <div className="grid grid-cols-7 gap-1">
-          {cells.map((day, index) => {
-            if (day === null)
-              return <div key={`blank-${index}`} className="min-h-24 rounded bg-slate-50" />;
-            const key = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-            const daySlots = byDay.get(key) ?? [];
-            return (
-              <div key={key} className="min-h-24 rounded border border-slate-200 p-1 text-left">
-                <p className="text-xs font-medium text-slate-600">{day}</p>
-                <div className="mt-1 space-y-1">
-                  {daySlots.map((slot) => (
-                    <Link
-                      key={slot.id}
-                      href={`/book/${slot.id}`}
-                      className="block rounded bg-sky-50 px-1 py-0.5 text-[11px] text-sky-900 no-underline hover:bg-sky-100"
-                    >
-                      {slotTimeLabel(slot.startsAt)}
-                    </Link>
-                  ))}
-                </div>
+          }
+        >
+          <p className="mb-3 font-serif text-lg font-semibold text-slate-900">
+            {MONTH_NAMES[month - 1]} {year}
+          </p>
+          <div className="grid grid-cols-7 gap-1 text-center text-xs font-medium text-slate-500">
+            {WEEKDAYS.map((day) => (
+              <div key={day} className="py-1">
+                {day}
               </div>
-            );
-          })}
-        </div>
-        <p className="mt-3 text-xs text-slate-500">
-          Times are US Eastern. Each showing is 30 minutes.
-        </p>
-      </Card>
+            ))}
+          </div>
+          <div className="grid grid-cols-7 gap-1">
+            {cells.map((day, index) => {
+              if (day === null) {
+                return <div key={`blank-${index}`} className="min-h-14 rounded bg-slate-50" />;
+              }
+              const key = `${monthPrefix}-${String(day).padStart(2, '0')}`;
+              const available = (byDay.get(key) ?? []).length;
+              const selected = key === selectedDate;
+              return (
+                <Link
+                  key={key}
+                  href={`${calendarBase}?month=${monthPrefix}&date=${key}`}
+                  aria-label={`${key}${available > 0 ? `, ${available} time${available === 1 ? '' : 's'} available` : ', no times'}`}
+                  className={`flex min-h-14 flex-col items-center justify-center rounded-lg border text-sm no-underline transition ${
+                    selected
+                      ? 'border-sky-800 bg-sky-800 font-medium text-white'
+                      : available > 0
+                        ? 'border-slate-200 bg-white text-slate-700 hover:border-sky-300 hover:bg-sky-50'
+                        : 'border-slate-100 bg-slate-50 text-slate-400 hover:bg-slate-100'
+                  }`}
+                >
+                  <span>{day}</span>
+                  {available > 0 ? (
+                    <span
+                      className={`mt-1 h-1.5 w-1.5 rounded-full ${
+                        selected ? 'bg-white' : 'bg-emerald-500'
+                      }`}
+                    />
+                  ) : null}
+                </Link>
+              );
+            })}
+          </div>
+          <p className="mt-4 text-xs text-slate-500">
+            Green dots mark days with available showing times. Times are US Eastern.
+          </p>
+        </Card>
+
+        <Card title="Select a time">
+          <p className="font-serif text-lg font-semibold text-slate-900">
+            {formatSlotDay(easternToUtc(selectedDate, '12:00'))}
+          </p>
+
+          {selectedSlots.length === 0 ? (
+            <div className="mt-4">
+              <p className="text-sm text-slate-600">
+                No showing times are available on this day. Choose another date.
+              </p>
+              {nextAvailable ? (
+                <Link
+                  href={`${calendarBase}?month=${monthKey(year, month)}&date=${easternDateKey(nextAvailable.startsAt)}`}
+                  className={`${secondaryButtonClass} mt-4`}
+                >
+                  Next available day
+                </Link>
+              ) : null}
+            </div>
+          ) : (
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              {selectedSlots.map((slot) => (
+                <Link
+                  key={slot.id}
+                  href={`/book/${slot.id}`}
+                  className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-center text-sm font-medium text-slate-800 no-underline transition hover:border-sky-600 hover:bg-sky-50 hover:text-sky-900"
+                >
+                  {slotTimeLabel(slot.startsAt)}
+                  <span className="mt-0.5 block text-[11px] font-normal text-slate-500">
+                    30 min
+                  </span>
+                </Link>
+              ))}
+            </div>
+          )}
+
+          <p className="mt-4 text-xs text-slate-500">
+            Pick a time to continue to the booking form. No account is needed to book.
+          </p>
+        </Card>
+      </div>
     </>
   );
 }

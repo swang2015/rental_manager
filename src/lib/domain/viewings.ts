@@ -667,12 +667,13 @@ export async function listCalendarSlots(propertyId: string, year: number, month:
   const nextMonth =
     month === 12 ? `${year + 1}-01-01` : `${year}-${String(month + 1).padStart(2, '0')}-01`;
   const end = easternToUtc(nextMonth, '00:00');
+  const now = new Date();
 
   return prisma.viewingSlot.findMany({
     where: {
       propertyId,
       status: 'OPEN',
-      startsAt: { gte: start, lt: end },
+      startsAt: { gte: start.getTime() < now.getTime() ? now : start, lt: end },
       property: {
         verification: 'VERIFIED',
         showingsEnabled: true,
