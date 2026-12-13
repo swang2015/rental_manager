@@ -33,79 +33,83 @@ export default async function ListingDetailPage({
         }
       />
 
-      <div className="space-y-6">
-        <Card title="About this home">
-          {property.description ? (
-            <p className="whitespace-pre-line text-sm text-slate-700">{property.description}</p>
-          ) : (
-            <p className="text-sm text-slate-600">No description provided.</p>
-          )}
-          {property.photoUrls.length > 0 ? (
-            <div className="mt-4 grid gap-2 sm:grid-cols-2">
-              {property.photoUrls.map((url) => (
-                <img
-                  key={url}
-                  src={mediaUrl(url)}
-                  alt={property.name}
-                  className="h-40 w-full rounded-md object-cover"
-                />
-              ))}
-            </div>
-          ) : null}
-          {property.videoUrl ? (
-            <p className="mt-3 text-sm">
-              <a href={property.videoUrl} target="_blank" rel="noreferrer" className="underline">
-                Watch the video tour
-              </a>
-            </p>
-          ) : null}
-          <p className="mt-3 text-sm text-slate-600">Listed by {property.owner.name}</p>
-        </Card>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <div className="space-y-6">
+          <Card title="About this home">
+            {property.description ? (
+              <p className="whitespace-pre-line text-sm text-slate-700">{property.description}</p>
+            ) : (
+              <p className="text-sm text-slate-600">No description provided.</p>
+            )}
+            {property.photoUrls.length > 0 ? (
+              <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                {property.photoUrls.map((url) => (
+                  <img
+                    key={url}
+                    src={mediaUrl(url)}
+                    alt={property.name}
+                    className="h-40 w-full rounded-md object-cover"
+                  />
+                ))}
+              </div>
+            ) : null}
+            {property.videoUrl ? (
+              <p className="mt-3 text-sm">
+                <a href={property.videoUrl} target="_blank" rel="noreferrer" className="underline">
+                  Watch the video tour
+                </a>
+              </p>
+            ) : null}
+            <p className="mt-3 text-sm text-slate-600">Listed by {property.owner.name}</p>
+          </Card>
 
-        <Card title="Rental details">
-          {available.length === 0 ? (
-            <p className="text-sm text-slate-600">No units are available right now.</p>
-          ) : (
-            <div className="divide-y divide-slate-100">
-              {available.slice(0, 1).map((unit) => (
-                <div
-                  key={unit.id}
-                  className="flex flex-wrap items-center justify-between gap-3 py-3"
-                >
-                  <div>
-                    <p className="text-sm text-slate-600">
-                      {unit.bedrooms} bd · {unit.bathrooms} ba · {formatMoney(unit.rentAmountCents)}
-                      /mo
-                    </p>
+          <Card title="Rental details">
+            {available.length === 0 ? (
+              <p className="text-sm text-slate-600">No units are available right now.</p>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {available.slice(0, 1).map((unit) => (
+                  <div
+                    key={unit.id}
+                    className="flex flex-wrap items-center justify-between gap-3 py-3"
+                  >
+                    <div>
+                      <p className="text-sm text-slate-600">
+                        {unit.bedrooms} bd · {unit.bathrooms} ba ·{' '}
+                        {formatMoney(unit.rentAmountCents)}
+                        /mo
+                      </p>
+                    </div>
+                    <Link href={`/apply/${property.id}?unitId=${unit.id}`} className={buttonClass}>
+                      Apply
+                    </Link>
                   </div>
-                  <Link href={`/apply/${property.id}?unitId=${unit.id}`} className={buttonClass}>
-                    Apply
-                  </Link>
-                </div>
-              ))}
-            </div>
-          )}
-        </Card>
-      </div>
+                ))}
+              </div>
+            )}
+          </Card>
+        </div>
 
-      <div className="mt-8">
-        <h2 className="mb-4 font-serif text-2xl font-semibold text-slate-900">Book a showing</h2>
-        <ShowingCalendar
-          propertyId={property.id}
-          month={searchParam(query, 'month')}
-          date={searchParam(query, 'date')}
-          slot={searchParam(query, 'slot')}
-          basePath={`/listings/${property.id}`}
-          error={searchParam(query, 'error')}
-          ok={searchParam(query, 'ok')}
-        />
-        <p className="mt-4 text-sm text-slate-600">
-          Questions?{' '}
-          <Link href="/appointments" className="font-medium text-sky-800 underline">
-            Manage an existing appointment
-          </Link>
-          .
-        </p>
+        <div className="space-y-4">
+          <h2 className="font-serif text-2xl font-semibold text-slate-900">Book a showing</h2>
+          <ShowingCalendar
+            propertyId={property.id}
+            month={searchParam(query, 'month')}
+            date={searchParam(query, 'date')}
+            slot={searchParam(query, 'slot')}
+            basePath={`/listings/${property.id}`}
+            error={searchParam(query, 'error')}
+            ok={searchParam(query, 'ok')}
+            layout="stacked"
+          />
+          <p className="text-sm text-slate-600">
+            Questions?{' '}
+            <Link href="/appointments" className="font-medium text-sky-800 underline">
+              Manage an existing appointment
+            </Link>
+            .
+          </p>
+        </div>
       </div>
     </>
   );

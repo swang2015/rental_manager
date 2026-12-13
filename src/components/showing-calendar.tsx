@@ -50,6 +50,7 @@ export async function ShowingCalendar({
   basePath,
   error,
   ok,
+  layout = 'split',
 }: {
   propertyId: string;
   month?: string;
@@ -58,6 +59,7 @@ export async function ShowingCalendar({
   basePath: string;
   error?: string;
   ok?: string;
+  layout?: 'split' | 'stacked';
 }) {
   const { year, month: monthNumber } = parseMonth(month);
   const monthPrefix = monthKey(year, monthNumber);
@@ -106,7 +108,11 @@ export async function ShowingCalendar({
   return (
     <>
       <Alert error={error} ok={ok} />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div
+        className={
+          layout === 'stacked' ? 'space-y-6' : 'grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]'
+        }
+      >
         <Card
           title="Select a date"
           actions={
