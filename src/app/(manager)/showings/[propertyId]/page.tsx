@@ -41,7 +41,7 @@ const MONTH_NAMES = [
   'December',
 ];
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const DAY_START_HOUR = 7;
+const DAY_START_HOUR = 6;
 const DAY_END_HOUR = 21;
 const SLOT_MS = 30 * 60_000;
 
@@ -255,7 +255,7 @@ export default async function OwnerShowingCalendarPage({
 
       <Card title={formatSlotDay(easternToUtc(date, '12:00'))} className="mb-6">
         <p className="mb-3 text-sm text-slate-600">
-          Availability is generated from 9:00 AM to 5:00 PM Eastern. Booked and blocked times are
+          Availability is generated from 6:00 AM to 9:00 PM Eastern. Booked and blocked times are
           shown here; block ranges you cannot host showings below.
         </p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">

@@ -10,8 +10,8 @@ import { assertCondition, assertFound } from '@/lib/domain/errors';
 const TIME_ZONE = 'America/New_York';
 const SLOT_MINUTES = 30;
 /** Default public showing availability, before the owner blocks exceptions. */
-const DEFAULT_AVAILABILITY_START_HOUR = 9;
-const DEFAULT_AVAILABILITY_END_HOUR = 17;
+const DEFAULT_AVAILABILITY_START_HOUR = 6;
+const DEFAULT_AVAILABILITY_END_HOUR = 21;
 
 function partsInZone(date: Date) {
   const parts = new Intl.DateTimeFormat('en-US', {
