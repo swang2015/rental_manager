@@ -5,17 +5,13 @@ import {
   easternDateKey,
   easternTimeKey,
   easternToUtc,
+  ensureViewingSlots,
   formatSlotDay,
   listShowingBlocks,
   listSlotsInRange,
   slotTimeLabel,
 } from '@/lib/domain/viewings';
-import {
-  createBlockAction,
-  createSlotAction,
-  removeBlockAction,
-  removeSlotAction,
-} from '../../showings-actions';
+import { createBlockAction, removeBlockAction } from '../../showings-actions';
 import { setShowingsPublicAction } from '../../property-actions';
 import { searchParam } from '@/lib/actions/helpers';
 import {
@@ -115,6 +111,8 @@ export default async function OwnerShowingCalendarPage({
   const dayStart = easternToUtc(date, '00:00');
   const dayEnd = easternToUtc(nextDateKey(date), '00:00');
 
+  await ensureViewingSlots(propertyId, monthStart, monthEnd);
+
   const [monthSlots, monthBlocks, daySlots, dayBlocks] = await Promise.all([
     listSlotsInRange(propertyId, monthStart, monthEnd),
     listShowingBlocks(propertyId, monthStart, monthEnd),
@@ -123,10 +121,14 @@ export default async function OwnerShowingCalendarPage({
   ]);
 
   const openByDay = new Map<string, number>();
+  const bookedByDay = new Map<string, number>();
   for (const slot of monthSlots) {
-    if (slot.status !== 'OPEN') continue;
     const key = easternDateKey(slot.startsAt);
-    openByDay.set(key, (openByDay.get(key) ?? 0) + 1);
+    if (slot.status === 'OPEN') {
+      openByDay.set(key, (openByDay.get(key) ?? 0) + 1);
+    } else if (slot.status === 'BOOKED') {
+      bookedByDay.set(key, (bookedByDay.get(key) ?? 0) + 1);
+    }
   }
   const blockedDays = new Set(monthBlocks.map((block) => easternDateKey(block.startsAt)));
 
@@ -227,6 +229,7 @@ export default async function OwnerShowingCalendarPage({
             }
             const key = `${monthPrefix}-${String(day).padStart(2, '0')}`;
             const open = openByDay.get(key) ?? 0;
+            const booked = bookedByDay.get(key) ?? 0;
             const blocked = blockedDays.has(key);
             return (
               <Link
@@ -239,10 +242,9 @@ export default async function OwnerShowingCalendarPage({
                 }`}
               >
                 <p className="text-xs font-medium text-slate-700">{day}</p>
-                {open > 0 ? (
-                  <p className="mt-1 text-[11px] text-sky-700">
-                    {open} open slot{open === 1 ? '' : 's'}
-                  </p>
+                {open > 0 ? <p className="mt-1 text-[11px] text-sky-700">{open} open</p> : null}
+                {booked > 0 ? (
+                  <p className="mt-0.5 text-[11px] text-emerald-700">{booked} booked</p>
                 ) : null}
                 {blocked ? <p className="mt-0.5 text-[11px] text-rose-700">Blocked</p> : null}
               </Link>
@@ -253,8 +255,8 @@ export default async function OwnerShowingCalendarPage({
 
       <Card title={formatSlotDay(easternToUtc(date, '12:00'))} className="mb-6">
         <p className="mb-3 text-sm text-slate-600">
-          Click an empty time to add a 30-minute slot. Click an open slot again to remove it. Booked
-          showings cannot be removed from here.
+          Availability is generated from 9:00 AM to 5:00 PM Eastern. Booked and blocked times are
+          shown here; block ranges you cannot host showings below.
         </p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
           {TIME_CELLS.map((time) => {
@@ -281,18 +283,13 @@ export default async function OwnerShowingCalendarPage({
 
             if (slot) {
               return (
-                <form key={time} action={removeSlotAction}>
-                  <input type="hidden" name="propertyId" value={property.id} />
-                  <input type="hidden" name="slotId" value={slot.id} />
-                  <input type="hidden" name="date" value={date} />
-                  <SubmitButton
-                    className="w-full rounded-md border border-sky-200 bg-sky-50 px-2 py-1.5 text-left text-xs text-sky-900 hover:bg-sky-100"
-                    pendingLabel="Removing…"
-                  >
-                    <span className="block font-medium">{slotTimeLabel(slot.startsAt)}</span>
-                    <span className="block">Open · remove</span>
-                  </SubmitButton>
-                </form>
+                <div
+                  key={time}
+                  className="rounded-md border border-sky-200 bg-sky-50 px-2 py-1.5 text-xs text-sky-900"
+                >
+                  <p className="font-medium">{slotTimeLabel(slot.startsAt)}</p>
+                  <p>Open</p>
+                </div>
               );
             }
 
@@ -310,18 +307,13 @@ export default async function OwnerShowingCalendarPage({
             }
 
             return (
-              <form key={time} action={createSlotAction}>
-                <input type="hidden" name="propertyId" value={property.id} />
-                <input type="hidden" name="date" value={date} />
-                <input type="hidden" name="time" value={time} />
-                <SubmitButton
-                  className="w-full rounded-md border border-dashed border-slate-300 px-2 py-1.5 text-left text-xs text-slate-500 hover:border-slate-500 hover:text-slate-900"
-                  pendingLabel="Adding…"
-                >
-                  <span className="block">{time}</span>
-                  <span className="block">+ Add slot</span>
-                </SubmitButton>
-              </form>
+              <div
+                key={time}
+                className="rounded-md border border-dashed border-slate-200 bg-slate-50 px-2 py-1.5 text-xs text-slate-400"
+              >
+                <p className="font-medium">{time}</p>
+                <p>—</p>
+              </div>
             );
           })}
         </div>
@@ -355,6 +347,15 @@ export default async function OwnerShowingCalendarPage({
                 className={inputClass}
               />
             </Field>
+            <Field label="Repeat">
+              <select name="recurrence" defaultValue="NONE" className={inputClass}>
+                <option value="NONE">Does not repeat</option>
+                <option value="WEEKLY">Weekly</option>
+              </select>
+            </Field>
+            <Field label="Repeat until" hint="Optional for weekly blocks; defaults to 8 weeks.">
+              <input name="repeatUntil" type="date" className={inputClass} />
+            </Field>
             <Field label="Reason (optional)" className="sm:col-span-2">
               <input
                 name="note"
@@ -368,7 +369,8 @@ export default async function OwnerShowingCalendarPage({
               </SubmitButton>
             </div>
             <p className="text-xs text-slate-500 sm:col-span-2">
-              Open slots inside the range are removed. Booked showings must be cancelled first.
+              Weekly blocks repeat through the repeat-until date. Open slots inside the range are
+              removed; booked showings must be cancelled first.
             </p>
           </form>
 
@@ -380,16 +382,30 @@ export default async function OwnerShowingCalendarPage({
                   <li key={block.id} className="flex flex-wrap items-center justify-between gap-2">
                     <span>
                       {slotTimeLabel(block.startsAt)} – {slotTimeLabel(block.endsAt)}
+                      {block.recurrence === 'WEEKLY' ? ' · Weekly' : ''}
                       {block.note ? ` · ${block.note}` : ''}
                     </span>
-                    <form action={removeBlockAction}>
-                      <input type="hidden" name="propertyId" value={property.id} />
-                      <input type="hidden" name="blockId" value={block.id} />
-                      <input type="hidden" name="date" value={date} />
-                      <SubmitButton className="text-xs text-rose-700 underline">
-                        Remove block
-                      </SubmitButton>
-                    </form>
+                    <span className="flex flex-wrap items-center gap-3">
+                      {block.seriesId ? (
+                        <form action={removeBlockAction}>
+                          <input type="hidden" name="propertyId" value={property.id} />
+                          <input type="hidden" name="blockId" value={block.id} />
+                          <input type="hidden" name="date" value={date} />
+                          <input type="hidden" name="series" value="true" />
+                          <SubmitButton className="text-xs text-rose-700 underline">
+                            Remove series
+                          </SubmitButton>
+                        </form>
+                      ) : null}
+                      <form action={removeBlockAction}>
+                        <input type="hidden" name="propertyId" value={property.id} />
+                        <input type="hidden" name="blockId" value={block.id} />
+                        <input type="hidden" name="date" value={date} />
+                        <SubmitButton className="text-xs text-slate-600 underline">
+                          Remove block
+                        </SubmitButton>
+                      </form>
+                    </span>
                   </li>
                 ))}
               </ul>

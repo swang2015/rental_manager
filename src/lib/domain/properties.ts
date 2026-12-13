@@ -1,5 +1,6 @@
 import type { ScopedDb } from '@/lib/db/scoped';
 import { DomainError, assertCondition, assertFound } from '@/lib/domain/errors';
+import { ensureViewingSlots } from '@/lib/domain/viewings';
 
 export type PropertyInput = {
   type?: 'RENTAL' | 'RESIDENCE';
@@ -241,6 +242,12 @@ export async function setShowingsEnabled(db: ScopedDb, propertyId: string, enabl
     data: { showingsEnabled: enabled },
   });
   assertCondition(result.count === 1, 'Property not found.', 'not_found');
+
+  if (enabled) {
+    const start = new Date();
+    const end = new Date(start.getTime() + 60 * 24 * 60 * 60 * 1000);
+    await ensureViewingSlots(propertyId, start, end);
+  }
 }
 
 export async function archiveProperty(db: ScopedDb, propertyId: string) {

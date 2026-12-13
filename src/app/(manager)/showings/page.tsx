@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { requireVerifiedOwner } from '@/lib/auth/session';
 import { listProperties } from '@/lib/domain/properties';
-import { formatSlotLabel, listAppointmentsForProperties, listSlots } from '@/lib/domain/viewings';
+import { formatSlotLabel, listAppointmentsForProperties } from '@/lib/domain/viewings';
 import { setShowingsPublicAction } from '../property-actions';
 import { searchParam } from '@/lib/actions/helpers';
 import { Alert, Badge, Card, EmptyRow, PageHeader, Table } from '@/components/ui';
@@ -18,16 +18,13 @@ export default async function ViewingsPage({
     (property) => property.verification === 'VERIFIED',
   );
   const ids = properties.map((property) => property.id);
-  const [slots, appointments] = await Promise.all([
-    listSlots(ids),
-    listAppointmentsForProperties(ids),
-  ]);
+  const appointments = await listAppointmentsForProperties(ids);
 
   return (
     <>
       <PageHeader
         title="Showings"
-        subtitle="Pick a property to open its calendar, add 30-minute times by clicking, and block dates you cannot show."
+        subtitle="Pick a property to open its calendar. Availability is generated automatically; block times you cannot show."
       />
       <Alert error={searchParam(params, 'error')} ok={searchParam(params, 'ok')} />
 
@@ -83,31 +80,6 @@ export default async function ViewingsPage({
             </p>
           </>
         )}
-      </Card>
-
-      <Card title={`Upcoming slots (${slots.length})`} className="mb-6">
-        <Table head={['When', 'Property', 'Status', 'Booked by']}>
-          {slots.length === 0 ? (
-            <EmptyRow colSpan={4}>No upcoming slots.</EmptyRow>
-          ) : (
-            slots.map((slot) => (
-              <tr key={slot.id}>
-                <td className="px-2 py-2">{formatSlotLabel(slot.startsAt)}</td>
-                <td className="px-2 py-2 text-slate-600">{slot.property.name}</td>
-                <td className="px-2 py-2">
-                  <Badge tone={slot.status === 'OPEN' ? 'blue' : 'green'}>
-                    {slot.status === 'OPEN' ? 'Open' : 'Booked'}
-                  </Badge>
-                </td>
-                <td className="px-2 py-2 text-slate-600">
-                  {slot.appointments[0]
-                    ? `${slot.appointments[0].name} · ${slot.appointments[0].email}`
-                    : '—'}
-                </td>
-              </tr>
-            ))
-          )}
-        </Table>
       </Card>
 
       <Card title={`Upcoming appointments (${appointments.length})`}>

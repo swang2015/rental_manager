@@ -1,6 +1,11 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { formatSlotDay, getPublishedProperty, slotTimeLabel } from '@/lib/domain/viewings';
+import {
+  easternDateKey,
+  formatSlotDay,
+  getPublishedProperty,
+  slotTimeLabel,
+} from '@/lib/domain/viewings';
 import { formatMoney } from '@/lib/domain/dates';
 import { mediaUrl } from '@/lib/labels';
 import { Card, PageHeader, TextLink, buttonClass, secondaryButtonClass } from '@/components/ui';
@@ -106,15 +111,18 @@ export default async function ListingDetailPage({ params }: { params: Promise<{ 
                 <div key={day}>
                   <p className="text-sm font-medium text-slate-700">{day}</p>
                   <div className="mt-1 flex flex-wrap gap-2">
-                    {slots.map((slot) => (
-                      <Link
-                        key={slot.id}
-                        href={`/book/${slot.id}`}
-                        className="rounded-md border border-slate-300 px-2 py-1 text-xs text-slate-700 no-underline hover:bg-slate-50"
-                      >
-                        {slotTimeLabel(slot.startsAt)}
-                      </Link>
-                    ))}
+                    {slots.map((slot) => {
+                      const slotDate = easternDateKey(slot.startsAt);
+                      return (
+                        <Link
+                          key={slot.id}
+                          href={`/calendar/${property.id}?month=${slotDate.slice(0, 7)}&date=${slotDate}&slot=${slot.id}`}
+                          className="rounded-md border border-slate-300 px-2 py-1 text-xs text-slate-700 no-underline hover:bg-slate-50"
+                        >
+                          {slotTimeLabel(slot.startsAt)}
+                        </Link>
+                      );
+                    })}
                   </div>
                 </div>
               ))}

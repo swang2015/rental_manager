@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import type { SessionUser } from '@/lib/auth/session';
 import { hashToken } from '@/lib/auth/session';
 import { prisma } from '@/lib/db';
@@ -9,6 +9,9 @@ import { assertCondition, assertFound } from '@/lib/domain/errors';
 
 const TIME_ZONE = 'America/New_York';
 const SLOT_MINUTES = 30;
+/** Default public showing availability, before the owner blocks exceptions. */
+const DEFAULT_AVAILABILITY_START_HOUR = 9;
+const DEFAULT_AVAILABILITY_END_HOUR = 17;
 
 function partsInZone(date: Date) {
   const parts = new Intl.DateTimeFormat('en-US', {
@@ -45,6 +48,19 @@ export function easternToUtc(date: string, time: string): Date {
     parts.second,
   );
   return new Date(naive.getTime() + (naive.getTime() - inZone));
+}
+
+function addDaysToDateKey(dateKey: string, days: number): string {
+  const [year, month, day] = dateKey.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
+}
+
+function dateKeysBetween(startKey: string, endKey: string): string[] {
+  const keys: string[] = [];
+  for (let key = startKey; key <= endKey; key = addDaysToDateKey(key, 1)) {
+    keys.push(key);
+  }
+  return keys;
 }
 
 export function formatSlotLabel(startsAt: Date): string {
@@ -103,6 +119,9 @@ export async function listPublishedProperties() {
 }
 
 export async function getPublishedProperty(propertyId: string) {
+  const now = new Date();
+  await ensureViewingSlots(propertyId, now, new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000));
+
   return prisma.property.findFirst({
     where: {
       id: propertyId,
@@ -217,6 +236,79 @@ export async function createViewingSlots(input: {
   return result.count;
 }
 
+/**
+ * Materialises the default 30-minute showing slots for a date range, skipping
+ * blocked ranges. Safe to call repeatedly: existing slots are left alone.
+ */
+export async function ensureViewingSlots(
+  propertyId: string,
+  rangeStart: Date,
+  rangeEnd: Date,
+): Promise<number> {
+  if (rangeEnd.getTime() <= rangeStart.getTime()) return 0;
+
+  const property = await prisma.property.findFirst({
+    where: {
+      id: propertyId,
+      verification: 'VERIFIED',
+      showingsEnabled: true,
+      archivedAt: null,
+      type: 'RENTAL',
+    },
+    select: { ownerUserId: true },
+  });
+  if (!property) return 0;
+
+  const startKey = easternDateKey(rangeStart);
+  const endKey = easternDateKey(new Date(rangeEnd.getTime() - 1));
+  if (endKey < startKey) return 0;
+
+  const blocks = await prisma.showingBlock.findMany({
+    where: {
+      propertyId,
+      startsAt: { lt: rangeEnd },
+      endsAt: { gt: rangeStart },
+    },
+    select: { startsAt: true, endsAt: true },
+  });
+
+  const now = Date.now();
+  const rows: {
+    ownerUserId: string;
+    propertyId: string;
+    createdByUserId: string;
+    startsAt: Date;
+    endsAt: Date;
+  }[] = [];
+
+  for (const dateKey of dateKeysBetween(startKey, endKey)) {
+    for (
+      let minutes = DEFAULT_AVAILABILITY_START_HOUR * 60;
+      minutes < DEFAULT_AVAILABILITY_END_HOUR * 60;
+      minutes += SLOT_MINUTES
+    ) {
+      const time = `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(
+        minutes % 60,
+      ).padStart(2, '0')}`;
+      const startsAt = easternToUtc(dateKey, time);
+      const endsAt = new Date(startsAt.getTime() + SLOT_MINUTES * 60_000);
+      if (startsAt.getTime() <= now) continue;
+      if (blocks.some((block) => startsAt < block.endsAt && endsAt > block.startsAt)) continue;
+      rows.push({
+        ownerUserId: property.ownerUserId,
+        propertyId,
+        createdByUserId: property.ownerUserId,
+        startsAt,
+        endsAt,
+      });
+    }
+  }
+
+  if (rows.length === 0) return 0;
+  const result = await prisma.viewingSlot.createMany({ data: rows, skipDuplicates: true });
+  return result.count;
+}
+
 export async function removeOpenSlot(propertyId: string, slotId: string): Promise<void> {
   const result = await prisma.viewingSlot.deleteMany({
     where: { id: slotId, propertyId, status: 'OPEN' },
@@ -264,7 +356,9 @@ export async function createShowingBlock(input: {
   startTime: string;
   endTime: string;
   note?: string | null;
-}) {
+  recurrence?: 'NONE' | 'WEEKLY';
+  repeatUntil?: string | null;
+}): Promise<{ count: number; seriesId: string | null }> {
   assertCondition(/^\d{4}-\d{2}-\d{2}$/.test(input.date), 'Choose a date.');
   assertCondition(/^\d{2}:\d{2}$/.test(input.startTime), 'Choose a start time.');
   assertCondition(/^\d{2}:\d{2}$/.test(input.endTime), 'Choose an end time.');
@@ -283,65 +377,126 @@ export async function createShowingBlock(input: {
     'invalid_state',
   );
 
-  const start = easternToUtc(input.date, input.startTime);
-  const end = easternToUtc(input.date, input.endTime);
-  assertCondition(end.getTime() > start.getTime(), 'The end time must be after the start time.');
+  const recurrence = input.recurrence === 'WEEKLY' ? 'WEEKLY' : 'NONE';
+  const seriesId = recurrence === 'WEEKLY' ? randomUUID() : null;
+  let endDate = input.date;
 
-  const booked = await prisma.viewingSlot.findFirst({
-    where: {
-      propertyId: input.propertyId,
-      status: 'BOOKED',
-      startsAt: { lt: end },
-      endsAt: { gt: start },
-    },
-    include: {
-      appointments: { where: { status: 'BOOKED' }, select: { name: true }, take: 1 },
-    },
+  if (recurrence === 'WEEKLY') {
+    assertCondition(
+      !input.repeatUntil || /^\d{4}-\d{2}-\d{2}$/.test(input.repeatUntil),
+      'Choose a valid repeat-until date.',
+    );
+    endDate = input.repeatUntil || addDaysToDateKey(input.date, 7 * 8 - 7);
+    assertCondition(endDate >= input.date, 'The repeat-until date must be after the start date.');
+    const cap = addDaysToDateKey(input.date, 7 * 52 - 7);
+    if (endDate > cap) endDate = cap;
+  }
+
+  const dateKeys: string[] = [];
+  for (let key = input.date; key <= endDate; key = addDaysToDateKey(key, 7)) {
+    dateKeys.push(key);
+  }
+  assertCondition(dateKeys.length > 0, 'Choose a valid date.');
+
+  const occurrences = dateKeys.map((dateKey) => {
+    const startsAt = easternToUtc(dateKey, input.startTime);
+    const endsAt = easternToUtc(dateKey, input.endTime);
+    assertCondition(
+      endsAt.getTime() > startsAt.getTime(),
+      'The end time must be after the start time.',
+    );
+    return { dateKey, startsAt, endsAt };
   });
-  assertCondition(
-    !booked,
-    booked?.appointments[0]
-      ? `Cancel ${booked.appointments[0].name}'s showing before blocking this time.`
-      : 'A booked showing is inside this time. Cancel it before blocking.',
-    'invalid_state',
-  );
 
-  const overlapping = await prisma.showingBlock.findFirst({
-    where: {
-      propertyId: input.propertyId,
-      startsAt: { lt: end },
-      endsAt: { gt: start },
-    },
-  });
-  assertCondition(!overlapping, 'Part of this time is already blocked.', 'conflict');
-
-  return prisma.$transaction(async (tx) => {
-    await tx.viewingSlot.deleteMany({
+  for (const occurrence of occurrences) {
+    const booked = await prisma.viewingSlot.findFirst({
       where: {
         propertyId: input.propertyId,
-        status: 'OPEN',
-        startsAt: { lt: end },
-        endsAt: { gt: start },
+        status: 'BOOKED',
+        startsAt: { lt: occurrence.endsAt },
+        endsAt: { gt: occurrence.startsAt },
+      },
+      include: {
+        appointments: { where: { status: 'BOOKED' }, select: { name: true }, take: 1 },
       },
     });
-    return tx.showingBlock.create({
-      data: {
+    assertCondition(
+      !booked,
+      booked?.appointments[0]
+        ? `Cancel ${booked.appointments[0].name}'s showing on ${occurrence.dateKey} before blocking this time.`
+        : `A booked showing is inside this time on ${occurrence.dateKey}. Cancel it before blocking.`,
+      'invalid_state',
+    );
+
+    const overlapping = await prisma.showingBlock.findFirst({
+      where: {
+        propertyId: input.propertyId,
+        startsAt: { lt: occurrence.endsAt },
+        endsAt: { gt: occurrence.startsAt },
+      },
+    });
+    assertCondition(
+      !overlapping,
+      `Part of this time is already blocked on ${occurrence.dateKey}.`,
+      'conflict',
+    );
+  }
+
+  return prisma.$transaction(async (tx) => {
+    for (const occurrence of occurrences) {
+      await tx.viewingSlot.deleteMany({
+        where: {
+          propertyId: input.propertyId,
+          status: 'OPEN',
+          startsAt: { lt: occurrence.endsAt },
+          endsAt: { gt: occurrence.startsAt },
+        },
+      });
+    }
+
+    await tx.showingBlock.createMany({
+      data: occurrences.map((occurrence) => ({
         ownerUserId: property.ownerUserId,
         propertyId: input.propertyId,
         createdByUserId: input.createdByUserId,
-        startsAt: start,
-        endsAt: end,
+        startsAt: occurrence.startsAt,
+        endsAt: occurrence.endsAt,
         note: input.note?.trim() || null,
-      },
+        recurrence,
+        seriesId,
+      })),
     });
+
+    return { count: occurrences.length, seriesId };
   });
 }
 
-export async function removeShowingBlock(propertyId: string, blockId: string): Promise<void> {
+export async function removeShowingBlock(
+  propertyId: string,
+  blockId: string,
+  allSeries = false,
+): Promise<number> {
+  const block = assertFound(
+    await prisma.showingBlock.findFirst({
+      where: { id: blockId, propertyId },
+      select: { id: true, seriesId: true },
+    }),
+    'Blocked time not found.',
+  );
+
+  if (allSeries && block.seriesId) {
+    const result = await prisma.showingBlock.deleteMany({
+      where: { propertyId, seriesId: block.seriesId },
+    });
+    assertCondition(result.count > 0, 'Blocked time not found.', 'not_found');
+    return result.count;
+  }
+
   const result = await prisma.showingBlock.deleteMany({
     where: { id: blockId, propertyId },
   });
   assertCondition(result.count === 1, 'Blocked time not found.', 'not_found');
+  return result.count;
 }
 
 export async function listSlots(propertyIds: string[]) {

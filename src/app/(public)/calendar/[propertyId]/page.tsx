@@ -3,13 +3,26 @@ import { notFound } from 'next/navigation';
 import {
   easternDateKey,
   easternToUtc,
+  ensureViewingSlots,
   formatSlotDay,
   getPublishedProperty,
   listCalendarSlots,
   slotTimeLabel,
 } from '@/lib/domain/viewings';
+import { getSessionUser } from '@/lib/auth/session';
+import { bookCalendarAction } from '../actions';
 import { searchParam } from '@/lib/actions/helpers';
-import { Card, PageHeader, secondaryButtonClass } from '@/components/ui';
+import {
+  Alert,
+  Card,
+  Field,
+  PageHeader,
+  buttonClass,
+  inputClass,
+  secondaryButtonClass,
+} from '@/components/ui';
+import { SubmitButton } from '@/components/submit-button';
+import { PasswordInput } from '@/components/password-input';
 
 const MONTH_NAMES = [
   'January',
@@ -54,6 +67,12 @@ export default async function PropertyShowingCalendarPage({
 
   const { year, month } = parseMonth(searchParam(query, 'month'));
   const monthPrefix = monthKey(year, month);
+  const monthStart = easternToUtc(`${monthPrefix}-01`, '00:00');
+  const nextMonthKey =
+    month === 12 ? `${year + 1}-01-01` : `${year}-${monthKey(year, month + 1).slice(5)}-01`;
+  const monthEnd = easternToUtc(nextMonthKey, '00:00');
+
+  await ensureViewingSlots(propertyId, monthStart, monthEnd);
   const slots = await listCalendarSlots(propertyId, year, month);
 
   const byDay = new Map<string, typeof slots>();
@@ -75,7 +94,10 @@ export default async function PropertyShowingCalendarPage({
       : (firstAvailableDate ?? (today.startsWith(monthPrefix) ? today : `${monthPrefix}-01`));
 
   const selectedSlots = byDay.get(selectedDate) ?? [];
+  const selectedSlotId = searchParam(query, 'slot');
+  const selectedSlot = selectedSlots.find((slot) => slot.id === selectedSlotId) ?? null;
   const nextAvailable = slots.find((slot) => easternDateKey(slot.startsAt) > selectedDate);
+  const user = await getSessionUser();
 
   const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
   const firstWeekday = new Date(Date.UTC(year, month - 1, 1, 12)).getUTCDay();
@@ -101,6 +123,7 @@ export default async function PropertyShowingCalendarPage({
         }
       />
 
+      <Alert error={searchParam(query, 'error')} ok={searchParam(query, 'ok')} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <Card
           title="Select a date"
@@ -171,10 +194,59 @@ export default async function PropertyShowingCalendarPage({
 
         <Card title="Select a time">
           <p className="font-serif text-lg font-semibold text-slate-900">
-            {formatSlotDay(easternToUtc(selectedDate, '12:00'))}
+            {selectedSlot
+              ? slotTimeLabel(selectedSlot.startsAt)
+              : formatSlotDay(easternToUtc(selectedDate, '12:00'))}
           </p>
 
-          {selectedSlots.length === 0 ? (
+          {selectedSlot ? (
+            <form action={bookCalendarAction} className="mt-4 grid gap-3">
+              <input type="hidden" name="propertyId" value={property.id} />
+              <input type="hidden" name="slotId" value={selectedSlot.id} />
+              <input type="hidden" name="month" value={monthPrefix} />
+              <input type="hidden" name="date" value={selectedDate} />
+              <Field label="Your name">
+                <input
+                  name="name"
+                  required
+                  defaultValue={user?.name ?? ''}
+                  className={inputClass}
+                />
+              </Field>
+              <Field label="Email">
+                <input
+                  name="email"
+                  type="email"
+                  required
+                  defaultValue={user?.email ?? ''}
+                  className={inputClass}
+                />
+              </Field>
+              <Field label="Phone (optional)">
+                <input name="phone" defaultValue={user?.phone ?? ''} className={inputClass} />
+              </Field>
+              {!user || !user.emailVerifiedAt ? (
+                <PasswordInput
+                  label="Password (for new accounts)"
+                  hint="At least 8 characters. You can sign in to see this appointment."
+                  name="password"
+                  autoComplete="new-password"
+                />
+              ) : null}
+              <Field label="Notes (optional)">
+                <input name="notes" className={inputClass} />
+              </Field>
+              <SubmitButton className={`${buttonClass} w-full`} pendingLabel="Booking…">
+                Confirm 30-minute showing
+              </SubmitButton>
+              <Link
+                href={`${calendarBase}?month=${monthPrefix}&date=${selectedDate}`}
+                className="text-center text-sm text-slate-600 underline"
+              >
+                Choose another time
+              </Link>
+            </form>
+          ) : selectedSlots.length === 0 ? (
             <div className="mt-4">
               <p className="text-sm text-slate-600">
                 No showing times are available on this day. Choose another date.
@@ -193,7 +265,7 @@ export default async function PropertyShowingCalendarPage({
               {selectedSlots.map((slot) => (
                 <Link
                   key={slot.id}
-                  href={`/book/${slot.id}`}
+                  href={`${calendarBase}?month=${monthPrefix}&date=${selectedDate}&slot=${slot.id}`}
                   className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-center text-sm font-medium text-slate-800 no-underline transition hover:border-sky-600 hover:bg-sky-50 hover:text-sky-900"
                 >
                   {slotTimeLabel(slot.startsAt)}
@@ -206,7 +278,9 @@ export default async function PropertyShowingCalendarPage({
           )}
 
           <p className="mt-4 text-xs text-slate-500">
-            Pick a time to continue to the booking form. No account is needed to book.
+            {selectedSlot
+              ? 'We will email a confirmation and a link to change or cancel the appointment.'
+              : 'Pick a time to book directly on this calendar. No account is needed.'}
           </p>
         </Card>
       </div>

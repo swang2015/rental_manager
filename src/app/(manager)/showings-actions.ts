@@ -3,23 +3,12 @@
 import { revalidatePath } from 'next/cache';
 import { requireVerifiedOwner } from '@/lib/auth/session';
 import type { ScopedDb } from '@/lib/db/scoped';
-import {
-  createShowingBlock,
-  createViewingSlots,
-  removeOpenSlot,
-  removeShowingBlock,
-} from '@/lib/domain/viewings';
+import { createShowingBlock, removeShowingBlock } from '@/lib/domain/viewings';
 import { fail, formOptionalValue, formValue, succeed } from '@/lib/actions/helpers';
 
 function calendarPath(propertyId: string, date: string): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return `/showings/${propertyId}`;
   return `/showings/${propertyId}?month=${date.slice(0, 7)}&date=${date}`;
-}
-
-function addHalfHour(time: string): string {
-  const [hour, minute] = time.split(':').map(Number);
-  const total = hour * 60 + minute + 30;
-  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 }
 
 function revalidateShowing(propertyId: string): void {
@@ -38,71 +27,37 @@ async function ownedProperty(db: ScopedDb, propertyId: string) {
   return property;
 }
 
-export async function createSlotAction(form: FormData): Promise<void> {
-  const { db, user } = await requireVerifiedOwner();
-  const propertyId = formValue(form, 'propertyId');
-  const date = formValue(form, 'date');
-  const time = formValue(form, 'time');
-  const path = calendarPath(propertyId, date);
-
-  try {
-    await ownedProperty(db, propertyId);
-    const count = await createViewingSlots({
-      propertyId,
-      date,
-      startTime: time,
-      endTime: addHalfHour(time),
-      createdByUserId: user.id,
-    });
-    if (count === 0) throw new Error('That time is blocked or already has a slot.');
-  } catch (error) {
-    return await fail(path, error);
-  }
-
-  revalidateShowing(propertyId);
-  return await succeed(path, 'Showing slot added.');
-}
-
-export async function removeSlotAction(form: FormData): Promise<void> {
-  const { db } = await requireVerifiedOwner();
-  const propertyId = formValue(form, 'propertyId');
-  const slotId = formValue(form, 'slotId');
-  const date = formValue(form, 'date');
-  const path = calendarPath(propertyId, date);
-
-  try {
-    await ownedProperty(db, propertyId);
-    await removeOpenSlot(propertyId, slotId);
-  } catch (error) {
-    return await fail(path, error);
-  }
-
-  revalidateShowing(propertyId);
-  return await succeed(path, 'Showing slot removed.');
-}
-
 export async function createBlockAction(form: FormData): Promise<void> {
   const { db, user } = await requireVerifiedOwner();
   const propertyId = formValue(form, 'propertyId');
   const date = formValue(form, 'date');
   const path = calendarPath(propertyId, date);
+  let count = 0;
 
   try {
     await ownedProperty(db, propertyId);
-    await createShowingBlock({
+    const result = await createShowingBlock({
       propertyId,
       createdByUserId: user.id,
       date,
       startTime: formValue(form, 'startTime'),
       endTime: formValue(form, 'endTime'),
       note: formOptionalValue(form, 'note'),
+      recurrence: formValue(form, 'recurrence') === 'WEEKLY' ? 'WEEKLY' : 'NONE',
+      repeatUntil: formOptionalValue(form, 'repeatUntil'),
     });
+    count = result.count;
   } catch (error) {
     return await fail(path, error);
   }
 
   revalidateShowing(propertyId);
-  return await succeed(path, 'Time blocked. No showings can be added then.');
+  return await succeed(
+    path,
+    count > 1
+      ? `${count} weekly blocked times added.`
+      : 'Time blocked. No showings can be booked then.',
+  );
 }
 
 export async function removeBlockAction(form: FormData): Promise<void> {
@@ -110,15 +65,20 @@ export async function removeBlockAction(form: FormData): Promise<void> {
   const propertyId = formValue(form, 'propertyId');
   const blockId = formValue(form, 'blockId');
   const date = formValue(form, 'date');
+  const series = formValue(form, 'series') === 'true';
   const path = calendarPath(propertyId, date);
+  let count = 0;
 
   try {
     await ownedProperty(db, propertyId);
-    await removeShowingBlock(propertyId, blockId);
+    count = await removeShowingBlock(propertyId, blockId, series);
   } catch (error) {
     return await fail(path, error);
   }
 
   revalidateShowing(propertyId);
-  return await succeed(path, 'Blocked time removed.');
+  return await succeed(
+    path,
+    series ? `${count} recurring blocks removed.` : 'Blocked time removed.',
+  );
 }

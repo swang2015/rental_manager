@@ -547,6 +547,8 @@ model ShowingBlock {
   startsAt        DateTime
   endsAt          DateTime
   note            String?
+  recurrence      String   @default("NONE")
+  seriesId        String?
   createdAt       DateTime @default(now())
 
   property  Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
@@ -554,6 +556,7 @@ model ShowingBlock {
 
   @@index([ownerUserId, startsAt])
   @@index([propertyId, startsAt])
+  @@index([seriesId])
 }
 
 model ViewingAppointment {
