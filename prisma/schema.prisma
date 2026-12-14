@@ -660,10 +660,27 @@ model ApplicantProfile {
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 
-  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user         User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
   applications Application[]
+  documents    ApplicantProfileDocument[]
 
   @@index([userId])
+}
+
+model ApplicantProfileDocument {
+  id                 String       @id @default(cuid())
+  applicantProfileId String
+  kind               DocumentKind
+  filename           String
+  contentType        String
+  sizeBytes          Int
+  storageKey         String
+  createdAt          DateTime     @default(now())
+
+  applicantProfile ApplicantProfile @relation(fields: [applicantProfileId], references: [id], onDelete: Cascade)
+
+  @@unique([applicantProfileId, kind])
+  @@index([applicantProfileId])
 }
 
 model ApplicationDocument {

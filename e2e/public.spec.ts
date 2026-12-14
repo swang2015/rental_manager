@@ -46,6 +46,12 @@ test('a tenant applies with a chosen applicant profile and the owner approves it
   await signIn(page, 'tenant@rental.test');
   await page.waitForURL('**/portal');
 
+  const pdf = {
+    name: 'document.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4 CasaSettle test document'),
+  };
+
   await page.getByRole('link', { name: 'Applicant profiles' }).click();
   await page.waitForURL('**/portal/applicant-profiles');
   await expect(page.getByLabel('First name')).toHaveValue('Alice');
@@ -53,6 +59,9 @@ test('a tenant applies with a chosen applicant profile and the owner approves it
   await page.getByLabel('Current address').fill('100 Previous Street');
   await page.getByLabel('Employer').fill('Acme Corp');
   await page.getByLabel('Monthly income').fill('6500.00');
+  await page.getByLabel('Pay stub').setInputFiles(pdf);
+  await page.getByLabel('Government ID').setInputFiles(pdf);
+  await page.getByLabel('Credit report').setInputFiles(pdf);
   await page.getByRole('button', { name: 'Create applicant profile' }).click();
   await expect(page.getByText('Applicant profile created.')).toBeVisible();
 
@@ -64,8 +73,14 @@ test('a tenant applies with a chosen applicant profile and the owner approves it
   await page.getByLabel('Current address').fill('200 New Street');
   await page.getByLabel('Employer').fill('Beta Corp');
   await page.getByLabel('Monthly income').fill('7500.00');
+  await page.getByLabel('Pay stub').setInputFiles(pdf);
+  await page.getByLabel('Government ID').setInputFiles(pdf);
+  await page.getByLabel('Credit report').setInputFiles(pdf);
   await page.getByRole('button', { name: 'Create applicant profile' }).click();
   await expect(page.getByText('Saved profiles (2)')).toBeVisible();
+  await expect(page.getByTitle('Preview Pay stub').first()).toBeVisible();
+  await expect(page.getByTitle('Preview Government ID').first()).toBeVisible();
+  await expect(page.getByTitle('Preview Credit report').first()).toBeVisible();
 
   await page.goto('/listings');
   await page
@@ -82,15 +97,6 @@ test('a tenant applies with a chosen applicant profile and the owner approves it
   await expect(page.getByLabel('Co-residents')).toHaveValue('Bob Chen');
   await expect(page.getByLabel('Current address')).toHaveValue('200 New Street');
 
-  const pdf = {
-    name: 'document.pdf',
-    mimeType: 'application/pdf',
-    buffer: Buffer.from('%PDF-1.4 CasaSettle test document'),
-  };
-  await page.getByLabel('Pay stub').setInputFiles(pdf);
-  await page.getByLabel('Government ID').setInputFiles(pdf);
-  await page.getByLabel('Credit report').setInputFiles(pdf);
-
   await page.getByRole('button', { name: 'Submit application' }).click();
   await page.waitForURL(/\/my-applications/);
   await expect(page.getByText('Application submitted')).toBeVisible();
@@ -106,6 +112,7 @@ test('a tenant applies with a chosen applicant profile and the owner approves it
   await expect(page.getByRole('heading', { name: 'Alice Applicant' })).toBeVisible();
   await expect(page.getByText('Pay stub')).toBeVisible();
   await expect(page.getByText('Credit report')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Download' })).toHaveCount(3);
   await expect(page.getByText('Has pets')).toBeVisible();
   await expect(page.getByText('Yes', { exact: true }).last()).toBeVisible();
   await expect(page.getByText('Bob Chen')).toBeVisible();

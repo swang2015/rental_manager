@@ -1,6 +1,11 @@
 import Link from 'next/link';
 import { requireTenant } from '@/lib/auth/session';
-import { listApplicantProfiles } from '@/lib/domain/applicant-profiles';
+import {
+  APPLICANT_PROFILE_DOCUMENT_KINDS,
+  applicantProfileDocumentUrl,
+  listApplicantProfiles,
+} from '@/lib/domain/applicant-profiles';
+import { documentKindLabel } from '@/lib/domain/applications';
 import {
   createApplicantProfileAction,
   deleteApplicantProfileAction,
@@ -54,6 +59,7 @@ export default async function ApplicantProfilesPage({
         <form
           action={editing ? updateApplicantProfileAction : createApplicantProfileAction}
           className="grid gap-4 sm:grid-cols-2"
+          encType="multipart/form-data"
         >
           {editing ? <input type="hidden" name="profileId" value={editing.id} /> : null}
           <Field label="First name">
@@ -138,6 +144,36 @@ export default async function ApplicantProfilesPage({
               className={inputClass}
             />
           </Field>
+          {(
+            [
+              ['paystub', 'PAYSTUB'],
+              ['idDocument', 'ID'],
+              ['creditReport', 'CREDIT_REPORT'],
+            ] as const
+          ).map(([name, kind]) => {
+            const existingDocument = editing?.documents.find((document) => document.kind === kind);
+            return (
+              <Field
+                key={name}
+                label={documentKindLabel(kind)}
+                hint={
+                  editing
+                    ? existingDocument
+                      ? `Current: ${existingDocument.filename}. Leave blank to keep it.`
+                      : 'Required. PDF, JPEG, or PNG up to 5 MB.'
+                    : 'Required. PDF, JPEG, or PNG up to 5 MB.'
+                }
+              >
+                <input
+                  name={name}
+                  type="file"
+                  accept=".pdf,image/jpeg,image/png"
+                  required={!editing}
+                  className={inputClass}
+                />
+              </Field>
+            );
+          })}
           <div className="flex flex-wrap gap-3 sm:col-span-2">
             <SubmitButton className={buttonClass} pendingLabel="Saving…">
               {editing ? 'Save changes' : 'Create applicant profile'}
@@ -178,6 +214,46 @@ export default async function ApplicantProfilesPage({
                   {profile.coResidents ? (
                     <p className="mt-0.5 text-slate-500">Co-residents: {profile.coResidents}</p>
                   ) : null}
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {APPLICANT_PROFILE_DOCUMENT_KINDS.map((kind) => {
+                      const document = profile.documents.find((item) => item.kind === kind);
+                      const label = documentKindLabel(kind);
+                      if (!document) {
+                        return (
+                          <span
+                            key={kind}
+                            className="inline-flex items-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-xs text-amber-800"
+                          >
+                            {label}: missing
+                          </span>
+                        );
+                      }
+                      const url = applicantProfileDocumentUrl(document.id);
+                      return (
+                        <a
+                          key={kind}
+                          href={url}
+                          target="_blank"
+                          rel="noreferrer"
+                          title={`Preview ${label}`}
+                          className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-700 no-underline hover:border-sky-300 hover:bg-sky-50"
+                        >
+                          {document.contentType.startsWith('image/') ? (
+                            <img
+                              src={url}
+                              alt=""
+                              className="h-6 w-6 rounded border border-slate-200 object-cover"
+                            />
+                          ) : (
+                            <span className="flex h-6 w-6 items-center justify-center rounded bg-sky-100 text-[9px] font-semibold text-sky-800">
+                              PDF
+                            </span>
+                          )}
+                          <span className="font-medium">{label}</span>
+                        </a>
+                      );
+                    })}
+                  </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-3 text-sm">
                   <Link

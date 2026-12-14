@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { requireTenant } from '@/lib/auth/session';
 import {
+  applicantProfileFilesFromForm,
   applicantProfileInputFromForm,
   createApplicantProfile,
   deleteApplicantProfile,
@@ -12,12 +13,21 @@ import { fail, formValue, succeed } from '@/lib/actions/helpers';
 
 const PATH = '/portal/applicant-profiles';
 
+function profileSaveError(error: unknown): Error {
+  const reason = error instanceof Error ? error.message : 'Something went wrong.';
+  return new Error(`Failed to save applicant profile: ${reason}`);
+}
+
 export async function createApplicantProfileAction(form: FormData): Promise<void> {
   const context = await requireTenant();
   try {
-    await createApplicantProfile(context.identityUser.id, applicantProfileInputFromForm(form));
+    await createApplicantProfile(
+      context.identityUser.id,
+      applicantProfileInputFromForm(form),
+      applicantProfileFilesFromForm(form),
+    );
   } catch (error) {
-    return await fail(PATH, error);
+    return await fail(PATH, profileSaveError(error));
   }
   revalidatePath(PATH);
   return await succeed(PATH, 'Applicant profile created.');
@@ -31,9 +41,10 @@ export async function updateApplicantProfileAction(form: FormData): Promise<void
       context.identityUser.id,
       profileId,
       applicantProfileInputFromForm(form),
+      applicantProfileFilesFromForm(form),
     );
   } catch (error) {
-    return await fail(`${PATH}?edit=${encodeURIComponent(profileId)}`, error);
+    return await fail(`${PATH}?edit=${encodeURIComponent(profileId)}`, profileSaveError(error));
   }
   revalidatePath(PATH);
   return await succeed(PATH, 'Applicant profile updated.');

@@ -1,13 +1,9 @@
-import { randomUUID } from 'node:crypto';
 import type { DocumentKind } from '@prisma/client';
 import type { SessionUser } from '@/lib/auth/session';
 import { prisma } from '@/lib/db';
-import { putDocument } from '@/lib/storage';
 import { buildApplicationDecisionEmail, sendEmail } from '@/lib/email';
 import { assertCondition, assertFound } from '@/lib/domain/errors';
 
-const MAX_FILE_BYTES = 5 * 1024 * 1024;
-const ALLOWED_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
 const REQUIRED_DOCS: DocumentKind[] = ['PAYSTUB', 'ID', 'CREDIT_REPORT'];
 
 export function documentKindLabel(kind: DocumentKind): string {
@@ -16,14 +12,12 @@ export function documentKindLabel(kind: DocumentKind): string {
   return 'Credit report';
 }
 
-function assertFile(file: File, kind: DocumentKind) {
-  assertCondition(file.size > 0, `${documentKindLabel(kind)} is required.`);
-  assertCondition(file.size <= MAX_FILE_BYTES, `${documentKindLabel(kind)} must be under 5 MB.`);
-  assertCondition(
-    ALLOWED_TYPES.includes(file.type),
-    `${documentKindLabel(kind)} must be a PDF, JPEG, or PNG.`,
-  );
-}
+export type ApplicationDocumentInput = {
+  filename: string;
+  contentType: string;
+  sizeBytes: number;
+  storageKey: string;
+};
 
 export async function submitApplication(input: {
   userId: string;
@@ -42,7 +36,7 @@ export async function submitApplication(input: {
   hasPets: boolean;
   coResidents?: string | null;
   message?: string | null;
-  documents: Record<DocumentKind, File>;
+  documents: Record<DocumentKind, ApplicationDocumentInput>;
 }) {
   const property = assertFound(
     await prisma.property.findFirst({
@@ -71,56 +65,50 @@ export async function submitApplication(input: {
   assertCondition(input.employer.trim().length > 0, 'Employer is required.');
   assertCondition(input.monthlyIncomeCents > 0, 'Monthly income is required.');
   assertCondition(input.occupants >= 1, 'At least one occupant is required.');
-  for (const kind of REQUIRED_DOCS) assertFile(input.documents[kind], kind);
+  for (const kind of REQUIRED_DOCS) {
+    assertCondition(Boolean(input.documents[kind]), `${documentKindLabel(kind)} is required.`);
+  }
 
-  const application = await prisma.application.create({
-    data: {
-      ownerUserId: property.ownerUserId,
-      propertyId: property.id,
-      unitId: unit.id,
-      applicantUserId: input.userId,
-      applicantProfileId: input.applicantProfileId ?? null,
-      firstName: input.firstName.trim(),
-      lastName: input.lastName.trim(),
-      email: input.email.trim().toLowerCase(),
-      phone: input.phone.trim(),
-      currentAddress: input.currentAddress.trim(),
-      employer: input.employer.trim(),
-      monthlyIncomeCents: input.monthlyIncomeCents,
-      moveInDate: input.moveInDate,
-      occupants: input.occupants,
-      hasPets: input.hasPets,
-      coResidents: input.coResidents?.trim() || null,
-      message: input.message?.trim() || null,
-    },
-  });
+  return prisma.$transaction(async (tx) => {
+    const application = await tx.application.create({
+      data: {
+        ownerUserId: property.ownerUserId,
+        propertyId: property.id,
+        unitId: unit.id,
+        applicantUserId: input.userId,
+        applicantProfileId: input.applicantProfileId ?? null,
+        firstName: input.firstName.trim(),
+        lastName: input.lastName.trim(),
+        email: input.email.trim().toLowerCase(),
+        phone: input.phone.trim(),
+        currentAddress: input.currentAddress.trim(),
+        employer: input.employer.trim(),
+        monthlyIncomeCents: input.monthlyIncomeCents,
+        moveInDate: input.moveInDate,
+        occupants: input.occupants,
+        hasPets: input.hasPets,
+        coResidents: input.coResidents?.trim() || null,
+        message: input.message?.trim() || null,
+      },
+    });
 
-  try {
     for (const kind of REQUIRED_DOCS) {
-      const file = input.documents[kind];
-      const key = `applications/${application.id}/${kind}-${randomUUID()}-${file.name.replace(
-        /[^a-zA-Z0-9._-]/g,
-        '_',
-      )}`;
-      await putDocument(key, new Uint8Array(await file.arrayBuffer()), file.type);
-      await prisma.applicationDocument.create({
+      const document = input.documents[kind];
+      await tx.applicationDocument.create({
         data: {
           ownerUserId: property.ownerUserId,
           applicationId: application.id,
           kind,
-          filename: file.name,
-          contentType: file.type,
-          sizeBytes: file.size,
-          storageKey: key,
+          filename: document.filename,
+          contentType: document.contentType,
+          sizeBytes: document.sizeBytes,
+          storageKey: document.storageKey,
         },
       });
     }
-  } catch (error) {
-    await prisma.application.delete({ where: { id: application.id } }).catch(() => {});
-    throw error;
-  }
 
-  return application;
+    return application;
+  });
 }
 
 export async function listApplicationsForOwner(ownerUserId: string, status?: string) {

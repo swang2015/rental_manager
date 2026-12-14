@@ -6,15 +6,8 @@ import { getPublicApplicationContext } from '@/lib/domain/applications';
 import { dateToInput, centsToInput } from '@/lib/labels';
 import { formatMoney } from '@/lib/domain/dates';
 import { searchParam } from '@/lib/actions/helpers';
-import { Alert, Card, PageHeader, secondaryButtonClass } from '@/components/ui';
+import { Alert, Card, PageHeader, buttonClass, secondaryButtonClass } from '@/components/ui';
 import { ApplyForm, type ApplicantProfileOption } from '@/components/apply-form';
-
-function splitProfileName(name: string): { firstName: string; lastName: string } {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return { firstName: '', lastName: '' };
-  if (parts.length === 1) return { firstName: parts[0], lastName: '' };
-  return { firstName: parts[0], lastName: parts.slice(1).join(' ') };
-}
 
 export default async function ApplyPage({
   params,
@@ -32,7 +25,6 @@ export default async function ApplyPage({
   const available = property.units.filter((unit) => unit.status === 'AVAILABLE');
   const presetUnit = searchParam(query, 'unitId') ?? available[0]?.id ?? '';
   const profiles = await listApplicantProfiles(user.id);
-  const defaultName = splitProfileName(user.name);
   const profileOptions: ApplicantProfileOption[] = profiles.map((profile) => ({
     id: profile.id,
     firstName: profile.firstName,
@@ -45,17 +37,6 @@ export default async function ApplyPage({
     hasPets: profile.hasPets ? 'true' : 'false',
     coResidents: profile.coResidents ?? '',
   }));
-  const fallbackProfile = {
-    firstName: defaultName.firstName,
-    lastName: defaultName.lastName,
-    phone: user.phone ?? '',
-    currentAddress: '',
-    employer: '',
-    monthlyIncome: '',
-    occupants: '1',
-    hasPets: 'false',
-    coResidents: '',
-  };
   const rentLabel = available[0]
     ? `${available[0].bedrooms} bd · ${available[0].bathrooms} ba · ${formatMoney(
         available[0].rentAmountCents,
@@ -75,16 +56,29 @@ export default async function ApplyPage({
       />
       <Alert error={searchParam(query, 'error')} />
 
-      <Card title="Rental application">
-        <ApplyForm
-          propertyId={property.id}
-          unitId={presetUnit}
-          rentLabel={rentLabel}
-          today={dateToInput(new Date())}
-          profiles={profileOptions}
-          fallbackProfile={fallbackProfile}
-        />
-      </Card>
+      {profileOptions.length === 0 ? (
+        <Card title="Applicant profile required">
+          <p className="text-sm text-slate-600">
+            Create an applicant profile with your Pay stub, Government ID, and Credit report before
+            applying for a rental.
+          </p>
+          <p className="mt-4">
+            <Link href="/portal/applicant-profiles" className={buttonClass}>
+              Create applicant profile
+            </Link>
+          </p>
+        </Card>
+      ) : (
+        <Card title="Rental application">
+          <ApplyForm
+            propertyId={property.id}
+            unitId={presetUnit}
+            rentLabel={rentLabel}
+            today={dateToInput(new Date())}
+            profiles={profileOptions}
+          />
+        </Card>
+      )}
     </>
   );
 }

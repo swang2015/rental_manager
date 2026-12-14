@@ -1,6 +1,14 @@
+import { randomUUID } from 'node:crypto';
+import type { DocumentKind } from '@prisma/client';
 import { prisma } from '@/lib/db';
 import { assertCondition, assertFound } from '@/lib/domain/errors';
+import { documentKindLabel } from '@/lib/domain/applications';
+import { putDocument } from '@/lib/storage';
 import { formMoneyCents, formNumber, formOptionalValue, formValue } from '@/lib/actions/helpers';
+
+const MAX_FILE_BYTES = 5 * 1024 * 1024;
+const ALLOWED_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
+export const APPLICANT_PROFILE_DOCUMENT_KINDS: DocumentKind[] = ['PAYSTUB', 'ID', 'CREDIT_REPORT'];
 
 export type ApplicantProfileInput = {
   firstName: string;
@@ -14,6 +22,16 @@ export type ApplicantProfileInput = {
   coResidents?: string | null;
 };
 
+export type ApplicantProfileDocumentFiles = Partial<Record<DocumentKind, File | null>>;
+
+type StoredProfileDocument = {
+  kind: DocumentKind;
+  filename: string;
+  contentType: string;
+  sizeBytes: number;
+  storageKey: string;
+};
+
 export function applicantProfileInputFromForm(form: FormData): ApplicantProfileInput {
   return {
     firstName: formValue(form, 'firstName'),
@@ -25,6 +43,18 @@ export function applicantProfileInputFromForm(form: FormData): ApplicantProfileI
     occupants: formNumber(form, 'occupants'),
     hasPets: formValue(form, 'hasPets') === 'true',
     coResidents: formOptionalValue(form, 'coResidents'),
+  };
+}
+
+export function applicantProfileFilesFromForm(form: FormData): ApplicantProfileDocumentFiles {
+  const fileFrom = (key: string): File | null => {
+    const value = form.get(key);
+    return value instanceof File && value.size > 0 ? value : null;
+  };
+  return {
+    PAYSTUB: fileFrom('paystub'),
+    ID: fileFrom('idDocument'),
+    CREDIT_REPORT: fileFrom('creditReport'),
   };
 }
 
@@ -50,9 +80,49 @@ function normalizeApplicantProfile(input: ApplicantProfileInput) {
   };
 }
 
+function assertProfileFile(
+  file: File | null | undefined,
+  kind: DocumentKind,
+): asserts file is File {
+  const label = documentKindLabel(kind);
+  assertCondition(Boolean(file && file.size > 0), `${label} is required.`);
+  assertCondition(file!.size <= MAX_FILE_BYTES, `${label} must be under 5 MB.`);
+  assertCondition(ALLOWED_TYPES.includes(file!.type), `${label} must be a PDF, JPEG, or PNG.`);
+}
+
+async function storeProfileFile(userId: string, kind: DocumentKind, file: File) {
+  const label = documentKindLabel(kind);
+  assertProfileFile(file, kind);
+  const key = `applicant-profiles/${userId}/${kind}-${randomUUID()}-${file.name.replace(
+    /[^a-zA-Z0-9._-]/g,
+    '_',
+  )}`;
+  let body: Uint8Array;
+  try {
+    body = new Uint8Array(await file.arrayBuffer());
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : 'Could not read the file.';
+    throw new Error(`Could not read ${label}: ${reason}`);
+  }
+  try {
+    await putDocument(key, body, file.type);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : 'Storage is unavailable.';
+    throw new Error(`Could not upload ${label}: ${reason}`);
+  }
+  return {
+    kind,
+    filename: file.name,
+    contentType: file.type,
+    sizeBytes: file.size,
+    storageKey: key,
+  };
+}
+
 export async function listApplicantProfiles(userId: string) {
   return prisma.applicantProfile.findMany({
     where: { userId },
+    include: { documents: { orderBy: { createdAt: 'asc' } } },
     orderBy: { createdAt: 'asc' },
   });
 }
@@ -60,12 +130,33 @@ export async function listApplicantProfiles(userId: string) {
 export async function getApplicantProfile(userId: string, profileId: string) {
   return prisma.applicantProfile.findFirst({
     where: { id: profileId, userId },
+    include: { documents: { orderBy: { createdAt: 'asc' } } },
   });
 }
 
-export async function createApplicantProfile(userId: string, input: ApplicantProfileInput) {
-  return prisma.applicantProfile.create({
-    data: { userId, ...normalizeApplicantProfile(input) },
+export async function createApplicantProfile(
+  userId: string,
+  input: ApplicantProfileInput,
+  files: ApplicantProfileDocumentFiles,
+) {
+  const data = normalizeApplicantProfile(input);
+  const documents: StoredProfileDocument[] = [];
+  for (const kind of APPLICANT_PROFILE_DOCUMENT_KINDS) {
+    const file = files[kind];
+    assertProfileFile(file, kind);
+    documents.push(await storeProfileFile(userId, kind, file));
+  }
+
+  return prisma.$transaction(async (tx) => {
+    const profile = await tx.applicantProfile.create({
+      data: { userId, ...data },
+    });
+    for (const document of documents) {
+      await tx.applicantProfileDocument.create({
+        data: { applicantProfileId: profile.id, ...document },
+      });
+    }
+    return profile;
   });
 }
 
@@ -73,17 +164,45 @@ export async function updateApplicantProfile(
   userId: string,
   profileId: string,
   input: ApplicantProfileInput,
+  files: ApplicantProfileDocumentFiles = {},
 ) {
   const existing = assertFound(
     await getApplicantProfile(userId, profileId),
     'Applicant profile not found.',
   );
-  const result = await prisma.applicantProfile.updateMany({
-    where: { id: existing.id, userId },
-    data: normalizeApplicantProfile(input),
+  const data = normalizeApplicantProfile(input);
+  const documents: StoredProfileDocument[] = [];
+  for (const kind of APPLICANT_PROFILE_DOCUMENT_KINDS) {
+    const file = files[kind];
+    if (!file || file.size === 0) continue;
+    assertProfileFile(file, kind);
+    documents.push(await storeProfileFile(userId, kind, file));
+  }
+
+  return prisma.$transaction(async (tx) => {
+    const result = await tx.applicantProfile.updateMany({
+      where: { id: existing.id, userId },
+      data,
+    });
+    assertCondition(result.count === 1, 'Applicant profile not found.', 'not_found');
+    for (const document of documents) {
+      await tx.applicantProfileDocument.upsert({
+        where: {
+          applicantProfileId_kind: {
+            applicantProfileId: existing.id,
+            kind: document.kind,
+          },
+        },
+        create: { applicantProfileId: existing.id, ...document },
+        update: {
+          filename: document.filename,
+          contentType: document.contentType,
+          sizeBytes: document.sizeBytes,
+          storageKey: document.storageKey,
+        },
+      });
+    }
   });
-  assertCondition(result.count === 1, 'Applicant profile not found.', 'not_found');
-  return assertFound(await getApplicantProfile(userId, profileId), 'Applicant profile not found.');
 }
 
 export async function deleteApplicantProfile(userId: string, profileId: string) {
@@ -91,4 +210,15 @@ export async function deleteApplicantProfile(userId: string, profileId: string) 
     where: { id: profileId, userId },
   });
   assertCondition(result.count === 1, 'Applicant profile not found.', 'not_found');
+}
+
+export async function getApplicantProfileDocument(documentId: string) {
+  return prisma.applicantProfileDocument.findUnique({
+    where: { id: documentId },
+    include: { applicantProfile: { select: { id: true, userId: true } } },
+  });
+}
+
+export function applicantProfileDocumentUrl(documentId: string): string {
+  return `/portal/applicant-profiles/documents/${documentId}`;
 }
