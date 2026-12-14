@@ -35,6 +35,25 @@ export default async function ListingDetailPage({
 
       <div className="grid gap-6 lg:grid-cols-5">
         <div className="space-y-6 lg:col-span-3">
+          <Card title="Address" className="bg-slate-50">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="text-sm text-slate-700">
+                <p className="font-medium">{property.addressLine1}</p>
+                <p>
+                  {property.city}, {property.region} {property.postalCode}
+                </p>
+              </div>
+              {available[0] ? (
+                <Link
+                  href={`/apply/${property.id}?unitId=${available[0].id}`}
+                  className={buttonClass}
+                >
+                  Apply
+                </Link>
+              ) : null}
+            </div>
+          </Card>
+
           <Card title="About this home">
             {property.description ? (
               <p className="whitespace-pre-line text-sm text-slate-700">{property.description}</p>
@@ -69,20 +88,11 @@ export default async function ListingDetailPage({
             ) : (
               <div className="divide-y divide-slate-100">
                 {available.slice(0, 1).map((unit) => (
-                  <div
-                    key={unit.id}
-                    className="flex flex-wrap items-center justify-between gap-3 py-3"
-                  >
-                    <div>
-                      <p className="text-sm text-slate-600">
-                        {unit.bedrooms} bd · {unit.bathrooms} ba ·{' '}
-                        {formatMoney(unit.rentAmountCents)}
-                        /mo
-                      </p>
-                    </div>
-                    <Link href={`/apply/${property.id}?unitId=${unit.id}`} className={buttonClass}>
-                      Apply
-                    </Link>
+                  <div key={unit.id} className="py-3">
+                    <p className="text-sm text-slate-600">
+                      {unit.bedrooms} bd · {unit.bathrooms} ba · {formatMoney(unit.rentAmountCents)}
+                      /mo
+                    </p>
                   </div>
                 ))}
               </div>

@@ -108,11 +108,6 @@ export async function listPublishedProperties() {
     include: {
       owner: { select: { name: true } },
       units: { where: { archivedAt: null }, orderBy: { label: 'asc' } },
-      viewings: {
-        where: OPEN_SLOT,
-        orderBy: { startsAt: 'asc' },
-        take: 3,
-      },
     },
     orderBy: { createdAt: 'desc' },
   });

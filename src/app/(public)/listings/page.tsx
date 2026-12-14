@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { listPublishedProperties, formatSlotLabel } from '@/lib/domain/viewings';
+import { listPublishedProperties } from '@/lib/domain/viewings';
 import { formatMoney } from '@/lib/domain/dates';
 import { Card, PageHeader, TextLink, secondaryButtonClass } from '@/components/ui';
 
@@ -38,12 +38,6 @@ export default async function ListingsPage() {
                 {property.description ? (
                   <p className="mt-2 line-clamp-3 text-sm text-slate-600">{property.description}</p>
                 ) : null}
-                <p className="mt-2 text-sm text-slate-600">
-                  Next showing:{' '}
-                  {property.viewings[0]
-                    ? formatSlotLabel(property.viewings[0].startsAt)
-                    : 'none scheduled'}
-                </p>
                 <div className="mt-4 flex flex-wrap gap-3">
                   <Link href={`/listings/${property.id}`} className={secondaryButtonClass}>
                     View details

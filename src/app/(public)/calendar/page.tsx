@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { formatSlotLabel, listPublishedProperties } from '@/lib/domain/viewings';
+import { listPublishedProperties } from '@/lib/domain/viewings';
 import { Card, PageHeader, secondaryButtonClass } from '@/components/ui';
 
 export default async function ShowingCalendarsPage() {
@@ -24,12 +24,6 @@ export default async function ShowingCalendarsPage() {
             <Card key={property.id} title={property.name}>
               <p className="text-sm text-slate-600">
                 {property.addressLine1}, {property.city}, {property.region} {property.postalCode}
-              </p>
-              <p className="mt-2 text-sm text-slate-600">
-                Next showing:{' '}
-                {property.viewings[0]
-                  ? formatSlotLabel(property.viewings[0].startsAt)
-                  : 'none scheduled'}
               </p>
               <div className="mt-4 flex flex-wrap gap-3">
                 <Link href={`/calendar/${property.id}`} className={secondaryButtonClass}>
