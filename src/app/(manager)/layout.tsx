@@ -5,11 +5,11 @@ const NAV = [
   { href: '/dashboard', label: 'Dashboard' },
   { href: '/properties', label: 'Properties' },
   { href: '/tenants', label: 'Tenants' },
-  { href: '/leases', label: 'Leases' },
   { href: '/rent', label: 'Rent' },
   { href: '/maintenance', label: 'Maintenance' },
   { href: '/showings', label: 'Showings' },
   { href: '/applications', label: 'Applications' },
+  { href: '/leases', label: 'Leases' },
   { href: '/messages', label: 'Messages' },
   { href: '/vendors', label: 'Vendors' },
 ];

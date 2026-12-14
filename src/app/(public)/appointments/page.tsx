@@ -21,7 +21,7 @@ export default async function MyAppointmentsPage() {
           Your account is not verified yet. You can view appointments, but other features unlock
           after you click the verification link sent to your email.{' '}
           <a href="/check-email" className="font-medium underline">
-            Resend verification
+            Send verification
           </a>
         </div>
       ) : null}

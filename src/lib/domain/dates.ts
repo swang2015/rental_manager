@@ -1,7 +1,7 @@
-const CURRENCY = 'CNY';
+const CURRENCY = 'USD';
 
 export function formatMoney(cents: number): string {
-  return new Intl.NumberFormat('zh-CN', {
+  return new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: CURRENCY,
     minimumFractionDigits: 2,
@@ -50,7 +50,10 @@ export function monthKey(year: number, month: number): string {
   return `${year}-${String(month).padStart(2, '0')}`;
 }
 
-export function parseMonthKey(input: string | undefined, now = new Date()): { year: number; month: number } {
+export function parseMonthKey(
+  input: string | undefined,
+  now = new Date(),
+): { year: number; month: number } {
   if (input && /^\d{4}-\d{2}$/.test(input)) {
     const [year, month] = input.split('-').map(Number);
     if (month >= 1 && month <= 12) return { year, month };
@@ -60,7 +63,11 @@ export function parseMonthKey(input: string | undefined, now = new Date()): { ye
 
 export function dueDateFor(periodStart: Date, dueDay: number): Date {
   return new Date(
-    Date.UTC(periodStart.getUTCFullYear(), periodStart.getUTCMonth(), Math.min(Math.max(dueDay, 1), 28)),
+    Date.UTC(
+      periodStart.getUTCFullYear(),
+      periodStart.getUTCMonth(),
+      Math.min(Math.max(dueDay, 1), 28),
+    ),
   );
 }
 

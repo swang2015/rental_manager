@@ -9,7 +9,7 @@ export function FlashMessage({ flash }: { flash: Flash | null }) {
   useEffect(() => {
     if (!flash) return;
     document.cookie = 'rm_flash=; path=/; max-age=0; SameSite=Lax';
-    const timer = setTimeout(() => setVisible(false), 3 * 60 * 1000);
+    const timer = setTimeout(() => setVisible(false), 30 * 1000);
     return () => clearTimeout(timer);
   }, [flash]);
 

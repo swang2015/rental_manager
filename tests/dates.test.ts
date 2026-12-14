@@ -12,8 +12,8 @@ import {
 } from '@/lib/domain/dates';
 
 describe('money', () => {
-  it('formats cents as currency', () => {
-    expect(formatMoney(420_000)).toContain('4,200.00');
+  it('formats cents as US dollars', () => {
+    expect(formatMoney(420_000)).toBe('$4,200.00');
   });
 
   it('parses amounts with up to two decimals', () => {
@@ -55,7 +55,11 @@ describe('dates', () => {
 });
 
 describe('charge status', () => {
-  const base = { amountCents: 100_000, balanceCents: 100_000, dueDate: new Date('2026-06-05T00:00:00.000Z') };
+  const base = {
+    amountCents: 100_000,
+    balanceCents: 100_000,
+    dueDate: new Date('2026-06-05T00:00:00.000Z'),
+  };
   const now = new Date('2026-06-10T12:00:00.000Z');
 
   it('marks a zero balance as paid', () => {
