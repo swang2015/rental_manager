@@ -1,10 +1,11 @@
 import Link from 'next/link';
 import {
   easternDateKey,
-  easternTimeKey,
   easternToUtc,
   ensureViewingSlots,
   formatSlotDay,
+  formatSlotLabel,
+  listAppointmentsForProperties,
   listCalendarSlots,
   listShowingBlocks,
   listSlotsInRange,
@@ -32,22 +33,12 @@ const MONTH_NAMES = [
   'December',
 ];
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const DAY_START_MINUTES = 7 * 60 + 30;
-const DAY_END_MINUTES = 19 * 60 + 30;
-const SLOT_MS = 30 * 60_000;
 type CalendarSlot = {
   id: string;
   startsAt: Date;
   status: 'OPEN' | 'BOOKED' | 'CANCELLED';
   appointments?: { id: string; name: string; email: string }[];
 };
-const TIME_CELLS = Array.from(
-  { length: (DAY_END_MINUTES - DAY_START_MINUTES) / 30 },
-  (_, index) => {
-    const minutes = DAY_START_MINUTES + index * 30;
-    return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
-  },
-);
 
 function parseMonth(value: string | undefined) {
   if (value && /^\d{4}-\d{2}$/.test(value)) {
@@ -112,6 +103,7 @@ export async function ShowingCalendar({
         (event) => event.endsAt.getTime() > now.getTime(),
       )
     : [];
+  const upcomingAppointments = ownerMode ? await listAppointmentsForProperties([propertyId]) : [];
 
   const byDay = new Map<string, typeof slots>();
   for (const item of slots) {
@@ -157,19 +149,6 @@ export async function ShowingCalendar({
   }
   const blockedDays = new Set(blocks.map((block) => easternDateKey(block.startsAt)));
   const eventDays = new Set(events.map((event) => easternDateKey(event.startsAt)));
-
-  const slotsByTime = new Map<string, (typeof selectedSlots)[number]>();
-  for (const item of selectedSlots) slotsByTime.set(easternTimeKey(item.startsAt), item);
-  const dayBlocks = blocks.filter(
-    (block) =>
-      easternDateKey(block.startsAt) === selectedDate ||
-      easternDateKey(block.endsAt) === selectedDate,
-  );
-  const dayEvents = events.filter(
-    (event) =>
-      easternDateKey(event.startsAt) === selectedDate ||
-      easternDateKey(event.endsAt) === selectedDate,
-  );
 
   return (
     <>
@@ -276,182 +255,128 @@ export async function ShowingCalendar({
           </p>
         </Card>
 
-        <Card title={ownerMode ? 'Availability' : 'Select a time'}>
-          <p className="font-serif text-lg font-semibold text-slate-900">
-            {ownerMode
-              ? formatSlotDay(easternToUtc(selectedDate, '12:00'))
-              : selectedSlot
-                ? slotTimeLabel(selectedSlot.startsAt)
-                : formatSlotDay(easternToUtc(selectedDate, '12:00'))}
-          </p>
-
+        <Card
+          title={
+            ownerMode ? `Upcoming appointments (${upcomingAppointments.length})` : 'Select a time'
+          }
+        >
           {ownerMode ? (
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              {TIME_CELLS.map((time) => {
-                const item = slotsByTime.get(time);
-                const cellStart = easternToUtc(selectedDate, time);
-                const cellEnd = new Date(cellStart.getTime() + SLOT_MS);
-                const block = dayBlocks.find(
-                  (entry) => cellStart < entry.endsAt && cellEnd > entry.startsAt,
-                );
-                const event = dayEvents.find(
-                  (entry) => cellStart < entry.endsAt && cellEnd > entry.startsAt,
-                );
-
-                if (item?.status === 'BOOKED') {
-                  const appointment = item.appointments?.[0];
-                  return (
-                    <div
-                      key={time}
-                      className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-center text-sm text-emerald-900"
-                      title={appointment ? `${appointment.name} · ${appointment.email}` : 'Booked'}
-                    >
-                      <span className="block font-medium">{slotTimeLabel(item.startsAt)}</span>
-                      <span className="mt-0.5 block truncate text-[11px]">
-                        {appointment?.name ?? 'Booked'}
-                      </span>
-                    </div>
-                  );
-                }
-
-                if (item) {
-                  return (
-                    <div
-                      key={time}
-                      className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-center text-sm text-slate-800"
-                    >
-                      <span className="block font-medium">{slotTimeLabel(item.startsAt)}</span>
-                      <span className="mt-0.5 block text-[11px] text-slate-500">Open</span>
-                    </div>
-                  );
-                }
-
-                if (block) {
-                  return (
-                    <div
-                      key={time}
-                      className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-center text-sm text-rose-900"
-                      title={block.note ?? 'Blocked'}
-                    >
-                      <span className="block font-medium">{time}</span>
-                      <span className="mt-0.5 block text-[11px]">Blocked</span>
-                    </div>
-                  );
-                }
-
-                if (event) {
-                  return (
-                    <div
-                      key={time}
-                      className="rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 text-center text-sm text-violet-900"
-                      title={event.note ?? event.title}
-                    >
-                      <span className="block font-medium">{time}</span>
-                      <span className="mt-0.5 block truncate text-[11px]">{event.title}</span>
-                    </div>
-                  );
-                }
-
-                return (
-                  <div
-                    key={time}
-                    className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-3 py-2 text-center text-sm text-slate-400"
+            upcomingAppointments.length === 0 ? (
+              <p className="mt-2 text-sm text-slate-600">No appointments booked yet.</p>
+            ) : (
+              <ul className="mt-4 space-y-2 text-sm">
+                {upcomingAppointments.map((appointment) => (
+                  <li
+                    key={appointment.id}
+                    className="rounded-lg border border-slate-200 bg-white px-3 py-2"
                   >
-                    <span className="block font-medium">{time}</span>
-                    <span className="mt-0.5 block text-[11px]">—</span>
-                  </div>
-                );
-              })}
-            </div>
-          ) : selectedSlot ? (
-            <form action={bookCalendarAction} className="mt-4 grid gap-3">
-              <input type="hidden" name="propertyId" value={propertyId} />
-              <input type="hidden" name="slotId" value={selectedSlot.id} />
-              <input type="hidden" name="month" value={monthPrefix} />
-              <input type="hidden" name="date" value={selectedDate} />
-              <input type="hidden" name="returnTo" value={basePath} />
-              <Field label="Your name">
-                <input
-                  name="name"
-                  required
-                  defaultValue={user?.name ?? ''}
-                  className={inputClass}
-                />
-              </Field>
-              <Field label="Email">
-                <input
-                  name="email"
-                  type="email"
-                  required
-                  defaultValue={user?.email ?? ''}
-                  className={inputClass}
-                />
-              </Field>
-              <Field label="Phone (optional)">
-                <input name="phone" defaultValue={user?.phone ?? ''} className={inputClass} />
-              </Field>
-              {!user || !user.emailVerifiedAt ? (
-                <PasswordInput
-                  label="Password (for new accounts)"
-                  hint="At least 8 characters. You can sign in to see this appointment."
-                  name="password"
-                  autoComplete="new-password"
-                />
-              ) : null}
-              <Field label="Notes (optional)">
-                <input name="notes" className={inputClass} />
-              </Field>
-              <SubmitButton className={`${buttonClass} w-full`} pendingLabel="Booking…">
-                Confirm 30-minute showing
-              </SubmitButton>
-              <Link
-                href={`${basePath}?month=${monthPrefix}&date=${selectedDate}`}
-                className="text-center text-sm text-slate-600 underline"
-              >
-                Choose another time
-              </Link>
-            </form>
-          ) : selectedSlots.length === 0 ? (
-            <div className="mt-4">
-              <p className="text-sm text-slate-600">
-                No showing times are available on this day. Choose another date.
-              </p>
-              {nextAvailable ? (
-                <Link
-                  href={`${basePath}?month=${monthPrefix}&date=${easternDateKey(nextAvailable.startsAt)}`}
-                  className={`${secondaryButtonClass} mt-4`}
-                >
-                  Next available day
-                </Link>
-              ) : null}
-            </div>
+                    <p className="font-medium text-slate-900">
+                      {formatSlotLabel(appointment.slot.startsAt)}
+                    </p>
+                    <p className="mt-0.5 text-slate-700">{appointment.name}</p>
+                    <p className="text-xs text-slate-500">{appointment.email}</p>
+                    {appointment.notes ? (
+                      <p className="mt-1 text-xs text-slate-600">{appointment.notes}</p>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            )
           ) : (
-            <form method="get" action={basePath} className="mt-4 grid gap-3">
-              <input type="hidden" name="month" value={monthPrefix} />
-              <input type="hidden" name="date" value={selectedDate} />
-              <Field label="Time">
-                <select name="slot" required defaultValue="" className={inputClass}>
-                  <option value="" disabled>
-                    Choose a time
-                  </option>
-                  {selectedSlots.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {slotTimeLabel(item.startsAt)} · 30 min
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <SubmitButton className={buttonClass}>Continue</SubmitButton>
-            </form>
+            <>
+              <p className="font-serif text-lg font-semibold text-slate-900">
+                {selectedSlot
+                  ? slotTimeLabel(selectedSlot.startsAt)
+                  : formatSlotDay(easternToUtc(selectedDate, '12:00'))}
+              </p>
+              {selectedSlot ? (
+                <form action={bookCalendarAction} className="mt-4 grid gap-3">
+                  <input type="hidden" name="propertyId" value={propertyId} />
+                  <input type="hidden" name="slotId" value={selectedSlot.id} />
+                  <input type="hidden" name="month" value={monthPrefix} />
+                  <input type="hidden" name="date" value={selectedDate} />
+                  <input type="hidden" name="returnTo" value={basePath} />
+                  <Field label="Your name">
+                    <input
+                      name="name"
+                      required
+                      defaultValue={user?.name ?? ''}
+                      className={inputClass}
+                    />
+                  </Field>
+                  <Field label="Email">
+                    <input
+                      name="email"
+                      type="email"
+                      required
+                      defaultValue={user?.email ?? ''}
+                      className={inputClass}
+                    />
+                  </Field>
+                  <Field label="Phone (optional)">
+                    <input name="phone" defaultValue={user?.phone ?? ''} className={inputClass} />
+                  </Field>
+                  {!user || !user.emailVerifiedAt ? (
+                    <PasswordInput
+                      label="Password (for new accounts)"
+                      hint="At least 8 characters. You can sign in to see this appointment."
+                      name="password"
+                      autoComplete="new-password"
+                    />
+                  ) : null}
+                  <Field label="Notes (optional)">
+                    <input name="notes" className={inputClass} />
+                  </Field>
+                  <SubmitButton className={`${buttonClass} w-full`} pendingLabel="Booking…">
+                    Confirm 30-minute showing
+                  </SubmitButton>
+                  <Link
+                    href={`${basePath}?month=${monthPrefix}&date=${selectedDate}`}
+                    className="text-center text-sm text-slate-600 underline"
+                  >
+                    Choose another time
+                  </Link>
+                </form>
+              ) : selectedSlots.length === 0 ? (
+                <div className="mt-4">
+                  <p className="text-sm text-slate-600">
+                    No showing times are available on this day. Choose another date.
+                  </p>
+                  {nextAvailable ? (
+                    <Link
+                      href={`${basePath}?month=${monthPrefix}&date=${easternDateKey(nextAvailable.startsAt)}`}
+                      className={`${secondaryButtonClass} mt-4`}
+                    >
+                      Next available day
+                    </Link>
+                  ) : null}
+                </div>
+              ) : (
+                <form method="get" action={basePath} className="mt-4 grid gap-3">
+                  <input type="hidden" name="month" value={monthPrefix} />
+                  <input type="hidden" name="date" value={selectedDate} />
+                  <Field label="Time">
+                    <select name="slot" required defaultValue="" className={inputClass}>
+                      <option value="" disabled>
+                        Choose a time
+                      </option>
+                      {selectedSlots.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {slotTimeLabel(item.startsAt)} · 30 min
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <SubmitButton className={buttonClass}>Continue</SubmitButton>
+                </form>
+              )}
+              <p className="mt-4 text-xs text-slate-500">
+                {selectedSlot
+                  ? 'We will email a confirmation and a link to change or cancel the appointment.'
+                  : 'Pick a time to book directly on this calendar. No account is needed.'}
+              </p>
+            </>
           )}
-
-          {!ownerMode ? (
-            <p className="mt-4 text-xs text-slate-500">
-              {selectedSlot
-                ? 'We will email a confirmation and a link to change or cancel the appointment.'
-                : 'Pick a time to book directly on this calendar. No account is needed.'}
-            </p>
-          ) : null}
         </Card>
       </div>
     </>
