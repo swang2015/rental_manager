@@ -1,6 +1,11 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import {
+  DeleteObjectCommand,
+  GetObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
 
 const LOCAL_DIR = path.join(process.cwd(), '.uploads');
 
@@ -50,6 +55,19 @@ export async function putDocument(key: string, body: Uint8Array, contentType: st
   const file = path.join(LOCAL_DIR, key);
   await mkdir(path.dirname(file), { recursive: true });
   await writeFile(file, body);
+}
+
+export async function deleteDocument(key: string): Promise<void> {
+  if (documentStorageMode() === 's3') {
+    await s3().send(new DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key: key }));
+    return;
+  }
+
+  try {
+    await unlink(path.join(LOCAL_DIR, key));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+  }
 }
 
 export async function getDocument(key: string): Promise<Uint8Array> {

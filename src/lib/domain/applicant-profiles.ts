@@ -3,7 +3,7 @@ import type { DocumentKind } from '@prisma/client';
 import { prisma } from '@/lib/db';
 import { assertCondition, assertFound } from '@/lib/domain/errors';
 import { documentKindLabel } from '@/lib/domain/applications';
-import { putDocument } from '@/lib/storage';
+import { deleteDocument, putDocument } from '@/lib/storage';
 import { formMoneyCents, formNumber, formOptionalValue, formValue } from '@/lib/actions/helpers';
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
@@ -119,6 +119,15 @@ async function storeProfileFile(userId: string, kind: DocumentKind, file: File) 
   };
 }
 
+async function deleteUnusedProfileStorageKeys(keys: string[]) {
+  for (const key of new Set(keys)) {
+    const referenced = await prisma.applicationDocument.count({ where: { storageKey: key } });
+    if (referenced === 0) {
+      await deleteDocument(key).catch(() => {});
+    }
+  }
+}
+
 export async function listApplicantProfiles(userId: string) {
   return prisma.applicantProfile.findMany({
     where: { userId },
@@ -141,23 +150,28 @@ export async function createApplicantProfile(
 ) {
   const data = normalizeApplicantProfile(input);
   const documents: StoredProfileDocument[] = [];
-  for (const kind of APPLICANT_PROFILE_DOCUMENT_KINDS) {
-    const file = files[kind];
-    assertProfileFile(file, kind);
-    documents.push(await storeProfileFile(userId, kind, file));
-  }
-
-  return prisma.$transaction(async (tx) => {
-    const profile = await tx.applicantProfile.create({
-      data: { userId, ...data },
-    });
-    for (const document of documents) {
-      await tx.applicantProfileDocument.create({
-        data: { applicantProfileId: profile.id, ...document },
-      });
+  try {
+    for (const kind of APPLICANT_PROFILE_DOCUMENT_KINDS) {
+      const file = files[kind];
+      assertProfileFile(file, kind);
+      documents.push(await storeProfileFile(userId, kind, file));
     }
-    return profile;
-  });
+
+    return await prisma.$transaction(async (tx) => {
+      const profile = await tx.applicantProfile.create({
+        data: { userId, ...data },
+      });
+      for (const document of documents) {
+        await tx.applicantProfileDocument.create({
+          data: { applicantProfileId: profile.id, ...document },
+        });
+      }
+      return profile;
+    });
+  } catch (error) {
+    await Promise.allSettled(documents.map((document) => deleteDocument(document.storageKey)));
+    throw error;
+  }
 }
 
 export async function updateApplicantProfile(
@@ -172,44 +186,59 @@ export async function updateApplicantProfile(
   );
   const data = normalizeApplicantProfile(input);
   const documents: StoredProfileDocument[] = [];
-  for (const kind of APPLICANT_PROFILE_DOCUMENT_KINDS) {
-    const file = files[kind];
-    if (!file || file.size === 0) continue;
-    assertProfileFile(file, kind);
-    documents.push(await storeProfileFile(userId, kind, file));
+  try {
+    for (const kind of APPLICANT_PROFILE_DOCUMENT_KINDS) {
+      const file = files[kind];
+      if (!file || file.size === 0) continue;
+      assertProfileFile(file, kind);
+      documents.push(await storeProfileFile(userId, kind, file));
+    }
+
+    await prisma.$transaction(async (tx) => {
+      const result = await tx.applicantProfile.updateMany({
+        where: { id: existing.id, userId },
+        data,
+      });
+      assertCondition(result.count === 1, 'Applicant profile not found.', 'not_found');
+      for (const document of documents) {
+        await tx.applicantProfileDocument.upsert({
+          where: {
+            applicantProfileId_kind: {
+              applicantProfileId: existing.id,
+              kind: document.kind,
+            },
+          },
+          create: { applicantProfileId: existing.id, ...document },
+          update: {
+            filename: document.filename,
+            contentType: document.contentType,
+            sizeBytes: document.sizeBytes,
+            storageKey: document.storageKey,
+          },
+        });
+      }
+    });
+  } catch (error) {
+    await Promise.allSettled(documents.map((document) => deleteDocument(document.storageKey)));
+    throw error;
   }
 
-  return prisma.$transaction(async (tx) => {
-    const result = await tx.applicantProfile.updateMany({
-      where: { id: existing.id, userId },
-      data,
-    });
-    assertCondition(result.count === 1, 'Applicant profile not found.', 'not_found');
-    for (const document of documents) {
-      await tx.applicantProfileDocument.upsert({
-        where: {
-          applicantProfileId_kind: {
-            applicantProfileId: existing.id,
-            kind: document.kind,
-          },
-        },
-        create: { applicantProfileId: existing.id, ...document },
-        update: {
-          filename: document.filename,
-          contentType: document.contentType,
-          sizeBytes: document.sizeBytes,
-          storageKey: document.storageKey,
-        },
-      });
-    }
-  });
+  const replacedKeys = documents
+    .map((document) => existing.documents.find((item) => item.kind === document.kind)?.storageKey)
+    .filter((key): key is string => Boolean(key));
+  await deleteUnusedProfileStorageKeys(replacedKeys);
 }
 
 export async function deleteApplicantProfile(userId: string, profileId: string) {
+  const existing = assertFound(
+    await getApplicantProfile(userId, profileId),
+    'Applicant profile not found.',
+  );
   const result = await prisma.applicantProfile.deleteMany({
     where: { id: profileId, userId },
   });
   assertCondition(result.count === 1, 'Applicant profile not found.', 'not_found');
+  await deleteUnusedProfileStorageKeys(existing.documents.map((document) => document.storageKey));
 }
 
 export async function getApplicantProfileDocument(documentId: string) {

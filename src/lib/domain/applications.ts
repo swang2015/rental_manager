@@ -1,6 +1,8 @@
+import { randomUUID } from 'node:crypto';
 import type { DocumentKind } from '@prisma/client';
 import type { SessionUser } from '@/lib/auth/session';
 import { prisma } from '@/lib/db';
+import { deleteDocument, getDocument, putDocument } from '@/lib/storage';
 import { buildApplicationDecisionEmail, sendEmail } from '@/lib/email';
 import { assertCondition, assertFound } from '@/lib/domain/errors';
 
@@ -69,46 +71,70 @@ export async function submitApplication(input: {
     assertCondition(Boolean(input.documents[kind]), `${documentKindLabel(kind)} is required.`);
   }
 
-  return prisma.$transaction(async (tx) => {
-    const application = await tx.application.create({
-      data: {
-        ownerUserId: property.ownerUserId,
-        propertyId: property.id,
-        unitId: unit.id,
-        applicantUserId: input.userId,
-        applicantProfileId: input.applicantProfileId ?? null,
-        firstName: input.firstName.trim(),
-        lastName: input.lastName.trim(),
-        email: input.email.trim().toLowerCase(),
-        phone: input.phone.trim(),
-        currentAddress: input.currentAddress.trim(),
-        employer: input.employer.trim(),
-        monthlyIncomeCents: input.monthlyIncomeCents,
-        moveInDate: input.moveInDate,
-        occupants: input.occupants,
-        hasPets: input.hasPets,
-        coResidents: input.coResidents?.trim() || null,
-        message: input.message?.trim() || null,
-      },
-    });
-
+  const copiedDocuments: (ApplicationDocumentInput & { kind: DocumentKind })[] = [];
+  try {
     for (const kind of REQUIRED_DOCS) {
-      const document = input.documents[kind];
-      await tx.applicationDocument.create({
-        data: {
-          ownerUserId: property.ownerUserId,
-          applicationId: application.id,
-          kind,
-          filename: document.filename,
-          contentType: document.contentType,
-          sizeBytes: document.sizeBytes,
-          storageKey: document.storageKey,
-        },
+      const source = input.documents[kind];
+      const bytes = await getDocument(source.storageKey);
+      const storageKey = `applications/${property.id}/${randomUUID()}-${kind}-${source.filename.replace(
+        /[^a-zA-Z0-9._-]/g,
+        '_',
+      )}`;
+      await putDocument(storageKey, bytes, source.contentType);
+      copiedDocuments.push({
+        kind,
+        filename: source.filename,
+        contentType: source.contentType,
+        sizeBytes: source.sizeBytes,
+        storageKey,
       });
     }
 
-    return application;
-  });
+    return await prisma.$transaction(async (tx) => {
+      const application = await tx.application.create({
+        data: {
+          ownerUserId: property.ownerUserId,
+          propertyId: property.id,
+          unitId: unit.id,
+          applicantUserId: input.userId,
+          applicantProfileId: input.applicantProfileId ?? null,
+          firstName: input.firstName.trim(),
+          lastName: input.lastName.trim(),
+          email: input.email.trim().toLowerCase(),
+          phone: input.phone.trim(),
+          currentAddress: input.currentAddress.trim(),
+          employer: input.employer.trim(),
+          monthlyIncomeCents: input.monthlyIncomeCents,
+          moveInDate: input.moveInDate,
+          occupants: input.occupants,
+          hasPets: input.hasPets,
+          coResidents: input.coResidents?.trim() || null,
+          message: input.message?.trim() || null,
+        },
+      });
+
+      for (const document of copiedDocuments) {
+        await tx.applicationDocument.create({
+          data: {
+            ownerUserId: property.ownerUserId,
+            applicationId: application.id,
+            kind: document.kind,
+            filename: document.filename,
+            contentType: document.contentType,
+            sizeBytes: document.sizeBytes,
+            storageKey: document.storageKey,
+          },
+        });
+      }
+
+      return application;
+    });
+  } catch (error) {
+    await Promise.allSettled(
+      copiedDocuments.map((document) => deleteDocument(document.storageKey)),
+    );
+    throw error;
+  }
 }
 
 export async function listApplicationsForOwner(ownerUserId: string, status?: string) {

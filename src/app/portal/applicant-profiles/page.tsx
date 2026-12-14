@@ -174,6 +174,11 @@ export default async function ApplicantProfilesPage({
               </Field>
             );
           })}
+          <p className="text-xs text-slate-500 sm:col-span-2">
+            Documents are stored privately in your tenant storage and are only visible to you and
+            the property owner. Each file can be up to 5 MB. Replacing a file removes the old one,
+            and deleting a profile removes its stored files.
+          </p>
           <div className="flex flex-wrap gap-3 sm:col-span-2">
             <SubmitButton className={buttonClass} pendingLabel="Saving…">
               {editing ? 'Save changes' : 'Create applicant profile'}
