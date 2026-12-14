@@ -52,10 +52,14 @@ test('a tenant applies and the owner approves, creating a draft lease', async ({
     .click();
   await page.getByRole('link', { name: 'Apply' }).first().click();
   await page.waitForURL(/\/apply\/.+/);
+  await expect(page.getByLabel('First name')).toHaveValue('Alice');
+  await expect(page.getByLabel('Last name')).toHaveValue('Chen');
 
   await page.getByLabel('First name').fill('Alice');
   await page.getByLabel('Last name').fill('Applicant');
   await page.getByLabel('Phone').fill('+1 212 555 0123');
+  await page.getByLabel('Has pets').selectOption('true');
+  await page.getByLabel('Co-residents').fill('Bob Chen');
   await page.getByLabel('Current address').fill('100 Previous Street');
   await page.getByLabel('Employer').fill('Acme Corp');
   await page.getByLabel('Monthly income').fill('6500.00');
@@ -84,6 +88,9 @@ test('a tenant applies and the owner approves, creating a draft lease', async ({
   await expect(page.getByRole('heading', { name: 'Alice Applicant' })).toBeVisible();
   await expect(page.getByText('Pay stub')).toBeVisible();
   await expect(page.getByText('Credit report')).toBeVisible();
+  await expect(page.getByText('Has pets')).toBeVisible();
+  await expect(page.getByText('Yes', { exact: true }).last()).toBeVisible();
+  await expect(page.getByText('Bob Chen')).toBeVisible();
 
   page.on('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: 'Approve application' }).click();

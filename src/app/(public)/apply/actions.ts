@@ -7,6 +7,7 @@ import {
   formDate,
   formMoneyCents,
   formNumber,
+  formOptionalValue,
   formValue,
 } from '@/lib/actions/helpers';
 import { succeed } from '@/lib/actions/helpers';
@@ -37,6 +38,8 @@ export async function submitApplicationAction(form: FormData): Promise<void> {
       monthlyIncomeCents: formMoneyCents(form, 'monthlyIncome'),
       moveInDate: formDate(form, 'moveInDate'),
       occupants: formNumber(form, 'occupants'),
+      hasPets: formValue(form, 'hasPets') === 'true',
+      coResidents: formOptionalValue(form, 'coResidents'),
       message: formValue(form, 'message') || null,
       documents: {
         PAYSTUB: fileFrom(form, 'paystub'),

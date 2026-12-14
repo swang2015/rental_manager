@@ -38,6 +38,8 @@ export async function submitApplication(input: {
   monthlyIncomeCents: number;
   moveInDate: Date;
   occupants: number;
+  hasPets: boolean;
+  coResidents?: string | null;
   message?: string | null;
   documents: Record<DocumentKind, File>;
 }) {
@@ -85,6 +87,8 @@ export async function submitApplication(input: {
       monthlyIncomeCents: input.monthlyIncomeCents,
       moveInDate: input.moveInDate,
       occupants: input.occupants,
+      hasPets: input.hasPets,
+      coResidents: input.coResidents?.trim() || null,
       message: input.message?.trim() || null,
     },
   });

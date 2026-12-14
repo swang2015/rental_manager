@@ -624,6 +624,8 @@ model Application {
   monthlyIncomeCents Int
   moveInDate         DateTime          @db.Date
   occupants          Int
+  hasPets            Boolean           @default(false)
+  coResidents        String?
   message            String?
   decisionNote       String?
   decidedAt          DateTime?

@@ -7,10 +7,7 @@ import {
   getApplication,
 } from '@/lib/domain/applications';
 import { formatMoney } from '@/lib/domain/dates';
-import {
-  approveApplicationAction,
-  declineApplicationAction,
-} from '../../application-actions';
+import { approveApplicationAction, declineApplicationAction } from '../../application-actions';
 import { searchParam } from '@/lib/actions/helpers';
 import {
   Alert,
@@ -90,6 +87,16 @@ export default async function ApplicationDetailPage({
               <dt className="text-slate-500">Occupants</dt>
               <dd>{application.occupants}</dd>
             </div>
+            <div>
+              <dt className="text-slate-500">Has pets</dt>
+              <dd>{application.hasPets ? 'Yes' : 'No'}</dd>
+            </div>
+            {application.coResidents ? (
+              <div className="sm:col-span-2">
+                <dt className="text-slate-500">Co-residents</dt>
+                <dd className="whitespace-pre-line">{application.coResidents}</dd>
+              </div>
+            ) : null}
             <div>
               <dt className="text-slate-500">Status</dt>
               <dd>

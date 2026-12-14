@@ -17,6 +17,13 @@ import {
 } from '@/components/ui';
 import { SubmitButton } from '@/components/submit-button';
 
+function splitProfileName(name: string): { firstName: string; lastName: string } {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return { firstName: '', lastName: '' };
+  if (parts.length === 1) return { firstName: parts[0], lastName: '' };
+  return { firstName: parts[0], lastName: parts.slice(1).join(' ') };
+}
+
 export default async function ApplyPage({
   params,
   searchParams,
@@ -24,7 +31,7 @@ export default async function ApplyPage({
   params: Promise<{ propertyId: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  await requireApplicant();
+  const user = await requireApplicant();
   const { propertyId } = await params;
   const query = await searchParams;
   const property = await getPublicApplicationContext(propertyId);
@@ -32,6 +39,7 @@ export default async function ApplyPage({
 
   const available = property.units.filter((unit) => unit.status === 'AVAILABLE');
   const presetUnit = searchParam(query, 'unitId') ?? available[0]?.id ?? '';
+  const { firstName, lastName } = splitProfileName(user.name);
 
   return (
     <>
@@ -47,7 +55,11 @@ export default async function ApplyPage({
       <Alert error={searchParam(query, 'error')} />
 
       <Card title="Rental application">
-        <form action={submitApplicationAction} className="grid gap-4 sm:grid-cols-2" encType="multipart/form-data">
+        <form
+          action={submitApplicationAction}
+          className="grid gap-4 sm:grid-cols-2"
+          encType="multipart/form-data"
+        >
           <input type="hidden" name="propertyId" value={property.id} />
           <input type="hidden" name="unitId" value={presetUnit} />
           <Field label="Rent">
@@ -73,16 +85,42 @@ export default async function ApplyPage({
             />
           </Field>
           <Field label="First name">
-            <input name="firstName" required className={inputClass} />
+            <input name="firstName" required defaultValue={firstName} className={inputClass} />
           </Field>
           <Field label="Last name">
-            <input name="lastName" required className={inputClass} />
+            <input name="lastName" required defaultValue={lastName} className={inputClass} />
           </Field>
           <Field label="Phone">
-            <input name="phone" type="tel" required className={inputClass} />
+            <input
+              name="phone"
+              type="tel"
+              required
+              defaultValue={user.phone ?? ''}
+              className={inputClass}
+            />
           </Field>
           <Field label="Occupants">
-            <input name="occupants" type="number" min="1" defaultValue={1} required className={inputClass} />
+            <input
+              name="occupants"
+              type="number"
+              min="1"
+              defaultValue={1}
+              required
+              className={inputClass}
+            />
+          </Field>
+          <Field label="Has pets">
+            <select name="hasPets" defaultValue="false" className={inputClass}>
+              <option value="false">No</option>
+              <option value="true">Yes</option>
+            </select>
+          </Field>
+          <Field
+            label="Co-residents"
+            hint="Optional. Names of other people who will live here."
+            className="sm:col-span-2"
+          >
+            <textarea name="coResidents" rows={2} className={inputClass} />
           </Field>
           <Field label="Current address" className="sm:col-span-2">
             <input name="currentAddress" required className={inputClass} />
@@ -98,13 +136,31 @@ export default async function ApplyPage({
           </Field>
 
           <Field label="Pay stub" hint="PDF, JPEG, or PNG up to 5 MB.">
-            <input name="paystub" type="file" accept=".pdf,image/jpeg,image/png" required className={inputClass} />
+            <input
+              name="paystub"
+              type="file"
+              accept=".pdf,image/jpeg,image/png"
+              required
+              className={inputClass}
+            />
           </Field>
           <Field label="Government ID" hint="PDF, JPEG, or PNG up to 5 MB.">
-            <input name="idDocument" type="file" accept=".pdf,image/jpeg,image/png" required className={inputClass} />
+            <input
+              name="idDocument"
+              type="file"
+              accept=".pdf,image/jpeg,image/png"
+              required
+              className={inputClass}
+            />
           </Field>
           <Field label="Credit report" hint="PDF, JPEG, or PNG up to 5 MB.">
-            <input name="creditReport" type="file" accept=".pdf,image/jpeg,image/png" required className={inputClass} />
+            <input
+              name="creditReport"
+              type="file"
+              accept=".pdf,image/jpeg,image/png"
+              required
+              className={inputClass}
+            />
           </Field>
 
           <div className="sm:col-span-2">
@@ -113,8 +169,8 @@ export default async function ApplyPage({
             </SubmitButton>
           </div>
           <p className="text-xs text-slate-500 sm:col-span-2">
-            Documents are stored in the owner's private S3/R2 bucket and are only visible to you
-            and the property owner.
+            Documents are stored in the owner's private S3/R2 bucket and are only visible to you and
+            the property owner.
           </p>
         </form>
       </Card>
