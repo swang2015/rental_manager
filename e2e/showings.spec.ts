@@ -34,11 +34,13 @@ test('owner adds and removes a unit event from the property page', async ({ page
   await page.goto('/properties');
   await page.getByRole('link', { name: 'Maple Court' }).first().click();
 
-  const eventsCard = page.locator('section').filter({ hasText: 'Unit events' });
-  await eventsCard.getByLabel('Event title').fill('E2E inspection');
+  const eventsCard = page.locator('section').filter({ hasText: 'Unavailable time & events' });
+  const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+  await eventsCard.locator('input[name="title"]').fill('E2E inspection');
+  await eventsCard.locator('input[name="date"]').fill(tomorrow);
   await eventsCard.locator('input[name="startTime"]').fill('10:00');
   await eventsCard.locator('input[name="endTime"]').fill('11:00');
-  await eventsCard.getByRole('button', { name: 'Add event' }).click();
+  await eventsCard.getByRole('button', { name: 'Add unavailable time' }).click();
   await expect(page.getByText('Unit event added.')).toBeVisible();
   await expect(page.getByText('E2E inspection')).toBeVisible();
 

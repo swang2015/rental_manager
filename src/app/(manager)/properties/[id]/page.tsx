@@ -5,7 +5,6 @@ import { getProperty } from '@/lib/domain/properties';
 import {
   easternDateKey,
   formatSlotLabel,
-  listAppointmentsForProperties,
   listShowingBlocks,
   slotTimeLabel,
 } from '@/lib/domain/viewings';
@@ -14,7 +13,7 @@ import { PUBLISH_PLATFORMS } from '@/lib/domain/publications';
 import { formatDate, formatMoney } from '@/lib/domain/dates';
 import {
   archivePropertyAction,
-  createUnitEventAction,
+  createUnavailableAction,
   publishPropertyAction,
   removeUnitEventAction,
   resubmitPropertyAction,
@@ -22,7 +21,8 @@ import {
   updatePropertyAddressAction,
   updatePropertyListingAction,
 } from '../../property-actions';
-import { createBlockAction, removeBlockAction } from '../../showings-actions';
+import { removeBlockAction } from '../../showings-actions';
+import { ShowingCalendar } from '@/components/showing-calendar';
 import { searchParam } from '@/lib/actions/helpers';
 import {
   Alert,
@@ -57,8 +57,7 @@ export default async function PropertyDetailPage({
     redirect('/properties');
   }
 
-  const [appointments, blocks, events, applications, requests, publications] = await Promise.all([
-    listAppointmentsForProperties([property.id]),
+  const [blocks, events, applications, requests, publications] = await Promise.all([
     listShowingBlocks(property.id, new Date(), new Date(Date.now() + 90 * 86_400_000)),
     listUnitEvents(property.id, new Date(), new Date(Date.now() + 90 * 86_400_000)),
     context.db.application.findMany({
@@ -80,6 +79,30 @@ export default async function PropertyDetailPage({
 
   const unit = property.units[0];
   const today = easternDateKey(new Date());
+  const unavailable = [
+    ...blocks.map((block) => ({
+      kind: 'block' as const,
+      id: block.id,
+      startsAt: block.startsAt,
+      endsAt: block.endsAt,
+      label: block.note || 'Blocked',
+      recurrence: block.recurrence,
+      seriesId: block.seriesId,
+      unit: null as string | null,
+    })),
+    ...events.map((event) => ({
+      kind: 'event' as const,
+      id: event.id,
+      startsAt: event.startsAt,
+      endsAt: event.endsAt,
+      label: event.title,
+      unit: event.unit?.label ?? null,
+      seriesId: null,
+      recurrence: 'NONE',
+    })),
+  ]
+    .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())
+    .slice(0, 8);
   const activeLease = property.units
     .flatMap((item) => item.leases)
     .find((lease) => lease.status === 'ACTIVE');
@@ -514,8 +537,8 @@ export default async function PropertyDetailPage({
         </div>
 
         <div className="space-y-6 lg:col-span-2">
-          <Card title="Showings" className="bg-slate-50">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-slate-200 bg-white px-3 py-2">
+          <Card title="Public calendar" className="bg-slate-50">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="text-sm font-medium text-slate-700">Public showing calendar</p>
                 <p className="mt-0.5 text-xs text-slate-500">
@@ -545,131 +568,26 @@ export default async function PropertyDetailPage({
                 </form>
               </div>
             </div>
-
-            <p className="text-sm font-medium text-slate-700">Booked showings</p>
-            {appointments.length === 0 ? (
-              <p className="mt-2 text-sm text-slate-600">No showings are booked yet.</p>
-            ) : (
-              <div className="mt-2">
-                <Table head={['When', 'Name', 'Email']}>
-                  {appointments.slice(0, 6).map((appointment) => (
-                    <tr key={appointment.id}>
-                      <td className="px-2 py-2">{formatSlotLabel(appointment.slot.startsAt)}</td>
-                      <td className="px-2 py-2">{appointment.name}</td>
-                      <td className="px-2 py-2 text-slate-600">{appointment.email}</td>
-                    </tr>
-                  ))}
-                </Table>
-              </div>
-            )}
-
-            <div className="mt-5 border-t border-slate-200 pt-4">
-              <p className="text-sm font-medium text-slate-700">Block unavailable time</p>
-              <form action={createBlockAction} className="mt-3 grid gap-3">
-                <input type="hidden" name="propertyId" value={property.id} />
-                <input type="hidden" name="returnTo" value={`/properties/${property.id}`} />
-                <Field label="Date">
-                  <input
-                    name="date"
-                    type="date"
-                    defaultValue={today}
-                    required
-                    className={inputClass}
-                  />
-                </Field>
-                <div className="grid grid-cols-2 gap-2">
-                  <Field label="From">
-                    <input
-                      name="startTime"
-                      type="time"
-                      step={1800}
-                      defaultValue="09:00"
-                      required
-                      className={inputClass}
-                    />
-                  </Field>
-                  <Field label="To">
-                    <input
-                      name="endTime"
-                      type="time"
-                      step={1800}
-                      defaultValue="17:00"
-                      required
-                      className={inputClass}
-                    />
-                  </Field>
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <Field label="Repeat">
-                    <select name="recurrence" defaultValue="NONE" className={inputClass}>
-                      <option value="NONE">Does not repeat</option>
-                      <option value="WEEKLY">Weekly</option>
-                    </select>
-                  </Field>
-                  <Field label="Until">
-                    <input name="repeatUntil" type="date" className={inputClass} />
-                  </Field>
-                </div>
-                <Field label="Reason (optional)">
-                  <input name="note" placeholder="Repairs, travel…" className={inputClass} />
-                </Field>
-                <SubmitButton className={buttonClass} pendingLabel="Blocking…">
-                  Block time
-                </SubmitButton>
-              </form>
-
-              {blocks.length > 0 ? (
-                <ul className="mt-3 space-y-2 text-sm text-slate-700">
-                  {blocks.slice(0, 5).map((block) => (
-                    <li
-                      key={block.id}
-                      className="flex flex-wrap items-center justify-between gap-2"
-                    >
-                      <span>
-                        {formatSlotLabel(block.startsAt)} – {slotTimeLabel(block.endsAt)}
-                        {block.recurrence === 'WEEKLY' ? ' · Weekly' : ''}
-                        {block.note ? ` · ${block.note}` : ''}
-                      </span>
-                      <span className="flex items-center gap-3">
-                        {block.seriesId ? (
-                          <form action={removeBlockAction}>
-                            <input type="hidden" name="propertyId" value={property.id} />
-                            <input type="hidden" name="blockId" value={block.id} />
-                            <input
-                              type="hidden"
-                              name="returnTo"
-                              value={`/properties/${property.id}`}
-                            />
-                            <input type="hidden" name="series" value="true" />
-                            <SubmitButton className="text-xs text-rose-700 underline">
-                              Remove series
-                            </SubmitButton>
-                          </form>
-                        ) : null}
-                        <form action={removeBlockAction}>
-                          <input type="hidden" name="propertyId" value={property.id} />
-                          <input type="hidden" name="blockId" value={block.id} />
-                          <input
-                            type="hidden"
-                            name="returnTo"
-                            value={`/properties/${property.id}`}
-                          />
-                          <SubmitButton className="text-xs text-slate-600 underline">
-                            Remove
-                          </SubmitButton>
-                        </form>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </div>
           </Card>
 
-          <Card title="Unit events" className="bg-slate-50">
-            <form action={createUnitEventAction} className="grid gap-3">
+          <div>
+            <h3 className="mb-3 font-serif text-lg font-semibold text-slate-900">
+              Showing calendar
+            </h3>
+            <ShowingCalendar
+              propertyId={property.id}
+              month={searchParam(query, 'month')}
+              date={searchParam(query, 'date')}
+              basePath={`/properties/${property.id}`}
+              mode="owner"
+              layout="stacked"
+            />
+          </div>
+
+          <Card title="Unavailable time & events" className="bg-slate-50">
+            <form action={createUnavailableAction} className="grid gap-3">
               <input type="hidden" name="propertyId" value={property.id} />
-              <Field label="Unit">
+              <Field label="Unit (optional)">
                 <select name="unitId" defaultValue={unit?.id ?? ''} className={inputClass}>
                   {property.units.map((item) => (
                     <option key={item.id} value={item.id}>
@@ -678,13 +596,11 @@ export default async function PropertyDetailPage({
                   ))}
                 </select>
               </Field>
-              <Field label="Event title">
-                <input
-                  name="title"
-                  required
-                  placeholder="Inspection, repairs…"
-                  className={inputClass}
-                />
+              <Field
+                label="Title (optional)"
+                hint="Leave blank to block the time. Add a title to create a unit event."
+              >
+                <input name="title" placeholder="Inspection, repairs…" className={inputClass} />
               </Field>
               <Field label="Date">
                 <input
@@ -717,33 +633,86 @@ export default async function PropertyDetailPage({
                   />
                 </Field>
               </div>
+              <div className="grid grid-cols-2 gap-2">
+                <Field label="Repeat">
+                  <select name="recurrence" defaultValue="NONE" className={inputClass}>
+                    <option value="NONE">Does not repeat</option>
+                    <option value="WEEKLY">Weekly</option>
+                  </select>
+                </Field>
+                <Field label="Until">
+                  <input name="repeatUntil" type="date" className={inputClass} />
+                </Field>
+              </div>
               <Field label="Note (optional)">
                 <input name="note" className={inputClass} />
               </Field>
               <SubmitButton className={buttonClass} pendingLabel="Adding…">
-                Add event
+                Add unavailable time
               </SubmitButton>
             </form>
 
-            {events.length > 0 ? (
-              <ul className="mt-3 space-y-2 text-sm text-slate-700">
-                {events.slice(0, 8).map((event) => (
-                  <li key={event.id} className="flex flex-wrap items-start justify-between gap-2">
+            {unavailable.length > 0 ? (
+              <ul className="mt-4 space-y-2 text-sm text-slate-700">
+                {unavailable.map((item) => (
+                  <li
+                    key={`${item.kind}-${item.id}`}
+                    className="flex flex-wrap items-start justify-between gap-2"
+                  >
                     <span>
-                      <span className="font-medium">{event.title}</span>
+                      <span className="font-medium">
+                        {item.kind === 'event' ? item.label : 'Blocked'}
+                      </span>
                       <span className="block text-xs text-slate-500">
-                        {event.unit?.label ? `${event.unit.label} · ` : ''}
-                        {formatSlotLabel(event.startsAt)} – {slotTimeLabel(event.endsAt)}
-                        {event.note ? ` · ${event.note}` : ''}
+                        {item.kind === 'event' && item.unit ? `${item.unit} · ` : ''}
+                        {formatSlotLabel(item.startsAt)} – {slotTimeLabel(item.endsAt)}
+                        {item.kind === 'block' && item.recurrence === 'WEEKLY' ? ' · Weekly' : ''}
+                        {item.kind === 'block' && item.label !== 'Blocked'
+                          ? ` · ${item.label}`
+                          : ''}
                       </span>
                     </span>
-                    <form action={removeUnitEventAction}>
-                      <input type="hidden" name="propertyId" value={property.id} />
-                      <input type="hidden" name="eventId" value={event.id} />
-                      <SubmitButton className="text-xs text-rose-700 underline">
-                        Remove
-                      </SubmitButton>
-                    </form>
+                    <span className="flex items-center gap-3">
+                      {item.kind === 'block' ? (
+                        <>
+                          {item.seriesId ? (
+                            <form action={removeBlockAction}>
+                              <input type="hidden" name="propertyId" value={property.id} />
+                              <input type="hidden" name="blockId" value={item.id} />
+                              <input
+                                type="hidden"
+                                name="returnTo"
+                                value={`/properties/${property.id}`}
+                              />
+                              <input type="hidden" name="series" value="true" />
+                              <SubmitButton className="text-xs text-rose-700 underline">
+                                Remove series
+                              </SubmitButton>
+                            </form>
+                          ) : null}
+                          <form action={removeBlockAction}>
+                            <input type="hidden" name="propertyId" value={property.id} />
+                            <input type="hidden" name="blockId" value={item.id} />
+                            <input
+                              type="hidden"
+                              name="returnTo"
+                              value={`/properties/${property.id}`}
+                            />
+                            <SubmitButton className="text-xs text-slate-600 underline">
+                              Remove
+                            </SubmitButton>
+                          </form>
+                        </>
+                      ) : (
+                        <form action={removeUnitEventAction}>
+                          <input type="hidden" name="propertyId" value={property.id} />
+                          <input type="hidden" name="eventId" value={item.id} />
+                          <SubmitButton className="text-xs text-rose-700 underline">
+                            Remove
+                          </SubmitButton>
+                        </form>
+                      )}
+                    </span>
                   </li>
                 ))}
               </ul>
