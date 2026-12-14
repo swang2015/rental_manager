@@ -12,11 +12,11 @@ export function standardNavForUser(user: SessionUser): NavItem[] {
   return [
     { href: homePathForUser(user), label: 'Home' },
     { href: '/listings', label: 'Browse rentals' },
+    { href: '/appointments', label: 'My appointments' },
     {
       href: '/my-applications',
       label: 'My applications',
       disabled: !user.emailVerifiedAt,
     },
-    { href: '/appointments', label: 'My appointments' },
   ];
 }

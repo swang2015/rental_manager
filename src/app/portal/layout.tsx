@@ -14,8 +14,8 @@ const TENANT_NAV = [
 const SEARCH_NAV = [
   { href: '/portal', label: 'Home' },
   { href: '/listings', label: 'Browse rentals' },
-  { href: '/my-applications', label: 'My applications' },
   { href: '/appointments', label: 'My appointments' },
+  { href: '/my-applications', label: 'My applications' },
 ];
 
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
