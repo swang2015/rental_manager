@@ -3,6 +3,6 @@ import { getSessionUser, homePathForUser } from '@/lib/auth/session';
 
 export default async function RootPage() {
   const user = await getSessionUser();
-  if (!user) redirect('/sign-in');
+  if (!user) redirect('/listings');
   redirect(homePathForUser(user));
 }

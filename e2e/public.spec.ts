@@ -1,6 +1,20 @@
 import { expect, test } from '@playwright/test';
 import { selectByText, signIn, signOut } from './helpers';
 
+test('a signed-out visitor lands on listings with the CasaSettle logo and no Browse rentals link', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.waitForURL('**/listings');
+  await expect(page.getByRole('heading', { name: 'Available rentals' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /CasaSettle/ })).toBeVisible();
+  await expect(
+    page.getByRole('navigation').getByRole('link', { name: 'Browse rentals' }),
+  ).toHaveCount(0);
+  await page.getByRole('link', { name: /CasaSettle/ }).click();
+  await page.waitForURL('**/listings');
+});
+
 test('a visitor books a showing and can cancel it', async ({ page }) => {
   await page.goto('/calendar');
   await expect(page.getByRole('heading', { name: 'Showing calendars' })).toBeVisible();
