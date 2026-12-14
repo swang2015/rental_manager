@@ -185,6 +185,36 @@ test('a user changes email only after verifying the new address', async ({ page 
   await page.waitForURL('**/portal');
 });
 
+test('an unverified user can resend verification for their current email from the account page', async ({
+  page,
+}) => {
+  await page.goto('/sign-up');
+  await page.getByLabel('Your name').fill('Current Email User');
+  await page.getByLabel('Email').fill('current.email@e2e.test');
+  await page.locator('input[name="password"]').fill('password123');
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await page.waitForURL(/\/check-email/);
+
+  await signIn(page, 'current.email@e2e.test');
+  await page.waitForURL('**/appointments');
+  await page.goto('/account');
+
+  const card = page.locator('section').filter({ hasText: 'Current email:' });
+  await expect(card.getByText('current.email@e2e.test')).toBeVisible();
+  await expect(card.getByText('Unverified', { exact: true })).toBeVisible();
+
+  await card
+    .getByRole('form', { name: 'Verify current email' })
+    .getByRole('button', { name: 'Send verification' })
+    .click();
+  await expect(page.getByText('Verification link sent to your current email.')).toBeVisible();
+  await page.getByRole('link', { name: 'open the verification link' }).click();
+  await page.waitForURL('**/portal');
+
+  await page.goto('/account');
+  await expect(page.getByText('Verified', { exact: true })).toBeVisible();
+});
+
 test('an administrator can deactivate and reactivate an account', async ({ page }) => {
   await createAccount(page, 'Toggle User', 'toggle.user@e2e.test');
   await signOut(page);

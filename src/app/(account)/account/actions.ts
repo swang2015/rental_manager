@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { getSessionUser } from '@/lib/auth/session';
 import { updateAccountProfile } from '@/lib/auth/account';
 import { requestEmailChange, shouldShowDevEmailChangeLink } from '@/lib/auth/email-change';
+import { sendVerificationEmail, shouldShowDevVerificationLink } from '@/lib/auth/verification';
 import { fail, formValue, succeed } from '@/lib/actions/helpers';
 
 export async function updateAccountAction(form: FormData): Promise<void> {
@@ -29,6 +30,29 @@ export async function updateAccountAction(form: FormData): Promise<void> {
 
   revalidatePath('/account');
   return await succeed('/account', 'Your account was updated.');
+}
+
+export async function sendCurrentEmailVerificationAction(): Promise<void> {
+  const user = await getSessionUser();
+  if (!user) {
+    return await fail('/sign-in', new Error('Sign in to verify your email.'));
+  }
+  if (user.emailVerifiedAt) {
+    return await succeed('/account', 'Your email is already verified.');
+  }
+
+  let path: string;
+  try {
+    ({ path } = await sendVerificationEmail(user));
+  } catch (error) {
+    return await fail('/account', error);
+  }
+
+  return await succeed(
+    '/account',
+    'Verification link sent to your current email.',
+    shouldShowDevVerificationLink() ? { verifyLink: path } : {},
+  );
 }
 
 export async function requestEmailChangeAction(form: FormData): Promise<void> {

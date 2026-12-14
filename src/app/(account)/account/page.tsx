@@ -1,6 +1,10 @@
 import { redirect } from 'next/navigation';
 import { getSessionUser } from '@/lib/auth/session';
-import { requestEmailChangeAction, updateAccountAction } from './actions';
+import {
+  requestEmailChangeAction,
+  sendCurrentEmailVerificationAction,
+  updateAccountAction,
+} from './actions';
 import { signOutAction } from '../../session-actions';
 import { searchParam } from '@/lib/actions/helpers';
 import {
@@ -24,6 +28,7 @@ export default async function AccountPage({
   if (!user) redirect('/sign-in?returnTo=%2Faccount');
   const params = await searchParams;
   const devEmailChangeLink = searchParam(params, 'link');
+  const devVerificationLink = searchParam(params, 'verifyLink');
 
   return (
     <>
@@ -53,28 +58,50 @@ export default async function AccountPage({
       </Card>
 
       <Card title="Email address" className="mb-6">
-        <p className="text-sm text-slate-600">
-          Current email: <strong className="text-slate-900">{user.email}</strong>
-        </p>
-        <form
-          action={requestEmailChangeAction}
-          className="mt-4 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end"
-        >
-          <Field
-            label="New email"
-            hint="We send a confirmation link. Your email changes only after you open it."
-          >
-            <input
-              name="newEmail"
-              type="email"
-              required
-              autoComplete="email"
-              className={inputClass}
-            />
-          </Field>
-          <SubmitButton className={secondaryButtonClass} pendingLabel="Sending…">
-            Send verification
-          </SubmitButton>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+            <p>
+              Current email: <strong className="text-slate-900">{user.email}</strong>
+            </p>
+            <Badge tone={user.emailVerifiedAt ? 'green' : 'amber'}>
+              {user.emailVerifiedAt ? 'Verified' : 'Unverified'}
+            </Badge>
+          </div>
+          {!user.emailVerifiedAt ? (
+            <form action={sendCurrentEmailVerificationAction} aria-label="Verify current email">
+              <SubmitButton className={secondaryButtonClass} pendingLabel="Sending…">
+                Send verification
+              </SubmitButton>
+            </form>
+          ) : null}
+        </div>
+        {devVerificationLink ? (
+          <p className="mt-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            Development mode:{' '}
+            <a href={devVerificationLink} className="font-medium underline">
+              open the verification link
+            </a>
+          </p>
+        ) : null}
+
+        <form action={requestEmailChangeAction} aria-label="Verify new email" className="mt-5">
+          <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+            <Field label="New email">
+              <input
+                name="newEmail"
+                type="email"
+                required
+                autoComplete="email"
+                className={inputClass}
+              />
+            </Field>
+            <SubmitButton className={secondaryButtonClass} pendingLabel="Sending…">
+              Send verification
+            </SubmitButton>
+          </div>
+          <p className="mt-1.5 text-xs text-slate-500">
+            We send a confirmation link. Your email changes only after you open it.
+          </p>
         </form>
         {devEmailChangeLink ? (
           <p className="mt-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
