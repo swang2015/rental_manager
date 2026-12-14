@@ -551,6 +551,11 @@ export default async function PropertyDetailPage({
                 <Badge tone={property.showingsEnabled ? 'green' : 'gray'}>
                   {property.showingsEnabled ? 'Public' : 'Private'}
                 </Badge>
+                {property.showingsEnabled ? (
+                  <Link href={`/calendar/${property.id}`} className="text-sm underline">
+                    View public calendar
+                  </Link>
+                ) : null}
                 <form action={setShowingsPublicAction}>
                   <input type="hidden" name="propertyId" value={property.id} />
                   <input

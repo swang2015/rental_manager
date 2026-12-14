@@ -34,6 +34,12 @@ test('owner adds and removes a unit event from the property page', async ({ page
   await page.goto('/properties');
   await page.getByRole('link', { name: 'Maple Court' }).first().click();
 
+  const publicCard = page.locator('section').filter({ hasText: 'Public calendar' });
+  await expect(publicCard.getByRole('link', { name: 'View public calendar' })).toHaveAttribute(
+    'href',
+    /\/calendar\//,
+  );
+
   const eventsCard = page.locator('section').filter({ hasText: 'Unavailable time & events' });
   const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
   await eventsCard.locator('input[name="title"]').fill('E2E inspection');

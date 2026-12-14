@@ -11,6 +11,9 @@ test('tenant sees rent and submits a maintenance request', async ({ page }) => {
   await signIn(page, 'tenant@rental.test');
   await page.waitForURL('**/portal');
 
+  const rentalsCard = page.locator('section').filter({ hasText: 'Available rentals' });
+  await expect(rentalsCard.getByRole('link', { name: 'Showing calendar' })).toHaveCount(0);
+
   await page.goto('/portal/rent');
   await expect(page.getByRole('heading', { name: 'Your rent' })).toBeVisible();
   await expect(page.getByText('Charges', { exact: true })).toBeVisible();

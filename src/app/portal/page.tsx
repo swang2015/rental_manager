@@ -77,9 +77,6 @@ export default async function PortalHomePage() {
                         <Link href={`/listings/${property.id}`} className="underline">
                           View details
                         </Link>
-                        <Link href={`/calendar/${property.id}`} className="underline">
-                          Showing calendar
-                        </Link>
                       </p>
                     </li>
                   );
