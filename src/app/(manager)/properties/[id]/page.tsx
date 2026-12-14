@@ -18,6 +18,7 @@ import {
   removeUnitEventAction,
   resubmitPropertyAction,
   setShowingsPublicAction,
+  setUnitStatusAction,
   updatePropertyAddressAction,
   updatePropertyListingAction,
 } from '../../property-actions';
@@ -443,14 +444,22 @@ export default async function PropertyDetailPage({
               </Badge>
               <Badge
                 tone={
-                  property.verification !== 'VERIFIED' ? 'amber' : activeLease ? 'green' : 'blue'
+                  property.verification !== 'VERIFIED'
+                    ? 'amber'
+                    : activeLease
+                      ? 'green'
+                      : unit?.status === 'OFF_MARKET'
+                        ? 'gray'
+                        : 'blue'
                 }
               >
                 {property.verification !== 'VERIFIED'
                   ? 'Not rentable'
                   : activeLease
                     ? 'Rented'
-                    : 'Available'}
+                    : unit?.status === 'OFF_MARKET'
+                      ? 'Off-market'
+                      : 'Available'}
               </Badge>
               <Badge
                 tone={publications.some((item) => item.status === 'PUBLISHED') ? 'green' : 'gray'}
@@ -459,6 +468,33 @@ export default async function PropertyDetailPage({
                   ? 'Published externally'
                   : 'Not published externally'}
               </Badge>
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-white px-3 py-2">
+              <div>
+                <p className="text-sm font-medium text-slate-700">Availability</p>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  {activeLease
+                    ? 'Availability is locked while there is an active tenant. Remove the tenant to change it.'
+                    : unit?.status === 'OFF_MARKET'
+                      ? 'This property is off-market and not available for new rentals.'
+                      : 'This property is available for rent.'}
+                </p>
+              </div>
+              {!activeLease && unit ? (
+                <form action={setUnitStatusAction}>
+                  <input type="hidden" name="propertyId" value={property.id} />
+                  <input type="hidden" name="unitId" value={unit.id} />
+                  <input
+                    type="hidden"
+                    name="status"
+                    value={unit.status === 'OFF_MARKET' ? 'AVAILABLE' : 'OFF_MARKET'}
+                  />
+                  <SubmitButton className={secondaryButtonClass} pendingLabel="Updating…">
+                    {unit.status === 'OFF_MARKET' ? 'Mark available' : 'Mark off-market'}
+                  </SubmitButton>
+                </form>
+              ) : null}
             </div>
 
             <div className="mt-4">

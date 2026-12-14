@@ -53,3 +53,25 @@ test('owner adds and removes a unit event from the property page', async ({ page
   await eventsCard.getByRole('button', { name: 'Remove' }).click();
   await expect(page.getByText('Unit event removed.')).toBeVisible();
 });
+
+test('owner changes availability only for an unrented property', async ({ page }) => {
+  await signIn(page, 'owner@rental.test');
+  await page.waitForURL('**/dashboard');
+
+  await page.goto('/properties');
+  await page.getByRole('link', { name: 'Harbor View' }).first().click();
+  const statusCard = page.locator('section').filter({ hasText: 'Availability' }).last();
+  await statusCard.getByRole('button', { name: 'Mark off-market' }).click();
+  await expect(page.getByText('Property marked off-market.')).toBeVisible();
+  await expect(statusCard.getByText('Off-market', { exact: true }).first()).toBeVisible();
+  await statusCard.getByRole('button', { name: 'Mark available' }).click();
+  await expect(page.getByText('Property marked available.')).toBeVisible();
+
+  await page.goto('/properties');
+  await page.getByRole('link', { name: 'Maple Court' }).first().click();
+  await expect(page.getByText('Rented', { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Mark off-market' })).toHaveCount(0);
+  await expect(
+    page.getByText('Availability is locked while there is an active tenant'),
+  ).toBeVisible();
+});

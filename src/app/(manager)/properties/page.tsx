@@ -94,14 +94,18 @@ export default async function PropertiesPage({
                         ? 'amber'
                         : property.occupiedUnits > 0
                           ? 'green'
-                          : 'blue'
+                          : property.offMarketUnits > 0
+                            ? 'gray'
+                            : 'blue'
                     }
                   >
                     {property.verification !== 'VERIFIED'
                       ? 'Not rentable'
                       : property.occupiedUnits > 0
                         ? 'Occupied'
-                        : 'Available'}
+                        : property.offMarketUnits > 0
+                          ? 'Off-market'
+                          : 'Available'}
                   </Badge>
                 </td>
                 <td className="px-2 py-2">

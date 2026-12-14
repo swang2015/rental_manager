@@ -180,8 +180,18 @@ export async function setUnitStatusAction(form: FormData): Promise<void> {
   } catch (error) {
     return await fail(`/properties/${propertyId}`, error);
   }
+  revalidatePath('/dashboard');
+  revalidatePath('/properties');
   revalidatePath(`/properties/${propertyId}`);
-  return await succeed(`/properties/${propertyId}`, 'Unit status updated.');
+  revalidatePath('/listings');
+  revalidatePath(`/listings/${propertyId}`);
+  revalidatePath('/calendar');
+  revalidatePath(`/calendar/${propertyId}`);
+  revalidatePath('/leases');
+  return await succeed(
+    `/properties/${propertyId}`,
+    status === 'OFF_MARKET' ? 'Property marked off-market.' : 'Property marked available.',
+  );
 }
 
 export async function archiveUnitAction(form: FormData): Promise<void> {

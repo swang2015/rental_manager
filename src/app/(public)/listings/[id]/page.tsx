@@ -27,33 +27,24 @@ export default async function ListingDetailPage({
         title={property.name}
         subtitle={`${property.addressLine1}, ${property.city}, ${property.region} ${property.postalCode}`}
         actions={
-          <Link href="/listings" className={secondaryButtonClass}>
-            All rentals
-          </Link>
+          <>
+            {available[0] ? (
+              <Link
+                href={`/apply/${property.id}?unitId=${available[0].id}`}
+                className={buttonClass}
+              >
+                Apply
+              </Link>
+            ) : null}
+            <Link href="/listings" className={secondaryButtonClass}>
+              All rentals
+            </Link>
+          </>
         }
       />
 
       <div className="grid gap-6 lg:grid-cols-5">
         <div className="space-y-6 lg:col-span-3">
-          <Card title="Address" className="bg-slate-50">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="text-sm text-slate-700">
-                <p className="font-medium">{property.addressLine1}</p>
-                <p>
-                  {property.city}, {property.region} {property.postalCode}
-                </p>
-              </div>
-              {available[0] ? (
-                <Link
-                  href={`/apply/${property.id}?unitId=${available[0].id}`}
-                  className={buttonClass}
-                >
-                  Apply
-                </Link>
-              ) : null}
-            </div>
-          </Card>
-
           <Card title="About this home">
             {property.description ? (
               <p className="whitespace-pre-line text-sm text-slate-700">{property.description}</p>

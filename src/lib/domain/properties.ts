@@ -52,16 +52,25 @@ export async function listProperties(
     orderBy: { name: 'asc' },
   });
 
-  const occupied = await db.unit.groupBy({
-    by: ['propertyId'],
-    where: { status: 'OCCUPIED', archivedAt: null },
+  const grouped = await db.unit.groupBy({
+    by: ['propertyId', 'status'],
+    where: { archivedAt: null },
     _count: { _all: true },
   });
-  const occupiedByProperty = new Map(occupied.map((row) => [row.propertyId, row._count._all]));
+  const occupiedByProperty = new Map<string, number>();
+  const offMarketByProperty = new Map<string, number>();
+  for (const row of grouped) {
+    if (row.status === 'OCCUPIED') {
+      occupiedByProperty.set(row.propertyId, row._count._all);
+    } else if (row.status === 'OFF_MARKET') {
+      offMarketByProperty.set(row.propertyId, row._count._all);
+    }
+  }
 
   return properties.map((property) => ({
     ...property,
     occupiedUnits: occupiedByProperty.get(property.id) ?? 0,
+    offMarketUnits: offMarketByProperty.get(property.id) ?? 0,
   }));
 }
 
