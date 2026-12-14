@@ -281,6 +281,27 @@ export async function ensureViewingSlots(
   });
 
   const now = Date.now();
+  const existingOpen = await prisma.viewingSlot.findMany({
+    where: {
+      propertyId,
+      status: 'OPEN',
+      startsAt: { gte: new Date(now), lt: rangeEnd },
+    },
+    select: { id: true, startsAt: true },
+  });
+  const outOfWindow = existingOpen.filter((slot) => {
+    const [hour, minute] = easternTimeKey(slot.startsAt).split(':').map(Number);
+    const minutes = hour * 60 + minute;
+    return (
+      minutes < DEFAULT_AVAILABILITY_START_MINUTES || minutes >= DEFAULT_AVAILABILITY_END_MINUTES
+    );
+  });
+  if (outOfWindow.length > 0) {
+    await prisma.viewingSlot.deleteMany({
+      where: { id: { in: outOfWindow.map((slot) => slot.id) } },
+    });
+  }
+
   const rows: {
     ownerUserId: string;
     propertyId: string;
