@@ -20,10 +20,7 @@ const SEARCH_NAV = [
 
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
   const context = await requireTenant();
-  const portalUserName = context.tenant?.name ?? context.portalUser.name;
-  const contextLabel = context.isImpersonating
-    ? `${portalUserName} · ${context.tenant ? 'Tenant' : 'Standard user'}`
-    : identityLabelForUser(context.user);
+  const contextLabel = identityLabelForUser(context.identityUser);
 
   return (
     <div className="min-h-screen">

@@ -8,9 +8,10 @@ export function PortalSwitcher({ portals }: { portals: PortalOption[] }) {
   const pathname = usePathname();
   if (portals.length <= 1) return null;
 
-  const active = portals.find(
-    (portal) => pathname === portal.href || pathname.startsWith(`${portal.href}/`),
-  );
+  const active = portals.find((portal) => {
+    const prefix = portal.activePrefix ?? portal.href;
+    return pathname === prefix || pathname.startsWith(`${prefix}/`);
+  });
 
   return (
     <details className="relative hidden sm:block">

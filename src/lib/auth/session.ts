@@ -150,6 +150,11 @@ export async function setActiveTenantCookie(userId: string): Promise<void> {
   });
 }
 
+export async function clearActiveTenantCookie(): Promise<void> {
+  const store = await cookies();
+  store.delete(ACTIVE_TENANT_COOKIE);
+}
+
 /** Owners (and superadmins acting as an owner) working in the manager workspace. */
 export async function requireManager() {
   const user = await getSessionUser();
@@ -191,6 +196,7 @@ export async function requireTenant() {
 
   let portalUser = { id: user.id, name: user.name };
   let tenant = user.tenancies.length > 0 ? user.tenancies[0] : null;
+  let identityUser: SessionUser = user;
   let isImpersonating = false;
 
   if (user.isSuperAdmin || hasRole(user, 'ADMIN')) {
@@ -200,9 +206,14 @@ export async function requireTenant() {
       const target = await prisma.user.findUnique({
         where: { id: targetId },
         include: {
+          roles: true,
           tenancies: {
             where: { status: 'ACTIVE' },
             include: { owner: true },
+            orderBy: { createdAt: 'asc' },
+          },
+          vendors: {
+            where: { status: 'ACTIVE' },
             orderBy: { createdAt: 'asc' },
           },
         },
@@ -210,6 +221,7 @@ export async function requireTenant() {
       if (target) {
         portalUser = { id: target.id, name: target.name };
         tenant = target.tenancies.length > 0 ? target.tenancies[0] : null;
+        identityUser = target;
         isImpersonating = true;
       } else {
         store.delete(ACTIVE_TENANT_COOKIE);
@@ -219,6 +231,7 @@ export async function requireTenant() {
 
   return {
     user,
+    identityUser,
     portalUser,
     tenant,
     isImpersonating,

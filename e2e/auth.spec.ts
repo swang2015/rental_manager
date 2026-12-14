@@ -79,11 +79,18 @@ test("an administrator opens a user's tenant portal from registered accounts", a
   await row.getByRole('button', { name: 'tenant@rental.test' }).click();
   await page.waitForURL('**/portal');
   await expect(page.getByRole('heading', { name: 'Hello, Alice Chen' })).toBeVisible();
-  await expect(page.getByRole('link', { name: /CasaSettle Alice Chen · Tenant/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /CasaSettle Alice Chen/ })).toBeVisible();
+  await expect(page.getByText('Standard user')).toHaveCount(0);
 
   await page.locator('summary').filter({ hasText: 'Portals' }).click();
   await page.getByRole('link', { name: 'Admin portal' }).click();
   await page.waitForURL('**/admin');
+
+  await page.locator('summary').filter({ hasText: 'Portals' }).click();
+  await page.getByRole('link', { name: 'Tenant portal' }).click();
+  await page.waitForURL('**/portal');
+  await expect(page.getByRole('heading', { name: 'Hello, Avery Admin' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /CasaSettle Platform admin/ })).toBeVisible();
 });
 
 test('an owner cannot open the admin console', async ({ page }) => {
