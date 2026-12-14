@@ -1,12 +1,13 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { getSessionUser } from '@/lib/auth/session';
+import { getActingUser } from '@/lib/auth/session';
 import { formatSlotLabel, listAppointmentsForUser } from '@/lib/domain/viewings';
 import { Badge, Card, PageHeader } from '@/components/ui';
 
 export default async function MyAppointmentsPage() {
-  const user = await getSessionUser();
-  if (!user) redirect('/sign-in?returnTo=%2Fappointments');
+  const session = await getActingUser();
+  if (!session) redirect('/sign-in?returnTo=%2Fappointments');
+  const user = session.actingUser;
 
   const appointments = await listAppointmentsForUser(user.id);
 

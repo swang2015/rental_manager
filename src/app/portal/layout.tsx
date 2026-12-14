@@ -1,5 +1,5 @@
 import { requireTenant } from '@/lib/auth/session';
-import { identityLabelForUser } from '@/lib/auth/identity';
+import { tenantIdentityLabelForUser } from '@/lib/auth/identity';
 import { SiteHeader } from '@/components/site-header';
 
 const TENANT_NAV = [
@@ -20,7 +20,7 @@ const SEARCH_NAV = [
 
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
   const context = await requireTenant();
-  const contextLabel = identityLabelForUser(context.identityUser);
+  const contextLabel = tenantIdentityLabelForUser(context.identityUser);
 
   return (
     <div className="min-h-screen">

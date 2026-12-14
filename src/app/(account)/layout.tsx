@@ -1,20 +1,20 @@
 import { redirect } from 'next/navigation';
-import { getSessionUser, homePathForUser } from '@/lib/auth/session';
-import { identityLabelForUser } from '@/lib/auth/identity';
+import { getActingUser, homePathForUser } from '@/lib/auth/session';
+import { tenantIdentityLabelForUser } from '@/lib/auth/identity';
 import { SiteHeader } from '@/components/site-header';
 
 export default async function AccountLayout({ children }: { children: React.ReactNode }) {
-  const user = await getSessionUser();
-  if (!user) redirect('/sign-in?returnTo=%2Faccount');
-  const home = homePathForUser(user);
+  const session = await getActingUser();
+  if (!session) redirect('/sign-in?returnTo=%2Faccount');
+  const home = homePathForUser(session.actingUser);
 
   return (
     <div className="min-h-screen">
       <SiteHeader
         brandHref={home}
-        context={identityLabelForUser(user)}
+        context={tenantIdentityLabelForUser(session.actingUser)}
         links={[{ href: home, label: 'Back to workspace' }]}
-        user={user}
+        user={session.user}
         maxWidth="max-w-[1400px]"
       />
       <main className="mx-auto max-w-[1400px] px-4 py-8">{children}</main>

@@ -189,45 +189,58 @@ export async function requireVerifiedOwner() {
   return context;
 }
 
+async function impersonatedTenantUser(user: SessionUser): Promise<SessionUser | null> {
+  if (!user.isSuperAdmin && !hasRole(user, 'ADMIN')) return null;
+
+  const store = await cookies();
+  const targetId = store.get(ACTIVE_TENANT_COOKIE)?.value;
+  if (!targetId) return null;
+
+  const target = await prisma.user.findUnique({
+    where: { id: targetId },
+    include: {
+      roles: true,
+      tenancies: {
+        where: { status: 'ACTIVE' },
+        include: { owner: true },
+        orderBy: { createdAt: 'asc' },
+      },
+      vendors: {
+        where: { status: 'ACTIVE' },
+        orderBy: { createdAt: 'asc' },
+      },
+    },
+  });
+  if (!target) {
+    store.delete(ACTIVE_TENANT_COOKIE);
+    return null;
+  }
+  return target;
+}
+
+/** The signed-in account plus the user whose tenant-facing pages are being viewed. */
+export async function getActingUser(): Promise<{
+  user: SessionUser;
+  actingUser: SessionUser;
+  isImpersonating: boolean;
+} | null> {
+  const user = await getSessionUser();
+  if (!user) return null;
+  const target = await impersonatedTenantUser(user);
+  if (target) return { user, actingUser: target, isImpersonating: true };
+  return { user, actingUser: user, isImpersonating: false };
+}
+
 export async function requireTenant() {
   const user = await getSessionUser();
   if (!user) redirect('/sign-in');
   if (!user.emailVerifiedAt) redirect('/appointments');
 
-  let portalUser = { id: user.id, name: user.name };
-  let tenant = user.tenancies.length > 0 ? user.tenancies[0] : null;
-  let identityUser: SessionUser = user;
-  let isImpersonating = false;
-
-  if (user.isSuperAdmin || hasRole(user, 'ADMIN')) {
-    const store = await cookies();
-    const targetId = store.get(ACTIVE_TENANT_COOKIE)?.value;
-    if (targetId) {
-      const target = await prisma.user.findUnique({
-        where: { id: targetId },
-        include: {
-          roles: true,
-          tenancies: {
-            where: { status: 'ACTIVE' },
-            include: { owner: true },
-            orderBy: { createdAt: 'asc' },
-          },
-          vendors: {
-            where: { status: 'ACTIVE' },
-            orderBy: { createdAt: 'asc' },
-          },
-        },
-      });
-      if (target) {
-        portalUser = { id: target.id, name: target.name };
-        tenant = target.tenancies.length > 0 ? target.tenancies[0] : null;
-        identityUser = target;
-        isImpersonating = true;
-      } else {
-        store.delete(ACTIVE_TENANT_COOKIE);
-      }
-    }
-  }
+  const target = await impersonatedTenantUser(user);
+  const identityUser = target ?? user;
+  const portalUser = { id: identityUser.id, name: identityUser.name };
+  const tenant = identityUser.tenancies.length > 0 ? identityUser.tenancies[0] : null;
+  const isImpersonating = Boolean(target);
 
   return {
     user,
@@ -237,7 +250,7 @@ export async function requireTenant() {
     isImpersonating,
     owner: tenant?.owner ?? null,
     ownerUserId: tenant?.ownerUserId ?? portalUser.id,
-    timezone: tenant?.owner.timezone ?? user.timezone,
+    timezone: tenant?.owner.timezone ?? identityUser.timezone,
     db: scopedDb(tenant?.ownerUserId ?? portalUser.id),
   };
 }
@@ -295,7 +308,10 @@ export async function requireApplicant(): Promise<SessionUser> {
   const user = await getSessionUser();
   if (!user) redirect('/sign-in');
   if (!user.emailVerifiedAt) redirect('/appointments');
-  return user;
+  const target = await impersonatedTenantUser(user);
+  const actingUser = target ?? user;
+  if (!actingUser.emailVerifiedAt) redirect('/appointments');
+  return actingUser;
 }
 
 export async function requireRealtor(): Promise<SessionUser> {

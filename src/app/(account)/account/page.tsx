@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import { getSessionUser } from '@/lib/auth/session';
+import { getActingUser } from '@/lib/auth/session';
 import {
   requestEmailChangeAction,
   sendCurrentEmailVerificationAction,
@@ -24,8 +24,9 @@ export default async function AccountPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const user = await getSessionUser();
-  if (!user) redirect('/sign-in?returnTo=%2Faccount');
+  const session = await getActingUser();
+  if (!session) redirect('/sign-in?returnTo=%2Faccount');
+  const user = session.actingUser;
   const params = await searchParams;
   const devEmailChangeLink = searchParam(params, 'link');
   const devVerificationLink = searchParam(params, 'verifyLink');

@@ -12,3 +12,9 @@ export function identityLabelForUser(user: SessionUser): string {
   }
   return user.name;
 }
+
+/** Subtitle shown on the tenant portal for the account being viewed. */
+export function tenantIdentityLabelForUser(user: SessionUser): string {
+  if (user.isSuperAdmin || hasRole(user, 'ADMIN')) return user.name;
+  return identityLabelForUser(user);
+}

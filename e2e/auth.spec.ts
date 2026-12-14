@@ -90,7 +90,75 @@ test("an administrator opens a user's tenant portal from registered accounts", a
   await page.getByRole('link', { name: 'Tenant portal' }).click();
   await page.waitForURL('**/portal');
   await expect(page.getByRole('heading', { name: 'Hello, Avery Admin' })).toBeVisible();
-  await expect(page.getByRole('link', { name: /CasaSettle Platform admin/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /CasaSettle Avery Admin/ })).toBeVisible();
+});
+
+test("a superadmin sees a regular user's appointments, applications, and profile", async ({
+  page,
+}) => {
+  const email = 'portal.target@e2e.test';
+  await createAccount(page, 'Portal Target', email);
+
+  await page.goto('/calendar');
+  await page.getByRole('link', { name: 'Open showing calendar' }).first().click();
+  await page.locator('select[name="slot"]').selectOption({ index: 1 });
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Confirm 30-minute showing' }).click();
+  await page.waitForURL(/\/appointments\/[^/]+$/);
+
+  await page.goto('/listings');
+  await page
+    .locator('section')
+    .filter({ hasText: 'Maple Court' })
+    .getByRole('link', { name: 'View details' })
+    .click();
+  await page.getByRole('link', { name: 'Apply' }).first().click();
+  await page.waitForURL(/\/apply\/.+/);
+  await page.getByLabel('First name').fill('Portal');
+  await page.getByLabel('Last name').fill('Target');
+  await page.getByLabel('Phone').fill('+1 212 555 0123');
+  await page.getByLabel('Current address').fill('100 Previous Street');
+  await page.getByLabel('Employer').fill('Acme Corp');
+  await page.getByLabel('Monthly income').fill('6500.00');
+  const pdf = {
+    name: 'document.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4 CasaSettle test document'),
+  };
+  await page.getByLabel('Pay stub').setInputFiles(pdf);
+  await page.getByLabel('Government ID').setInputFiles(pdf);
+  await page.getByLabel('Credit report').setInputFiles(pdf);
+  await page.getByRole('button', { name: 'Submit application' }).click();
+  await page.waitForURL(/\/my-applications/);
+  await expect(page.getByText('Maple Court').first()).toBeVisible();
+  await signOut(page);
+
+  await signIn(page, 'admin@rental.test');
+  await page.waitForURL('**/admin');
+  const row = page.getByRole('row', { name: new RegExp(email.replace('.', '\\.')) });
+  await row.getByRole('button', { name: email }).click();
+  await page.waitForURL('**/portal');
+  await expect(page.getByRole('heading', { name: 'Hello, Portal Target' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /CasaSettle Portal Target/ })).toBeVisible();
+
+  const applicationsCard = page.locator('section').filter({ hasText: 'My applications' });
+  await applicationsCard.getByRole('link', { name: 'View all' }).click();
+  await page.waitForURL('**/my-applications');
+  await expect(page.getByRole('heading', { name: 'My applications' })).toBeVisible();
+  await expect(page.getByText('Maple Court').first()).toBeVisible();
+
+  await page.goto('/appointments');
+  await expect(page.getByRole('heading', { name: 'My appointments' })).toBeVisible();
+  await expect(page.getByText('Maple Court').first()).toBeVisible();
+
+  await page.getByRole('link', { name: 'Edit your account' }).click();
+  await page.waitForURL('**/account');
+  await expect(page.getByText(email)).toBeVisible();
+  await expect(page.getByLabel('Name')).toHaveValue('Portal Target');
+  await page.getByLabel('Phone').fill('+1 212 555 0777');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByText('Your account was updated.')).toBeVisible();
+  await expect(page.getByLabel('Phone')).toHaveValue('+1 212 555 0777');
 });
 
 test('an owner cannot open the admin console', async ({ page }) => {

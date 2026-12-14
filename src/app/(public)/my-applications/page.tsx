@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { getSessionUser } from '@/lib/auth/session';
+import { getActingUser } from '@/lib/auth/session';
 import { listApplicationsForApplicant } from '@/lib/domain/applications';
 import { Alert, Badge, Card, PageHeader } from '@/components/ui';
 import { searchParam } from '@/lib/actions/helpers';
@@ -18,8 +18,9 @@ export default async function MyApplicationsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = await searchParams;
-  const user = await getSessionUser();
-  if (!user) redirect('/sign-in?returnTo=%2Fmy-applications');
+  const session = await getActingUser();
+  if (!session) redirect('/sign-in?returnTo=%2Fmy-applications');
+  const user = session.actingUser;
 
   const applications = await listApplicationsForApplicant(user.id);
 
@@ -38,7 +39,10 @@ export default async function MyApplicationsPage({
         ) : (
           <div className="divide-y divide-slate-100">
             {applications.map((application) => (
-              <div key={application.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+              <div
+                key={application.id}
+                className="flex flex-wrap items-center justify-between gap-3 py-3"
+              >
                 <div>
                   <p className="font-medium">{application.property.name}</p>
                   <p className="text-sm text-slate-600">
