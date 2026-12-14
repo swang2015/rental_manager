@@ -29,6 +29,7 @@ export async function submitApplication(input: {
   userId: string;
   propertyId: string;
   unitId: string;
+  applicantProfileId?: string | null;
   firstName: string;
   lastName: string;
   email: string;
@@ -78,6 +79,7 @@ export async function submitApplication(input: {
       propertyId: property.id,
       unitId: unit.id,
       applicantUserId: input.userId,
+      applicantProfileId: input.applicantProfileId ?? null,
       firstName: input.firstName.trim(),
       lastName: input.lastName.trim(),
       email: input.email.trim().toLowerCase(),

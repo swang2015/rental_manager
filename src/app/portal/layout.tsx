@@ -9,6 +9,7 @@ const TENANT_NAV = [
   { href: '/portal/maintenance', label: 'Maintenance' },
   { href: '/portal/messages', label: 'Messages' },
   { href: '/portal/contact', label: 'Contact' },
+  { href: '/portal/applicant-profiles', label: 'Applicant profiles' },
 ];
 
 const SEARCH_NAV = [
@@ -16,6 +17,7 @@ const SEARCH_NAV = [
   { href: '/listings', label: 'Browse rentals' },
   { href: '/appointments', label: 'My appointments' },
   { href: '/my-applications', label: 'My applications' },
+  { href: '/portal/applicant-profiles', label: 'Applicant profiles' },
 ];
 
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {

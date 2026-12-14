@@ -40,9 +40,32 @@ test('a visitor books a showing and can cancel it', async ({ page }) => {
   await expect(page.getByText('Your showing has been cancelled. Check your email.')).toBeVisible();
 });
 
-test('a tenant applies and the owner approves, creating a draft lease', async ({ page }) => {
+test('a tenant applies with a chosen applicant profile and the owner approves it', async ({
+  page,
+}) => {
   await signIn(page, 'tenant@rental.test');
   await page.waitForURL('**/portal');
+
+  await page.getByRole('link', { name: 'Applicant profiles' }).click();
+  await page.waitForURL('**/portal/applicant-profiles');
+  await expect(page.getByLabel('First name')).toHaveValue('Alice');
+  await expect(page.getByLabel('Last name')).toHaveValue('Chen');
+  await page.getByLabel('Current address').fill('100 Previous Street');
+  await page.getByLabel('Employer').fill('Acme Corp');
+  await page.getByLabel('Monthly income').fill('6500.00');
+  await page.getByRole('button', { name: 'Create applicant profile' }).click();
+  await expect(page.getByText('Applicant profile created.')).toBeVisible();
+
+  await page.getByLabel('First name').fill('Alice');
+  await page.getByLabel('Last name').fill('Applicant');
+  await page.getByLabel('Phone').fill('+1 212 555 0123');
+  await page.getByLabel('Has pets').selectOption('true');
+  await page.getByLabel('Co-residents').fill('Bob Chen');
+  await page.getByLabel('Current address').fill('200 New Street');
+  await page.getByLabel('Employer').fill('Beta Corp');
+  await page.getByLabel('Monthly income').fill('7500.00');
+  await page.getByRole('button', { name: 'Create applicant profile' }).click();
+  await expect(page.getByText('Saved profiles (2)')).toBeVisible();
 
   await page.goto('/listings');
   await page
@@ -52,17 +75,12 @@ test('a tenant applies and the owner approves, creating a draft lease', async ({
     .click();
   await page.getByRole('link', { name: 'Apply' }).first().click();
   await page.waitForURL(/\/apply\/.+/);
+  await selectByText(page, 'Applicant profile', 'Alice Applicant');
   await expect(page.getByLabel('First name')).toHaveValue('Alice');
-  await expect(page.getByLabel('Last name')).toHaveValue('Chen');
-
-  await page.getByLabel('First name').fill('Alice');
-  await page.getByLabel('Last name').fill('Applicant');
-  await page.getByLabel('Phone').fill('+1 212 555 0123');
-  await page.getByLabel('Has pets').selectOption('true');
-  await page.getByLabel('Co-residents').fill('Bob Chen');
-  await page.getByLabel('Current address').fill('100 Previous Street');
-  await page.getByLabel('Employer').fill('Acme Corp');
-  await page.getByLabel('Monthly income').fill('6500.00');
+  await expect(page.getByLabel('Last name')).toHaveValue('Applicant');
+  await expect(page.getByLabel('Has pets')).toHaveValue('true');
+  await expect(page.getByLabel('Co-residents')).toHaveValue('Bob Chen');
+  await expect(page.getByLabel('Current address')).toHaveValue('200 New Street');
 
   const pdf = {
     name: 'document.pdf',

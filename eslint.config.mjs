@@ -60,6 +60,8 @@ export default tseslint.config(
       'src/lib/domain/unit-events.ts',
       // Applications are read by owner, applicant, and platform admins.
       'src/lib/domain/applications.ts',
+      // Applicant profiles belong to a user account, not a single owner org.
+      'src/lib/domain/applicant-profiles.ts',
       // Conversations are visible to the owner, participants, and admins.
       'src/lib/domain/messages.ts',
       // Publications are owned by a property and may call an external webhook.
